@@ -13,4 +13,4 @@ binding = "AI"
 #  - every Monday at 02:00 (Sunday 9 p.m. Colombia): the weekly close
 [triggers]
 # (the day is named: in Cloudflare's cron "1" is Sunday, not Monday)
-crons = ["*/10 * * * *", "7 12 * * *", "0 13 * * *", "0 17 * * *", "0 0 * * *", "0 2 * * MON"]
+crons = ["*/10 * * * *", "7 12 * * *", "0 13 * * *", "0 2 * * MON"]

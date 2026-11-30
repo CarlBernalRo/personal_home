@@ -102,11 +102,14 @@ const APP_URL = 'https://personalhome-3ee06.web.app'
 
 /**
  * The Cron Triggers declared in wrangler.toml, UTC (Colombia is UTC-5: 12:07 UTC = 7:07 a.m.; 13:00 UTC = 8:00 a.m.;
- * 17:00 UTC = noon; 00:00 UTC = 7 p.m.; Monday 02:00 UTC = Sunday 9 p.m.). The pay-day question goes at 8, 12 and 19.
+ * Monday 02:00 UTC = Sunday 9 p.m.). The pay-day question goes at 8 a.m. with the daily job, and at noon and 7 p.m.
+ * (17:00 and 00:00 UTC) with the 10-minute run that falls on that hour: the free plan allows only 5 Cron Triggers.
  */
 const CRON_JOBS: Record<string, JobName[]> = {
-  '*/10 * * * *': ['telegram'], '7 12 * * *': ['debits'], '0 13 * * *': ['daily', 'payday'], '0 17 * * *': ['payday'], '0 0 * * *': ['payday'], '0 2 * * MON': ['weekly'],
+  '*/10 * * * *': ['telegram'], '7 12 * * *': ['debits'], '0 13 * * *': ['daily', 'payday'], '0 2 * * MON': ['weekly'],
 }
+/** UTC hours whose first 10-minute run also asks about the pay day (noon and 7 p.m. in Colombia). */
+const PAYDAY_EXTRA_HOURS = [17, 0]
 
 /**
  * Runs one scheduled job and leaves its trace in `system/jobs` (when it ran, how long it took, what it did, or the error),
@@ -309,8 +312,10 @@ async function publishCommands(env: Env) {
 
 export default {
   // Cloudflare fires this on the exact minute of each Cron Trigger
-  async scheduled(event: { cron: string }, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }) {
-    const jobs = CRON_JOBS[event.cron] ?? []
+  async scheduled(event: { cron: string; scheduledTime?: number }, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }) {
+    const jobs = [...(CRON_JOBS[event.cron] ?? [])]
+    const at = new Date(event.scheduledTime ?? Date.now())
+    if (event.cron === '*/10 * * * *' && at.getUTCMinutes() < 10 && PAYDAY_EXTRA_HOURS.includes(at.getUTCHours())) jobs.push('payday')
     for (const job of jobs) ctx.waitUntil(runJob(env, job, true).catch((e) => console.error(`job ${job}:`, e)))
     if (jobs.includes('daily')) ctx.waitUntil(publishCommands(env).catch((e) => console.error('commands:', e)))
   },
