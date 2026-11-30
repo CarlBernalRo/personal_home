@@ -431,6 +431,17 @@ interface PersonCardProps {
 /** One member of the household: balance chip on top, breakdown and debts when expanded. */
 export function PersonCard({ name, role, photoURL, color, isGuest, position: pos, debts, canCross, creditorName, creditorUid, colorOf, photoOf, canAbonar, expanded, onToggle, onAbonarAll, onCross, onAbonar, onAbonarGroup, onSelect, owedToMe, nameOf, awaiting, settle, onRegisterPlan, planMode, bare }: PersonCardProps) {
   const waitingTotal = (awaiting ?? []).reduce((t, w) => t + w.amount, 0)
+  // each debt apart (unless the household pays by the plan): what this person owes and what they are owed are two figures
+  const separate = !planMode && !!settle
+  const owes = separate ? settle!.pays.reduce((t, l) => t + l.amount, 0) : Math.max(0, -pos)
+  const owed = separate ? settle!.receives.reduce((t, l) => t + l.amount, 0) : Math.max(0, pos)
+  // someone they owe who also owes them: a crossing would set the smaller off
+  const crossWith = separate
+    ? settle!.pays.flatMap((p) => {
+        const back = settle!.receives.find((r) => r.from === p.to)
+        return back ? [{ uid: p.to, name: p.name, owes: p.amount, owed: back.amount }] : []
+      })
+    : []
   return (
     <div className={bare ? '' : 'rounded-2xl border border-white/10 bg-[#0a1f2f] shadow-xl overflow-hidden'}>
       <div
@@ -453,9 +464,18 @@ export function PersonCard({ name, role, photoURL, color, isGuest, position: pos
           <p className="font-pixel text-[8px] text-[#8a929a] uppercase tracking-widest">{role}</p>
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
-          {pos !== 0 ? (
-            <span className={clsx('text-[10px] font-bold uppercase tracking-wider border px-2 py-1 rounded-md font-mono', pos < 0 ? 'text-amber-300 bg-amber-500/15 border-amber-500/30' : 'text-sky-300 bg-sky-500/15 border-sky-500/30')}>
-              {pos < 0 ? `Debe pagar ${formatCOP(-pos)}` : `Le deben ${formatCOP(pos)}`}
+          {owes > 0 || owed > 0 ? (
+            <span className="flex flex-col items-end gap-1">
+              {owes > 0 && (
+                <span className="text-[10px] font-bold uppercase tracking-wider border px-2 py-1 rounded-md font-mono text-amber-300 bg-amber-500/15 border-amber-500/30">
+                  {planMode ? `Debe pagar ${formatCOP(owes)}` : `Debe ${formatCOP(owes)}`}
+                </span>
+              )}
+              {owed > 0 && (
+                <span className="text-[10px] font-bold uppercase tracking-wider border px-2 py-1 rounded-md font-mono text-sky-300 bg-sky-500/15 border-sky-500/30">
+                  Le deben {formatCOP(owed)}
+                </span>
+              )}
             </span>
           ) : waitingTotal > 0 ? (
             <span className="text-[10px] font-bold uppercase tracking-wider text-sky-300 bg-sky-500/15 border border-sky-500/30 px-2 py-1 rounded-md">{formatCOP(waitingTotal)} por confirmar</span>
@@ -468,7 +488,41 @@ export function PersonCard({ name, role, photoURL, color, isGuest, position: pos
 
       <ExpandSection open={expanded}>
         <div className="px-4 pb-3 border-t border-white/10 pt-3">
-          {settle && (settle.position !== 0 || settle.share > 0) && (
+          {separate && (owes > 0 || owed > 0) && (
+            <div className="mb-3 rounded-xl border border-white/10 bg-[#0d263a] p-3 space-y-2">
+              <p className={labelCls}>
+                Lo que debe y lo que le deben
+                <Tip text="Cada deuda sigue abierta hasta que se pague o se cruce. Si dos personas se deben en ambos sentidos, cruzarlas deja solo la diferencia: se hace a propósito, desde los caminos o el botón Cruzar." />
+              </p>
+              <ul className="space-y-1">
+                {settle!.pays.map((l) => (
+                  <li key={`p${l.to}`} className="flex items-center gap-2">
+                    <span className="text-[10px] text-[#8a929a] w-14 flex-shrink-0">Le debe a</span>
+                    <Avatar name={l.name} photoURL={photoOf?.(l.to) ?? null} size={20} color={colorOf?.(l.to) ?? '#6b7685'} className="!ring-white/15 flex-shrink-0" />
+                    <span className="min-w-0 flex-1 truncate text-xs text-[#f0fae8]">{l.name}</span>
+                    <span className="flex-shrink-0 font-mono text-xs font-bold text-amber-300">{formatCOP(l.amount)}</span>
+                  </li>
+                ))}
+                {settle!.receives.map((l) => (
+                  <li key={`r${l.from}`} className="flex items-center gap-2">
+                    <span className="text-[10px] text-[#8a929a] w-14 flex-shrink-0">Le debe</span>
+                    <Avatar name={l.name} photoURL={photoOf?.(l.from) ?? null} size={20} color={colorOf?.(l.from) ?? '#6b7685'} className="!ring-white/15 flex-shrink-0" />
+                    <span className="min-w-0 flex-1 truncate text-xs text-[#f0fae8]">{l.name}</span>
+                    <span className="flex-shrink-0 font-mono text-xs font-bold text-sky-300">{formatCOP(l.amount)}</span>
+                  </li>
+                ))}
+              </ul>
+              {crossWith.map((c) => {
+                const rest = c.owes - c.owed
+                return (
+                  <p key={c.uid} className="rounded-lg border border-sky-400/25 bg-sky-500/[0.06] px-2.5 py-1.5 text-[11px] leading-snug text-[#c7ccd1]">
+                    Si cruzan con {c.name}, se compensan {formatCOP(Math.min(c.owes, c.owed))} y {rest > 0 ? `${name} le pagaría ${formatCOP(rest)}` : rest < 0 ? `${c.name} le pagaría ${formatCOP(-rest)}` : 'quedan a mano'}. Eso no pasa solo: se elige en Caminos.
+                  </p>
+                )
+              })}
+            </div>
+          )}
+          {!separate && settle && (settle.position !== 0 || settle.share > 0) && (
             <div className={clsx('mb-3 rounded-xl border p-3 space-y-2', settle.position < 0 ? 'border-amber-400/25 bg-amber-500/[0.06]' : settle.position > 0 ? 'border-sky-400/25 bg-sky-500/[0.06]' : 'border-emerald-400/20 bg-emerald-500/[0.05]')}>
               <p className={labelCls}>
                 {settle.position < 0 ? 'Cómo queda a mano' : settle.position > 0 ? 'Cómo le pagan' : 'Está al día'}
@@ -502,7 +556,7 @@ export function PersonCard({ name, role, photoURL, color, isGuest, position: pos
             </div>
           )}
           {/* with a single pending item the debt's own "Abonar" does the same: only one button, so nobody wonders which to press */}
-          {!planMode && pos < 0 && canAbonar && withExpenseGroups(debts.filter((d) => isPendingDebt(d))).length > 1 && (
+          {!planMode && owes > 0 && canAbonar && withExpenseGroups(debts.filter((d) => isPendingDebt(d))).length > 1 && (
             <button
               onClick={onAbonarAll}
               className="w-full mb-3 py-1.5 rounded-lg border border-brand-500/30 bg-brand-500/10 hover:bg-brand-500/20 text-brand-300 text-[11px] font-semibold transition flex items-center justify-center gap-1.5"
@@ -511,7 +565,7 @@ export function PersonCard({ name, role, photoURL, color, isGuest, position: pos
               <Coins size={12} /> Abonar al saldo de {name}
             </button>
           )}
-          {!planMode && <PersonDebtGroups personDebts={debts} canCross={canCross} creditorName={creditorName} creditorUid={creditorUid} colorOf={colorOf} photoOf={photoOf} canAbonar={canAbonar} onCross={onCross} onAbonar={onAbonar} onAbonarGroup={onAbonarGroup} onSelect={onSelect} owedToMe={owedToMe} nameOf={nameOf} awaiting={awaiting} detail={!!settle && (settle.position !== 0 || settle.share > 0)} />}
+          {!planMode && <PersonDebtGroups personDebts={debts} canCross={canCross} creditorName={creditorName} creditorUid={creditorUid} colorOf={colorOf} photoOf={photoOf} canAbonar={canAbonar} onCross={onCross} onAbonar={onAbonar} onAbonarGroup={onAbonarGroup} onSelect={onSelect} owedToMe={owedToMe} nameOf={nameOf} awaiting={awaiting} detail={!!settle && (owes > 0 || owed > 0 || settle.share > 0)} />}
         </div>
       </ExpandSection>
     </div>

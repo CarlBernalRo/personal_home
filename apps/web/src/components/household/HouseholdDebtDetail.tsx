@@ -49,12 +49,15 @@ export function HouseholdDebtDetail({ debt, debts, crossings, nameOf, creditorId
   // the part of this debt covered by the debtor's overall position: what others owe them, or what they paid without
   // tying it to a debt — they did not pay THIS debt, but they don't owe it anymore
   const thisDebtCredit = (debt.coverage?.netted as number | undefined) ?? ((debt.creditApplied as number) || 0)
+  // payments the debtor made to this same creditor without tying them to a debt, applied here (oldest debt first)
+  const generalPaid = (debt.coverage?.general as number | undefined) ?? 0
 
   // What happened to this debt, in date order, with the balance left after each movement
   const moves = [
     ...abonos.map((a) => ({ id: `ab|${a.id}`, kind: 'abono' as const, date: toDate(a.date), amount: a.amount as number, by: byName(a.registeredBy), note: (a.notas as string) || '', attachmentId: a.attachmentId as string | undefined, onDelete: () => onDeleteAbono(a) })),
     ...crosses.map((c) => ({ id: `cr|${c.id}`, kind: 'cruce' as const, date: toDate(c.createdAt), amount: c.amount as number, by: byName(c.initiatedBy), note: (c.notes as string) || '', onDelete: undefined as (() => void) | undefined })),
     // a balance in favor that was applied to this debt reads as one more payment, so the balance adds up
+    ...(generalPaid > 0 ? [{ id: 'general', kind: 'general' as const, date: new Date(), amount: generalPaid, by: '', note: `pagos de ${debtorName} a ${creditorName} sin atarlos a una deuda, que cubren primero las más antiguas`, onDelete: undefined as (() => void) | undefined }] : []),
     ...(thisDebtCredit > 0 ? [{ id: 'credit', kind: 'favor' as const, date: new Date(), amount: thisDebtCredit, by: '', note: `se descuenta de lo que le deben a ${debtorName} (o de lo que pagó por otro lado)`, onDelete: undefined as (() => void) | undefined }] : []),
   ].sort((a, b) => a.date.getTime() - b.date.getTime())
   let running = debt.amount as number
@@ -62,7 +65,7 @@ export function HouseholdDebtDetail({ debt, debts, crossings, nameOf, creditorId
     { id: 'registro', label: 'Deuda registrada', color: '#f59e0b', date: toDate(debt.date), by: byName(debt.registeredBy), note: '', attachmentId: debt.attachmentId as string | undefined, delta: debt.amount as number, balance: running, onDelete: undefined as (() => void) | undefined },
     ...moves.map((m) => {
       running -= m.amount
-      return { id: m.id, label: m.kind === 'abono' ? `Abono a ${creditorName}` : m.kind === 'favor' ? 'Compensado' : `Cruce con una deuda de ${creditorName}`, color: m.kind === 'abono' ? '#52b69a' : m.kind === 'favor' ? '#a78bfa' : '#38bdf8', date: m.date, by: m.by, note: m.note, attachmentId: 'attachmentId' in m ? m.attachmentId : undefined, delta: -m.amount, balance: running, onDelete: m.onDelete }
+      return { id: m.id, label: m.kind === 'abono' ? `Abono a ${creditorName}` : m.kind === 'general' ? `Pago general a ${creditorName}` : m.kind === 'favor' ? 'Compensado' : `Cruce con una deuda de ${creditorName}`, color: m.kind === 'abono' || m.kind === 'general' ? '#52b69a' : m.kind === 'favor' ? '#a78bfa' : '#38bdf8', date: m.date, by: m.by, note: m.note, attachmentId: 'attachmentId' in m ? m.attachmentId : undefined, delta: -m.amount, balance: running, onDelete: m.onDelete }
     }),
   ]
   const remainingNow = remainingOf(debt)

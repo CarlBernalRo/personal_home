@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { ArrowLeft, ClipboardList, ChevronLeft, ChevronRight, Coins, HandCoins, Home, Network, ShoppingBag, Users } from 'lucide-react'
+import { ArrowLeft, ClipboardList, ChevronLeft, ChevronRight, Coins, HandCoins, Home, ListTree, Network, ShoppingBag, Users } from 'lucide-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { clsx } from 'clsx'
@@ -29,13 +29,15 @@ import {
   addGuestMember, removeGuestMember, addHouseholdDebtsBatch, getHouseholdExpenses, confirmExpenseContribution, declineExpenseContribution,
   subscribeHouseholdDebts, subscribeHouseholdCrossings, subscribeHouseholdExpenses, subscribeHouseholdDocs, backfillPendingContributors,
 } from '@/lib/firestore'
-import { formatCOP, remainingOf, isPendingDebt, creditorOf, owedByCreditor, othersOf, planAbono, householdBalances } from '@/shared'
+import { formatCOP, remainingOf, isPendingDebt, creditorOf, owedByCreditor, othersOf, planAbono, householdBalances, isNettedHousehold } from '@/shared'
 import { ConfirmReceiptModal } from '@/components/household/ConfirmReceiptModal'
 import { HouseholdExpenseModal } from '@/components/household/HouseholdExpenseModal'
 import { HouseholdLoanModal } from '@/components/household/HouseholdLoanModal'
 import { HouseholdPicker } from '@/components/household/HouseholdPicker'
 import { PersonCard, Tip } from '@/components/household/PersonCard'
 import { HouseholdTimeline } from '@/components/household/HouseholdTimeline'
+import { HouseholdMovements } from '@/components/household/HouseholdMovements'
+import { planPairCrossing, type Path } from '@/components/household/paths'
 import { HouseholdDebtDetail } from '@/components/household/HouseholdDebtDetail'
 import { HouseholdMenu } from '@/components/household/HouseholdMenu'
 import { HouseholdSettingsModal } from '@/components/household/HouseholdSettingsModal'
@@ -51,7 +53,7 @@ import { buildLedger, nestByDebt, groupByExpense, statusOf, toDate, type LedgerR
 import { MovementTimeline, type Movement } from '@/components/finance/MovementTimeline'
 import { AppIcon, EmptyMark } from '@/components/ui/AppIcon'
 
-type HogarSection = 'personas' | 'gastos' | 'pagos' | 'mapa'
+type HogarSection = 'movimientos' | 'personas' | 'gastos' | 'pagos' | 'mapa'
 
 const householdSchema = z.object({ name: z.string().min(1, 'Ingresa un nombre') })
 const joinSchema      = z.object({ code: z.string().min(6).max(6) })
@@ -112,9 +114,10 @@ export default function HouseholdPage() {
   const [selectedDebt, setSelectedDebt]   = useState<any | null>(null)
   const [showPast, setShowPast] = useState(false)
   /** The history has two views: the shared expenses created, and the payments made. */
-  const [historyTab, setHistoryTab] = useState<'gastos' | 'pagos' | 'mapa'>('gastos')
-  /** On phones only one section shows at a time (people, shared expenses, payments or the map). */
-  const sections = useMobileSections<HogarSection>('personas')
+  // Movimientos (the paths to settle and the book of every movement) is what a household opens on
+  const [historyTab, setHistoryTab] = useState<'movimientos' | 'gastos' | 'pagos' | 'mapa'>('movimientos')
+  /** On phones only one section shows at a time (movements, people, shared expenses, payments or the map). */
+  const sections = useMobileSections<HogarSection>('movimientos')
   const mobileView = sections.active
   function openSection(id: HogarSection) {
     setSelectedDebt(null)
@@ -151,7 +154,9 @@ export default function HouseholdPage() {
   }, [requestedId, households])
   const household = households.find((h) => h.id === activeId) ?? null
   // the household engine: every person's balance and what is open on each debt, whatever way people paid
-  const balances = useMemo(() => householdBalances(storedDebts, (household?.members as string[] | undefined) ?? []), [storedDebts, household])
+  // each debt apart until it is paid or crossed, unless the household crossed its accounts (then netted, by the plan)
+  const nettedHousehold = isNettedHousehold(household)
+  const balances = useMemo(() => householdBalances(storedDebts, (household?.members as string[] | undefined) ?? [], { netted: nettedHousehold }), [storedDebts, household, nettedHousehold])
   const debts = balances.rows as any[]
   const positionOf = (uid: string | undefined) => (uid ? balances.people.get(uid)?.position ?? 0 : 0)
 
@@ -554,9 +559,12 @@ export default function HouseholdPage() {
   async function handleRemoveGuest(guestId: string) {
     if (!activeId) return
     // someone out of the member list vanishes from the cards — so one with money still open, either way, can't leave
-    const pos = positionOf(guestId)
-    if (pos < 0) throw new Error(`${nameOf(guestId)} todavía debe ${formatCOP(-pos)}: que pague primero y luego lo quitas`)
-    if (pos > 0) throw new Error(`A ${nameOf(guestId)} todavía le deben ${formatCOP(pos)}: que le paguen primero y luego lo quitas`)
+    // each direction counts on its own: someone can owe and be owed at once even when the net is zero
+    const st = settlement.people.find((p) => p.uid === guestId)
+    const owes = st?.pays.reduce((t, l) => t + l.amount, 0) ?? Math.max(0, -positionOf(guestId))
+    const owed = st?.receives.reduce((t, l) => t + l.amount, 0) ?? Math.max(0, positionOf(guestId))
+    if (owes > 0) throw new Error(`${nameOf(guestId)} todavía debe ${formatCOP(owes)}: que pague (o crucen) primero y luego lo quitas`)
+    if (owed > 0) throw new Error(`A ${nameOf(guestId)} todavía le deben ${formatCOP(owed)}: que le paguen primero y luego lo quitas`)
     await removeGuestMember(activeId, guestId)
     setHouseholds((prev) => prev.map((h) => h.id === activeId ? {
       ...h,
@@ -877,9 +885,16 @@ export default function HouseholdPage() {
 
   // the same settlement the report shows (what really has to move once debts and credits are set against each other)
   const settlement = useMemo(
-    () => buildHouseholdReport({ name: (household?.name as string) ?? '', members, guestIds, nameOf, expenses, debts, frozenPlan: (household?.settlementPlan as FrozenPlan | undefined) ?? null }),
+    () => buildHouseholdReport({ name: (household?.name as string) ?? '', members, guestIds, nameOf, expenses, debts, frozenPlan: (household?.settlementPlan as FrozenPlan | undefined) ?? null, netted: nettedHousehold }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [household, expenses, debts],
+  )
+
+  // what crossing ALL the household's accounts would leave (the fewest payments): offered as a path, and what gets fixed
+  const netReport = useMemo(
+    () => (nettedHousehold ? settlement : buildHouseholdReport({ name: (household?.name as string) ?? '', members, guestIds, nameOf, expenses, debts: storedDebts, netted: true })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [household, expenses, storedDebts, nettedHousehold, settlement],
   )
 
   // Once the household crosses its accounts, debts stop being paid one by one: only the plan is paid
@@ -890,17 +905,49 @@ export default function HouseholdPage() {
   const myPlanPays = (settlement.people.find((p) => p.uid === user?.uid)?.pays.length ?? 0) > 0
 
   async function handleCrossAccounts() {
-    if (!activeId || settlement.plan.length === 0) return
+    if (!activeId || netReport.plan.length === 0) return
     const ok = await ask(
-      `Se compensa todo entre todos y quedan ${settlement.plan.length} pagos por ${formatCOP(settlement.toMove)}. Desde ahora ya no se pagan deudas sueltas: cada quien paga solo lo que dice el plan. Si alguien agrega o corrige un gasto, el plan se ajusta solo.`,
+      `Se compensa todo entre todos y quedan ${netReport.plan.length} pagos por ${formatCOP(netReport.toMove)}. Desde ahora ya no se pagan deudas sueltas: cada quien paga solo lo que dice el plan. Si alguien agrega o corrige un gasto, el plan se ajusta solo.`,
       { title: 'Cruzar cuentas' },
     )
     if (!ok) return
     try {
-      await setSettlementPlan(activeId, { atMs: Date.now(), payments: settlement.plan.map((p) => ({ from: p.from, to: p.to, amount: p.amount })) })
+      await setSettlementPlan(activeId, { atMs: Date.now(), payments: netReport.plan.map((p) => ({ from: p.from, to: p.to, amount: p.amount })) })
       showToast('Cuentas cruzadas: ahora se paga según el plan', 'success')
     } catch {
       showToast('No se pudieron cruzar las cuentas', 'error')
+    }
+  }
+
+  /** Opens the payment form filled in with one payment: `from` pays `to` (the user's own, or a guest's). */
+  function openPay(from: string, to: string, amount: number) {
+    if (from !== user?.uid && !isGuest(from)) { showToast(`Solo ${nameOf(from)} puede registrar sus pagos`, 'info'); return }
+    setSaldaTargetId(null)
+    setScopeIds(null)
+    setSelectedTargetDebtId(null)
+    setPlanPays([{ to, name: nameOf(to), amount }])
+    debtForm.reset({ date: format(new Date(), 'yyyy-MM-dd'), tipo: 'Abono', concept: `Pago a ${nameOf(to)}`, amount: 0, debtor: from, creditor: '', accountId: defaultAccountId, category: 'otros_hogar', notas: '' })
+    setOpenDebt(true)
+  }
+
+  /** A path chosen in Movimientos, once confirmed. */
+  async function runPath(path: Path) {
+    if (!user || !activeId) return
+    if (path.kind === 'pay' && path.from && path.to) return openPay(path.from, path.to, path.amount)
+    if (path.kind === 'plan-pay') return handleRegisterPlan(user.uid)
+    if (path.kind === 'cross-household') return handleCrossAccounts()
+    if (path.kind === 'cross-pair' && path.from && path.to) {
+      const steps = planPairCrossing(debts, members, path.from, path.to, path.amount)
+      if (steps.length === 0) { showToast('Ya no hay nada que cruzar entre ellos', 'info'); return }
+      try {
+        for (const st of steps) {
+          await addHouseholdCrossing({ householdId: activeId, debt1Id: st.debt1Id, debt2PersonId: st.debt2PersonId, allocations: st.allocations, initiatedBy: user.uid, notes: 'Cruce elegido en Caminos' })
+        }
+        showToast(`Cruce hecho: se compensaron ${formatCOP(path.amount)}`, 'success')
+        tellHousehold(`${myName} cruzó cuentas`, `${formatCOP(path.amount)} compensados entre ${nameOf(path.from)} y ${nameOf(path.to)}.`)
+      } catch (e: any) {
+        showToast(e?.message ?? 'No se pudo hacer el cruce', 'error')
+      }
     }
   }
 
@@ -1054,6 +1101,7 @@ export default function HouseholdPage() {
             active={selectedDebt ? null : mobileView}
             onOpen={openSection}
             sections={[
+              { id: 'movimientos', label: 'Movimientos', Icon: ListTree },
               { id: 'personas', label: 'Personas', Icon: Users, badge: people.length },
               { id: 'gastos', label: 'Gastos', Icon: ShoppingBag, badge: gastosCount },
               { id: 'pagos', label: 'Pagos', Icon: Coins, badge: pagosCount },
@@ -1202,13 +1250,13 @@ export default function HouseholdPage() {
                         <div className="flex flex-wrap items-center justify-between gap-x-3 text-[11px]">
                           <span className="text-[#9aa4ac] flex items-center gap-1.5">
                             {formatCOP(covered)} cubierto ({progress}%)
-                            <Tip text="De todo lo generado: lo ya pagado, cruzado o compensado (lo que alguien debe se descuenta de lo que le deben)." />
+                            <Tip text={nettedHousehold ? 'De todo lo generado: lo ya pagado, cruzado o compensado (lo que alguien debe se descuenta de lo que le deben).' : 'De todo lo generado: lo ya pagado o cruzado.'} />
                           </span>
                           <span className="text-right">
                             <button type="button" onClick={() => setOpenReport(true)} className="inline-flex items-center gap-1 font-mono font-bold text-amber-300 hover:underline" title="Ver el reporte de cuentas">
                               {formatCOP(settlement.toMove)} por pagar entre todos
                             </button>
-                            <Tip text="Es lo que realmente tiene que cambiar de manos para que todos queden a mano. Ya descuenta lo que unos se deben con otros. El detalle de cada deuda está en la tarjeta de cada persona." />
+                            <Tip text={nettedHousehold ? 'Es lo que realmente tiene que cambiar de manos para que todos queden a mano: este hogar cruzó sus cuentas, así que ya descuenta lo que unos se deben con otros.' : 'Es la suma de lo que cada quien todavía le debe a cada otro, deuda por deuda. Nada se compensa solo: cruzar dos deudas se elige en Caminos.'} />
                           </span>
                         </div>
                         <ProgressBar value={progress} size="sm" />
@@ -1217,7 +1265,7 @@ export default function HouseholdPage() {
                   </div>
 
                   <div className="max-lg:hidden flex-shrink-0 flex items-center gap-1.5 border-b border-white/10 px-5 py-2" role="tablist" aria-label="Vista del historial">
-                    {([['gastos', 'Gastos compartidos', gastosCount], ['pagos', 'Pagos', pagosCount], ['mapa', 'Mapa de pagos', null]] as const).map(([id, label, n]) => (
+                    {([['movimientos', 'Movimientos', null], ['gastos', 'Gastos compartidos', gastosCount], ['pagos', 'Pagos', pagosCount], ['mapa', 'Mapa de pagos', null]] as const).map(([id, label, n]) => (
                       <button
                         key={id}
                         type="button"
@@ -1230,13 +1278,31 @@ export default function HouseholdPage() {
                         )}
                       >
                         {label}
-                        {id === 'mapa' ? <Network size={12} className="opacity-70" /> : <span className="font-mono text-[10px] opacity-70">{n}</span>}
+                        {id === 'mapa' ? <Network size={12} className="opacity-70" /> : id === 'movimientos' ? <ListTree size={12} className="opacity-70" /> : <span className="font-mono text-[10px] opacity-70">{n}</span>}
                       </button>
                     ))}
                   </div>
 
                   <CurvedScrollContainer className="lg:flex-1 lg:min-h-0" {...scrollProps} corners="bottom-right">
-                    {historyTab === 'mapa' ? (
+                    {historyTab === 'movimientos' ? (
+                      debtsLoading ? <SkeletonList count={4} /> : (
+                        <HouseholdMovements
+                          report={settlement}
+                          netReport={nettedHousehold ? null : netReport}
+                          expenses={expenses}
+                          debts={debts}
+                          crossings={crossings}
+                          members={members}
+                          me={user?.uid ?? ''}
+                          isGuest={isGuest}
+                          nameOf={nameOf}
+                          photoOf={photoOf}
+                          colorOf={colorOf}
+                          onRun={runPath}
+                          onSelectDebt={(d) => withTransition(() => setSelectedDebt(d))}
+                        />
+                      )
+                    ) : historyTab === 'mapa' ? (
                       debtsLoading ? <SkeletonList count={4} /> : <PaymentMap report={settlement} debts={debts} members={members} nameOf={nameOf} photoOf={photoOf} colorOf={colorOf} />
                     ) : debtsLoading ? (
                       <SkeletonList count={4} />
@@ -1367,6 +1433,7 @@ export default function HouseholdPage() {
           expenses={expenses}
           debts={debts}
           frozenPlan={(household.settlementPlan as FrozenPlan | undefined) ?? null}
+          netted={nettedHousehold}
           crossed={crossed}
           onCross={crossed ? undefined : handleCrossAccounts}
           onUncross={canUncross ? handleUncross : undefined}

@@ -1,0 +1,136 @@
+import { creditorOf, isLegacyClosed } from '@/shared'
+import { toDate, type Rec } from './ledger'
+
+/**
+ * The household's book: every movement that changed what someone owes someone, in order — a shared expense and the
+ * debts it left, any other debt (a loan, something registered by hand), a payment, a crossing — and, after each one,
+ * where the two people it touched stand: what each still owes the other, each direction on its own (the same reading
+ * as the household engine in separate mode, so the last line of the book is what the cards say).
+ */
+
+export type MovementKind = 'expense' | 'debt' | 'payment' | 'cross'
+
+/** Two people after a movement: what each still owes the other. */
+export interface PairState { a: string; b: string; aOwes: number; bOwes: number }
+
+export interface Movement {
+  id: string
+  kind: MovementKind
+  date: Date
+  title: string
+  amount: number
+  /** expense: who put the money · debt/payment: who owes / who paid · cross: who started it */
+  from?: string
+  /** debt: whom it is owed · payment: who received it */
+  to?: string
+  /** expense: the debts it left · cross: the two debts set against each other */
+  lines: { from: string; to: string; amount: number; concept?: string }[]
+  /** Where each pair it touched stands right after it. */
+  after: PairState[]
+  /** The debt to open for its detail (a debt, or the first one an expense left). */
+  debt?: Rec
+  /** Someone registered it for someone else (a guest's payment). */
+  registeredBy?: string
+}
+
+const pairOf = (x: string, y: string) => (x < y ? [x, y] : [y, x]) as [string, string]
+
+export function householdMovements(input: { expenses: Rec[]; debts: Rec[]; crossings: Rec[]; members: string[]; nameOf: (uid?: string | null) => string }): Movement[] {
+  const { expenses, debts, crossings, members, nameOf } = input
+  const rows = debts.filter((d) => !isLegacyClosed(d) && (Number(d.amount) || 0) > 0 && d.debtor)
+  const debtById = new Map(rows.map((d) => [d.id as string, d]))
+  const counterpart = (d: Rec) => creditorOf(d as any, members)
+
+  type Raw = Omit<Movement, 'after'> & { order: number; touches: [string, string][]; apply: () => void }
+  const totals = { debt: new Map<string, number>(), paid: new Map<string, number>(), crossed: new Map<string, number>() }
+  const add = (m: Map<string, number>, from: string, to: string, n: number) => m.set(`${from}>${to}`, (m.get(`${from}>${to}`) ?? 0) + n)
+  const get = (m: Map<string, number>, from: string, to: string) => m.get(`${from}>${to}`) ?? 0
+  /** What `from` still owes `to`: their open debts to them, plus what `to` paid `from` beyond what `to` owed. */
+  const owes = (from: string, to: string) =>
+    Math.max(0, get(totals.debt, from, to) - get(totals.crossed, from, to) - get(totals.paid, from, to))
+    + Math.max(0, get(totals.paid, to, from) - (get(totals.debt, to, from) - get(totals.crossed, to, from)))
+
+  const raw: Raw[] = []
+
+  // shared expenses, with the debts each one left
+  const byExpense = new Map<string, Rec[]>()
+  for (const d of rows) if (d.tipo === 'Deuda' && d.expenseId) byExpense.set(d.expenseId, [...(byExpense.get(d.expenseId) ?? []), d])
+  const seenExpense = new Set<string>()
+  for (const e of expenses) {
+    const left = byExpense.get(e.id as string) ?? []
+    seenExpense.add(e.id as string)
+    const payers = ((e.contributions as Rec[] | undefined) ?? []).filter((c) => c.status === 'confirmed').map((c) => c.memberId as string)
+    const lines = left.map((d) => ({ from: d.debtor as string, to: counterpart(d) ?? '', amount: Number(d.amount), concept: d.concept as string }))
+    raw.push({
+      id: `e:${e.id}`, kind: 'expense', date: toDate(e.date), order: 0, title: (e.description as string) || 'Gasto compartido', amount: Number(e.amount) || 0,
+      from: payers.length === 1 ? payers[0] : undefined, lines, debt: left[0],
+      touches: lines.filter((l) => l.to).map((l) => pairOf(l.from, l.to)),
+      apply: () => { for (const l of lines) if (l.to) add(totals.debt, l.from, l.to, l.amount) },
+    })
+  }
+
+  // other debts (loans, by hand) — and the debts of an expense that no longer exists, so nothing goes missing
+  for (const d of rows.filter((x) => x.tipo === 'Deuda' && (!x.expenseId || !seenExpense.has(x.expenseId)))) {
+    const to = counterpart(d)
+    if (!to) continue
+    raw.push({
+      id: `d:${d.id}`, kind: 'debt', date: toDate(d.date), order: 0, title: (d.concept as string) || 'Deuda', amount: Number(d.amount),
+      from: d.debtor, to, lines: [], debt: d, touches: [pairOf(d.debtor, to)],
+      apply: () => add(totals.debt, d.debtor, to, Number(d.amount)),
+    })
+  }
+
+  // payments: one per paymentId (one payment can be spread over several debts)
+  const byPayment = new Map<string, Rec[]>()
+  for (const a of rows.filter((x) => x.tipo === 'Abono')) {
+    const k = (a.paymentId as string) || (a.id as string)
+    byPayment.set(k, [...(byPayment.get(k) ?? []), a])
+  }
+  for (const [k, list] of byPayment) {
+    // a payment can reach more than one person (someone else's debt covered too): one movement per payer and receiver
+    const groups = new Map<string, Rec[]>()
+    for (const a of list) {
+      const to = counterpart(a)
+      if (!to || to === a.debtor) continue
+      groups.set(`${a.debtor}>${to}`, [...(groups.get(`${a.debtor}>${to}`) ?? []), a])
+    }
+    for (const [pk, g] of groups) {
+      const [from, to] = pk.split('>')
+      const amount = g.reduce((t, a) => t + Number(a.amount), 0)
+      const targets = g.map((a) => (a.saldaId ? debtById.get(a.saldaId) : undefined)).filter(Boolean) as Rec[]
+      raw.push({
+        id: `p:${k}:${pk}`, kind: 'payment', date: toDate(g[0].date), order: 1, title: targets.length === 1 ? `Pago: ${targets[0].concept}` : targets.length > 1 ? `Pago a ${targets.length} deudas` : 'Pago general',
+        amount, from, to, lines: g.map((a) => ({ from, to, amount: Number(a.amount), concept: (a.saldaId ? (debtById.get(a.saldaId)?.concept as string) : undefined) ?? 'sin deuda específica' })),
+        debt: targets[0], registeredBy: g[0].registeredBy && g[0].registeredBy !== from ? (g[0].registeredBy as string) : undefined,
+        touches: [pairOf(from, to)],
+        apply: () => add(totals.paid, from, to, amount),
+      })
+    }
+  }
+
+  // crossings: two debts set against each other (no money moves)
+  for (const c of crossings) {
+    const d1 = debtById.get(c.debt1Id as string)
+    const d2 = debtById.get(c.debt2Id as string)
+    if (!d1 || !d2) continue
+    const x = d1.debtor as string
+    const y = d2.debtor as string
+    const amount = Number(c.amount) || 0
+    raw.push({
+      id: `c:${c.id}`, kind: 'cross', date: toDate(c.createdAt ?? d2.date), order: 2, title: 'Cruce', amount, from: c.initiatedBy as string,
+      lines: [{ from: x, to: y, amount, concept: d1.concept as string }, { from: y, to: x, amount, concept: d2.concept as string }],
+      debt: d1, touches: [pairOf(x, y)],
+      apply: () => { add(totals.crossed, x, y, amount); add(totals.crossed, y, x, amount) },
+    })
+  }
+
+  raw.sort((p, q) => p.date.getTime() - q.date.getTime() || p.order - q.order)
+  const out: Movement[] = raw.map(({ order: _o, touches, apply, ...m }) => {
+    apply()
+    const after = [...new Map(touches.map((t) => [t.join('|'), t])).values()].map(([a, b]) => ({ a, b, aOwes: Math.round(owes(a, b)), bOwes: Math.round(owes(b, a)) }))
+    return { ...m, after }
+  })
+  void nameOf
+  // newest first, as the screens read them
+  return out.reverse()
+}

@@ -1,6 +1,6 @@
 import { allocateAbono, inPaymentOrder, isPendingDebt, remainingOf } from './householdSettlement';
 import { creditorOf, owedByCreditor } from './householdCreditors';
-import { householdBalances, type CoveredDebt } from './householdBalance';
+import { householdBalances, type BalanceOptions, type CoveredDebt } from './householdBalance';
 
 export interface AbonoInput {
   /** The household's debts and abonos, each debt carrying its `paidAbono` (what the abonos linked to it add up to). */
@@ -110,6 +110,9 @@ export function planAbono(i: AbonoInput): AbonoPlan {
  * The household's stored rows as every screen (and the Telegram bot) reads them: each debt carries what is still open
  * on it according to the household engine (`householdBalances`). One function so every reader says the same.
  */
-export function householdDebtsWithCredit<T extends Record<string, any>>(raw: T[], members: string[]) {
-  return householdBalances(raw, members).rows as (T & Partial<CoveredDebt<T>>)[];
+export function householdDebtsWithCredit<T extends Record<string, any>>(raw: T[], members: string[], opts: BalanceOptions = {}) {
+  return householdBalances(raw, members, opts).rows as (T & Partial<CoveredDebt<T>>)[];
 }
+
+/** Whether a household reads its debts netted (it crossed its accounts and pays by the plan) or each one apart. */
+export const isNettedHousehold = (h: Record<string, any> | null | undefined) => !!h && (!!h.settlementPlan || h.payMode === 'plan');

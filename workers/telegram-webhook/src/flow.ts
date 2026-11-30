@@ -447,8 +447,8 @@ async function render(d: FlowDeps, f: Flow): Promise<{ text: string; kb: Keyboar
       const total = debts.reduce((s, x) => s + remainingOf(x), 0)
       const amount = f.data.amount ?? 0
       const note = debts.length === 0
-        ? `No le debes nada registrado a <b>${esc(f.data.creditorLabel)}</b>: el abono quedará como un pago general.`
-        : `Le debes <b>${cop(total)}</b> en ${debts.length} deuda${debts.length === 1 ? '' : 's'}.${amount > total ? ` Tu abono (${cop(amount)}) es mayor: lo que sobre quedará como pago general.` : ''}`
+        ? `No le debes nada registrado a <b>${esc(f.data.creditorLabel)}</b>: el abono quedará a tu favor (${esc(f.data.creditorLabel)} te lo deberá).`
+        : `Le debes <b>${cop(total)}</b> en ${debts.length} deuda${debts.length === 1 ? '' : 's'}.${amount > total ? ` Tu abono (${cop(amount)}) es mayor: lo que sobre quedará a tu favor (${esc(f.data.creditorLabel)} te lo deberá).` : ''}`
       return {
         text: `${head}${body}${note}\n¿A qué deuda va el abono?`,
         kb: [
@@ -486,8 +486,8 @@ async function render(d: FlowDeps, f: Flow): Promise<{ text: string; kb: Keyboar
       const total = debts.reduce((s, x) => s + remainingOf(x), 0)
       const amount = f.data.amount ?? 0
       const note = debts.length === 0
-        ? `${who} no ${owe} nada registrado a ${toWhom}: el pago quedará como un pago general a favor de quien paga.`
-        : `${who} ${owe} <b>${cop(total)}</b> a ${toWhom} en ${debts.length} deuda${debts.length === 1 ? '' : 's'}.${amount > total ? ` El pago (${cop(amount)}) es mayor: lo que sobre quedará a favor de quien paga.` : ''}`
+        ? `${who} no ${owe} nada registrado a ${toWhom}: el pago quedará a favor de quien paga (quien lo recibe se lo deberá).`
+        : `${who} ${owe} <b>${cop(total)}</b> a ${toWhom} en ${debts.length} deuda${debts.length === 1 ? '' : 's'}.${amount > total ? ` El pago (${cop(amount)}) es mayor: lo que sobre quedará a favor de quien paga (quien lo recibe se lo deberá).` : ''}`
       return {
         text: `${head}${body}${note}\n¿A qué deuda va el pago?`,
         kb: [

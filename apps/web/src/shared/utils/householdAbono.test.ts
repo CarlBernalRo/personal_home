@@ -76,15 +76,16 @@ describe('householdDebtsWithCredit', () => {
       { id: 'p2', tipo: 'Abono', debtor: 'carlos', creditor: 'ale', amount: 25, saldaId: null },
     ] as any[];
     const out = householdDebtsWithCredit(rows, ['carlos', 'ale']);
-    expect(out.find((x) => x.id === 'a')).toMatchObject({ remaining: 15, paidAbono: 85, creditApplied: 25 });
+    // the untied 25 paid to the same creditor goes to this debt as a general payment (nothing is "compensated")
+    expect(out.find((x) => x.id === 'a')).toMatchObject({ remaining: 15, paidAbono: 85, creditApplied: 0, coverage: { abonado: 60, general: 25 } });
   });
 
-  it('lets planAbono spread a payment only over what is really still owed', () => {
-    // carlos owes ale 100 but ale owes carlos 60: only 40 is really open
+  it('in a household that pays by the plan, lets planAbono spread a payment only over what is really still owed', () => {
+    // carlos owes ale 100 but ale owes carlos 60: netted, only 40 is open
     const rows = householdDebtsWithCredit([
       { id: 'a', tipo: 'Deuda', debtor: 'carlos', creditor: 'ale', concept: 'a', amount: 100, date: new Date(2026, 9, 1) },
       { id: 'b', tipo: 'Deuda', debtor: 'ale', creditor: 'carlos', concept: 'b', amount: 60, date: new Date(2026, 9, 2) },
-    ], ['carlos', 'ale']);
+    ], ['carlos', 'ale'], { netted: true });
     const p = planAbono({ debts: rows, members: ['carlos', 'ale'], debtor: 'carlos', creditor: 'ale', amount: 40, category: 'otros' });
     expect(p.rows).toEqual([{ concept: 'Abono: a', amount: 40, creditor: 'ale', category: 'otros', saldaId: 'a' }]);
   });

@@ -4,7 +4,7 @@
  */
 import {
   indexPayments, monthEntries, monthKey, relativeDay, shiftMonth, withAutoPayments,
-  householdDebtsWithCredit, withPockets, topAccounts, buildHouseholdReport,
+  householdDebtsWithCredit, isNettedHousehold, withPockets, topAccounts, buildHouseholdReport,
 } from '../../../apps/web/src/shared/index'
 import type { Db } from './db'
 
@@ -86,12 +86,14 @@ export async function households(db: Db, uid: string) {
   return Promise.all(list.map(async (h) => {
     const raw = await db.query('householdDebts', [{ field: 'householdId', op: 'EQUAL', value: h.id }])
     const members: string[] = h.members ?? []
-    const debts = householdDebtsWithCredit(raw as any[], members)
+    // each debt apart, unless the household crossed its accounts and pays by the plan
+    const netted = isNettedHousehold(h)
+    const debts = householdDebtsWithCredit(raw as any[], members, { netted })
     const names: Record<string, string> = h.memberNames ?? {}
     const name = (u: string | null) => (u ? (u === uid ? 'ti' : names[u] || 'alguien') : 'alguien sin definir')
     const report = buildHouseholdReport({
       name: (h.name as string) ?? 'Hogar', members, guestIds: (h.guestIds as string[] | undefined) ?? [], nameOf: (u) => name(u ?? null),
-      expenses: [], debts: debts as any[], frozenPlan: (h.settlementPlan as any) ?? null,
+      expenses: [], debts: debts as any[], frozenPlan: (h.settlementPlan as any) ?? null, netted,
     })
     const person = (u: string) => report.people.find((p) => p.uid === u)
     return { h, debts, members, name, report, person, me: person(uid) }

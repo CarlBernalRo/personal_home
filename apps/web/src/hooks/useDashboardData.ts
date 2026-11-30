@@ -14,8 +14,9 @@ import {
 export interface HouseholdBalance {
   id: string
   name: string
-  /** Positive: the user owes it; negative: the others owe the user. */
-  net: number
+  /** What the user still owes in it, and what they are still owed (each debt apart: both can be open at once). */
+  owes: number
+  owedToMe: number
 }
 
 /** Everything the home dashboard shows, worked out once from the same sources Gastos, Fijos and Hogar use. */
@@ -31,15 +32,17 @@ export function useDashboardData() {
   const idsKey = ids.join(',')
   const owedData = useHouseholdOwed(true)
   const householdsLoading = owedData.loading
-  const nets = useMemo<Record<string, number>>(
-    () => Object.fromEntries(owedData.standings.map((s) => [s.householdId, s.owes - s.owedToMe])),
+  const byHousehold = useMemo(
+    () => new Map(owedData.standings.map((s) => [s.householdId, s])),
     [owedData.standings],
   )
 
   const households = useMemo<HouseholdBalance[]>(
-    () => ids.filter((id) => id in nets).map((id) => ({ id, name: householdList.find((h) => h.id === id)?.name ?? 'Hogar', net: nets[id] })),
+    () => ids.filter((id) => byHousehold.has(id)).map((id) => ({
+      id, name: householdList.find((h) => h.id === id)?.name ?? 'Hogar', owes: byHousehold.get(id)!.owes, owedToMe: byHousehold.get(id)!.owedToMe,
+    })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [idsKey, householdList, nets],
+    [idsKey, householdList, byHousehold],
   )
 
   // ── Savings goals ──────────────────────────────────────────────────────────

@@ -26,12 +26,13 @@ function goTo(fn: () => void) {
 interface HouseholdSummary {
   id: string
   pending: number
-  members: { uid: string; name: string; photoURL: string | null; net: number; color: string }[]
+  /** `owes`: what they still pay others · `owed`: what others still pay them (each debt apart, both can be open). */
+  members: { uid: string; name: string; photoURL: string | null; owes: number; owed: number; color: string }[]
 }
 
 /** Me first, then who owes the most; only the first MAX_AVATARS get a face. */
 function visibleMembers(members: HouseholdSummary['members'], me: string) {
-  const sorted = [...members].sort((a, b) => (a.uid === me ? -1 : b.uid === me ? 1 : b.net - a.net))
+  const sorted = [...members].sort((a, b) => (a.uid === me ? -1 : b.uid === me ? 1 : b.owes - a.owes))
   return members.length <= MAX_AVATARS
     ? { shown: members, hidden: [] as HouseholdSummary['members'] }
     : { shown: sorted.slice(0, MAX_AVATARS - 1), hidden: sorted.slice(MAX_AVATARS - 1) }
@@ -74,16 +75,19 @@ export function HouseholdPicker({
       let otherIdx = 0
       const members = memberIds.map((uid) => {
         const isMe = uid === currentUserUid
+        // the same standing the household's report shows: what they owe and what they are owed, each on its own
+        const st = householdStanding(h, d.expenses ?? [], d.debts as any[], uid)
         return {
           uid,
           name: names[uid]?.split(' ')[0] || (isMe ? 'Yo' : 'Integrante'),
           photoURL: photos[uid] ?? null,
-          // the same standing the household's report shows (positive: still has to pay; negative: is owed)
-          net: (() => { const st = householdStanding(h, d.expenses ?? [], d.debts as any[], uid); return st.owes - st.owedToMe })(),
+          owes: st.owes,
+          owed: st.owedToMe,
           color: isMe ? ME_COLOR : OTHER_COLORS[otherIdx++ % OTHER_COLORS.length],
         }
       })
-      const pending = members.reduce((sum, m) => sum + Math.max(0, m.net), 0)
+      // what is still to be paid in the household: everything everyone owes
+      const pending = members.reduce((sum, m) => sum + m.owes, 0)
       next[h.id] = { id: h.id, pending, members }
     }
     setSummaries(next)
@@ -125,11 +129,13 @@ export function HouseholdPicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [households, summaries, tab, query])
 
-  const chipCls = (net: number) => net > 0
+  type M = HouseholdSummary['members'][number]
+  const chipCls = (m: M) => m.owes > 0 && m.owed > 0 ? 'text-amber-200 bg-white/5 border-white/15' : chipNet(m.owes > 0 ? 1 : m.owed > 0 ? -1 : 0)
+  const chipNet = (net: number) => net > 0
     ? 'text-amber-300 bg-amber-500/15 border-amber-500/30'
     : net < 0 ? 'text-sky-300 bg-sky-500/15 border-sky-500/30' : 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30'
-  const statusText = (net: number) => (net > 0 ? `Debe pagar ${formatCOP(net)}` : net < 0 ? `Le deben ${formatCOP(-net)}` : 'Al día')
-  const ringOf = (net: number) => (net > 0 ? '#f59e0b' : net < 0 ? '#38bdf8' : '#34d399')
+  const statusText = (m: M) => (m.owes > 0 && m.owed > 0 ? `Debe ${formatCOP(m.owes)} · Le deben ${formatCOP(m.owed)}` : m.owes > 0 ? `Debe pagar ${formatCOP(m.owes)}` : m.owed > 0 ? `Le deben ${formatCOP(m.owed)}` : 'Al día')
+  const ringOf = (m: M) => (m.owes > 0 && m.owed > 0 ? '#c4b5fd' : m.owes > 0 ? '#f59e0b' : m.owed > 0 ? '#38bdf8' : '#34d399')
 
   return (
     <div className="fade-in space-y-5 text-[#f3f5f6]">
@@ -220,8 +226,9 @@ export function HouseholdPicker({
               const archived = isArchived(h)
               const me = s?.members.find((m) => m.uid === currentUserUid)
               const { shown, hidden } = s ? visibleMembers(s.members, currentUserUid) : { shown: [], hidden: [] }
-              const payers = s?.members.filter((m) => m.net > 0).sort((a, b) => b.net - a.net) ?? []
-              const settled = !!s && s.members.every((m) => Math.abs(m.net) < 1)
+              const payers = s?.members.filter((m) => m.owes > 0).sort((a, b) => b.owes - a.owes) ?? []
+              // only with nothing open either way (two people owing each other the same is not "al día")
+              const settled = !!s && s.members.every((m) => m.owes < 1 && m.owed < 1)
               const archivedOn = archived ? toDate(h.archivedAt) : null
               return (
                 <div
@@ -249,12 +256,12 @@ export function HouseholdPicker({
                       {/* faces overlap; the ring says how each one stands (same colors as the household's statuses) */}
                       <div className="flex items-center -space-x-2">
                         {shown.map((m) => (
-                          <span key={m.uid} className="rounded-full p-[2px]" style={{ backgroundColor: ringOf(m.net) }} title={`${m.uid === currentUserUid ? 'Tú' : m.name} · ${statusText(m.net)}`}>
+                          <span key={m.uid} className="rounded-full p-[2px]" style={{ backgroundColor: ringOf(m) }} title={`${m.uid === currentUserUid ? 'Tú' : m.name} · ${statusText(m)}`}>
                             <Avatar name={m.name} photoURL={m.photoURL} size={30} color={m.color} className="!ring-[#0a1f2f] !ring-2" />
                           </span>
                         ))}
                         {hidden.length > 0 && (
-                          <span className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-white/20 bg-[#0d263a] font-mono text-[10px] font-bold text-[#dcf1eb]" title={hidden.map((m) => `${m.name} · ${statusText(m.net)}`).join('\n')}>
+                          <span className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-white/20 bg-[#0d263a] font-mono text-[10px] font-bold text-[#dcf1eb]" title={hidden.map((m) => `${m.name} · ${statusText(m)}`).join('\n')}>
                             +{hidden.length}
                           </span>
                         )}
@@ -263,8 +270,8 @@ export function HouseholdPicker({
                         )}
                       </div>
                       {me && (
-                        <span className={clsx('font-pixel text-[8px] font-bold px-1.5 py-1 rounded-md border whitespace-nowrap', chipCls(me.net))}>
-                          Tú · {statusText(me.net)}
+                        <span className={clsx('font-pixel text-[8px] font-bold px-1.5 py-1 rounded-md border whitespace-nowrap', chipCls(me))}>
+                          Tú · {statusText(me)}
                         </span>
                       )}
                     </div>
@@ -276,7 +283,7 @@ export function HouseholdPicker({
                           <span key={m.uid}>
                             {i > 0 && ' · '}
                             <span className="text-[#dcf1eb] font-semibold">{m.uid === currentUserUid ? 'Tú' : m.name}</span>{' '}
-                            <span className="font-mono text-amber-300">{formatCOP(m.net)}</span>
+                            <span className="font-mono text-amber-300">{formatCOP(m.owes)}</span>
                           </span>
                         ))}
                         {payers.length > 3 && <span className="text-[#8a929a]"> · +{payers.length - 3} más</span>}

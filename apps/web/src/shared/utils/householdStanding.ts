@@ -1,5 +1,5 @@
 import type { DebtLine } from '../types/variableBudget'
-import { householdDebtsWithCredit } from './householdAbono'
+import { householdDebtsWithCredit, isNettedHousehold } from './householdAbono'
 import { debtLines } from './householdOwed'
 import { buildHouseholdReport, toDate, type FrozenPlan, type Rec } from './householdReport'
 
@@ -42,7 +42,8 @@ export function householdStanding(
   const limit = asOf ? endOfDay(asOf) : Infinity
   const exp = asOf ? expenses.filter((e) => toDate(e.date).getTime() <= limit) : expenses
   const members = (household.members as string[] | undefined) ?? []
-  const dbt = householdDebtsWithCredit(asOf ? debts.filter((d) => toDate(d.date).getTime() <= limit) : debts, members)
+  const crossedAccounts = isNettedHousehold(household)
+  const dbt = householdDebtsWithCredit(asOf ? debts.filter((d) => toDate(d.date).getTime() <= limit) : debts, members, { netted: crossedAccounts })
   const memberNames = (household.memberNames as Record<string, string> | undefined) ?? {}
   const nameOf = (u?: string | null) => (u && memberNames[u]?.split(' ')[0]) || 'Integrante'
   const frozen = (household.settlementPlan as FrozenPlan | undefined) ?? null
@@ -58,6 +59,7 @@ export function householdStanding(
     expenses: exp,
     debts: dbt,
     frozenPlan,
+    netted: crossedAccounts,
   })
   const me = report.people.find((p) => p.uid === uid)
   const owes = Math.round(me?.pays.reduce((s, p) => s + p.amount, 0) ?? 0)

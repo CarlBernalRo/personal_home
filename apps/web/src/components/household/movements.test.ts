@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest'
+import { householdBalances } from '@/shared'
+import { householdMovements } from './movements'
+
+const d = (day: number) => new Date(2026, 10, day)
+const members = ['carlos', 'ale']
+const nameOf = (u?: string | null) => (u === 'carlos' ? 'Carlos' : 'Ale')
+
+// The real case: Mortal Kombat 11 (Ale paid, Carlos owes 70% = 140), breakfast (Carlos paid, half each = 30) crossed,
+// and the sweaters (Carlos paid, half each = 80)
+const expenses = [
+  { id: 'e1', description: 'Mortal Kombat 11', amount: 200, date: d(1), contributions: [{ memberId: 'ale', amount: 200, status: 'confirmed' }] },
+  { id: 'e2', description: 'Desayuno jumbo', amount: 60, date: d(2), contributions: [{ memberId: 'carlos', amount: 60, status: 'confirmed' }] },
+  { id: 'e3', description: 'Buzos de navidad', amount: 160, date: d(5), contributions: [{ memberId: 'carlos', amount: 160, status: 'confirmed' }] },
+]
+const debts = [
+  { id: 'mk', tipo: 'Deuda', debtor: 'carlos', creditor: 'ale', amount: 140, crossedAmount: 30, expenseId: 'e1', concept: 'Mortal Kombat 11', date: d(1) },
+  { id: 'br', tipo: 'Deuda', debtor: 'ale', creditor: 'carlos', amount: 30, crossedAmount: 30, cruzado: true, expenseId: 'e2', concept: 'Desayuno jumbo', date: d(2) },
+  { id: 'bz', tipo: 'Deuda', debtor: 'ale', creditor: 'carlos', amount: 80, crossedAmount: 0, expenseId: 'e3', concept: 'Buzos de navidad', date: d(5) },
+]
+const crossings = [{ id: 'x1', debt1Id: 'br', debt2Id: 'mk', amount: 30, initiatedBy: 'ale', createdAt: d(3) }]
+
+describe('the household book', () => {
+  const book = householdMovements({ expenses, debts, crossings, members, nameOf })
+
+  it('lists every movement, newest first', () => {
+    expect(book.map((m) => [m.kind, m.title])).toEqual([
+      ['expense', 'Buzos de navidad'],
+      ['cross', 'Cruce'],
+      ['expense', 'Desayuno jumbo'],
+      ['expense', 'Mortal Kombat 11'],
+    ])
+  })
+
+  it('says, after each one, what each still owes the other (never set off unless crossed)', () => {
+    const after = (i: number) => { const s = book[i].after[0]; return s.a === 'ale' ? [s.aOwes, s.bOwes] : [s.bOwes, s.aOwes] } // [Ale owes, Carlos owes]
+    expect(after(3)).toEqual([0, 140]) // Mortal Kombat
+    expect(after(2)).toEqual([30, 140]) // breakfast: both ways, nothing set off
+    expect(after(1)).toEqual([0, 110]) // the crossing they chose
+    expect(after(0)).toEqual([80, 110]) // the sweaters stay apart
+  })
+
+  it('ends exactly where the household engine says', () => {
+    const b = householdBalances(debts as any[], members)
+    const last = book[0].after[0]
+    const engine = (from: string, to: string) => b.pairs.find((p) => p.from === from && p.to === to)?.amount ?? 0
+    expect(last.a === 'ale' ? last.aOwes : last.bOwes).toBe(engine('ale', 'carlos'))
+    expect(last.a === 'ale' ? last.bOwes : last.aOwes).toBe(engine('carlos', 'ale'))
+  })
+
+  it('counts a payment and what is paid beyond the debt', () => {
+    const paid = householdMovements({ expenses, debts: [...debts, { id: 'p1', tipo: 'Abono', debtor: 'ale', creditor: 'carlos', amount: 100, saldaId: 'bz', date: d(6) }], crossings, members, nameOf })
+    expect(paid[0]).toMatchObject({ kind: 'payment', title: 'Pago: Buzos de navidad', amount: 100, from: 'ale', to: 'carlos' })
+    const s = paid[0].after[0]
+    // Ale paid 100 on a debt of 80: the 20 over is owed back to her, on top of what Carlos already owed
+    expect(s.a === 'ale' ? [s.aOwes, s.bOwes] : [s.bOwes, s.aOwes]).toEqual([0, 130])
+  })
+})

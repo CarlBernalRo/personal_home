@@ -210,8 +210,21 @@ export function PaymentMap({ report, debts, members, nameOf, photoOf, colorOf }:
     return { put: 'Puso de su bolsillo', paid: 'Ya pagó a otros', recv: 'Ya recibió de otros', share: `Su parte de los gastos (${n} ${n === 1 ? 'gasto' : 'gastos'})`, open: 'Le falta pagar (plan)' }[k]
   }
   // the same states, words and colours as the person cards of the Hogar screen
-  const saldoText = (n: number) => (n < 0 ? `Debe pagar ${formatCOP(-n)}` : n > 0 ? `Le deben ${formatCOP(n)}` : 'Al día')
-  const saldoChip = (n: number) => (n < 0 ? 'text-amber-300 bg-amber-500/15 border-amber-500/30' : n > 0 ? 'text-sky-300 bg-sky-500/15 border-sky-500/30' : 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30')
+  // with each debt apart someone can owe and be owed at once: both are said (the net stays in the account below)
+  const saldoText = (n: number, uid?: string) => {
+    const p = uid ? person(uid) : undefined
+    const owes = p ? p.pays.reduce((t, l) => t + l.amount, 0) : Math.max(0, -n)
+    const owed = p ? p.receives.reduce((t, l) => t + l.amount, 0) : Math.max(0, n)
+    if (owes > 0 && owed > 0) return `Debe ${formatCOP(owes)} · Le deben ${formatCOP(owed)}`
+    return owes > 0 ? `Debe pagar ${formatCOP(owes)}` : owed > 0 ? `Le deben ${formatCOP(owed)}` : 'Al día'
+  }
+  const saldoChip = (n: number, uid?: string) => {
+    const p = uid ? person(uid) : undefined
+    if (p && p.pays.length && p.receives.length) return 'text-amber-200 bg-white/5 border-white/15'
+    const owes = p ? p.pays.length > 0 : n < 0
+    const owed = p ? p.receives.length > 0 : n > 0
+    return owes ? 'text-amber-300 bg-amber-500/15 border-amber-500/30' : owed ? 'text-sky-300 bg-sky-500/15 border-sky-500/30' : 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30'
+  }
   const saldoTone = (n: number) => (n < 0 ? 'text-amber-300' : n > 0 ? 'text-sky-300' : 'text-emerald-300')
 
   const itemText = (i: Item, side: 'L' | 'R') => {
@@ -239,7 +252,7 @@ export function PaymentMap({ report, debts, members, nameOf, photoOf, colorOf }:
           <Avatar name={nameOf(c.uid)} photoURL={photoOf(c.uid)} size={22} color={colorOf(c.uid)} className="!ring-white/15 flex-shrink-0" />
           <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[#f0fae8]">{nameOf(c.uid)}</span>
           {side === 'L'
-            ? <span className={clsx('flex-shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider', saldoChip(c.total))}>{saldoText(c.total)}</span>
+            ? <span className={clsx('flex-shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider', saldoChip(c.total, c.uid))}>{saldoText(c.total, c.uid)}</span>
             : <span className="flex-shrink-0 font-mono text-xs font-bold text-[#f3f5f6]">{formatCOP(c.total)}</span>}
         </button>
         {c.rows.map((r, idx) => {
@@ -408,8 +421,8 @@ function MobileMap({ report, items, hidden, nameOf, photoOf, colorOf, saldoText,
   nameOf: (uid?: string | null) => string
   photoOf: (uid: string) => string | null
   colorOf: (uid: string) => string
-  saldoText: (n: number) => string
-  saldoChip: (n: number) => string
+  saldoText: (n: number, uid?: string) => string
+  saldoChip: (n: number, uid?: string) => string
 }) {
   const [picked, setPicked] = useState<string | null>(null)
   const uid = picked && report.people.some((p) => p.uid === picked) ? picked : report.people[0]?.uid
@@ -460,7 +473,7 @@ function MobileMap({ report, items, hidden, nameOf, photoOf, colorOf, saldoText,
         <div className="flex items-center gap-2.5">
           <Avatar name={p.name} photoURL={photoOf(p.uid)} size={36} color={colorOf(p.uid)} className="!ring-white/15" />
           <span className="min-w-0 flex-1 truncate text-base font-bold text-[#f3f5f6]">{p.name}</span>
-          <span className={clsx('flex-shrink-0 rounded-md border px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-wider', saldoChip(p.position))}>{saldoText(p.position)}</span>
+          <span className={clsx('flex-shrink-0 rounded-md border px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-wider', saldoChip(p.position, p.uid))}>{saldoText(p.position, p.uid)}</span>
         </div>
         <div className="rounded-xl border border-white/10 bg-[#0d263a] p-2.5">
           <LedgerTable p={p} />

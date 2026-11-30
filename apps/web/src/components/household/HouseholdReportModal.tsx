@@ -25,6 +25,8 @@ interface Props {
   debts: Rec[]
   /** The plan already shared with everybody (kept as it was), and how to save or clear it. */
   frozenPlan?: FrozenPlan | null
+  /** The household reads its debts netted (crossed accounts). */
+  netted?: boolean
   /** The household already crossed its accounts: payments only follow the plan. */
   crossed?: boolean
   /** Crosses the accounts (the page asks first). Absent once crossed. */
@@ -35,8 +37,12 @@ interface Props {
 
 /** A person's state in one phrase, with its colour: the first thing someone asking "how much do I owe?" looks for. */
 function standing(p: PersonReport) {
-  if (p.position < 0) return { label: `Debe pagar ${formatCOP(-p.position)}`, tone: 'text-amber-300 bg-amber-500/15 border-amber-500/35' }
-  if (p.position > 0) return { label: `Le deben ${formatCOP(p.position)}`, tone: 'text-sky-300 bg-sky-500/15 border-sky-500/35' }
+  // what they pay and what they are paid (with each debt apart someone can owe and be owed at once)
+  const owes = p.pays.reduce((t, l) => t + l.amount, 0)
+  const owed = p.receives.reduce((t, l) => t + l.amount, 0)
+  if (owes > 0 && owed > 0) return { label: `Debe ${formatCOP(owes)} · Le deben ${formatCOP(owed)}`, tone: 'text-amber-200 bg-white/5 border-white/15' }
+  if (owes > 0) return { label: `Debe pagar ${formatCOP(owes)}`, tone: 'text-amber-300 bg-amber-500/15 border-amber-500/35' }
+  if (owed > 0) return { label: `Le deben ${formatCOP(owed)}`, tone: 'text-sky-300 bg-sky-500/15 border-sky-500/35' }
   return { label: 'Al día', tone: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/35' }
 }
 
@@ -45,15 +51,15 @@ function standing(p: PersonReport) {
  * paid or received, where that leaves them — and exactly who they have to pay (or who pays them) so that everybody ends even
  * with the fewest payments. Each can be copied as a message (or sent by WhatsApp), or the whole thing downloaded as a PDF.
  */
-export function HouseholdReportModal({ open, onClose, name, members, guestIds, nameOf, photoOf, colorOf, expenses, debts, frozenPlan, crossed, onCross, onUncross }: Props) {
+export function HouseholdReportModal({ open, onClose, name, members, guestIds, nameOf, photoOf, colorOf, expenses, debts, frozenPlan, netted, crossed, onCross, onUncross }: Props) {
   const { showToast } = useToast()
   const [openPerson, setOpenPerson] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   const report = useMemo(
-    () => buildHouseholdReport({ name, members, guestIds, nameOf, expenses, debts, frozenPlan }),
+    () => buildHouseholdReport({ name, members, guestIds, nameOf, expenses, debts, frozenPlan, netted }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [name, members, guestIds, expenses, debts, frozenPlan],
+    [name, members, guestIds, expenses, debts, frozenPlan, netted],
   )
 
   async function copy(text: string, what: string) {
@@ -157,10 +163,12 @@ export function HouseholdReportModal({ open, onClose, name, members, guestIds, n
             {report.people.map((p) => {
               const st = standing(p)
               const isOpen = openPerson === p.uid
-              const tone = p.position < 0 ? 'border-amber-400/25 bg-amber-500/[0.07] text-amber-50' : p.position > 0 ? 'border-sky-400/25 bg-sky-500/[0.07] text-sky-50' : 'border-emerald-400/20 bg-emerald-500/[0.06] text-emerald-50'
-              const lines = p.position < 0
-                ? p.pays.map((l) => ({ uid: l.to, name: l.name, amount: l.amount }))
-                : p.receives.map((l) => ({ uid: l.from, name: l.name, amount: l.amount }))
+              const tone = p.pays.length && p.receives.length ? 'border-white/15 bg-white/[0.04] text-[#dcf1eb]' : p.position < 0 ? 'border-amber-400/25 bg-amber-500/[0.07] text-amber-50' : p.position > 0 ? 'border-sky-400/25 bg-sky-500/[0.07] text-sky-50' : 'border-emerald-400/20 bg-emerald-500/[0.06] text-emerald-50'
+              // who they pay, and who pays them (both, when debts are kept apart)
+              const lines = [
+                ...p.pays.map((l) => ({ uid: l.to, name: l.name, amount: l.amount, out: true })),
+                ...p.receives.map((l) => ({ uid: l.from, name: l.name, amount: l.amount, out: false })),
+              ]
               return (
                 <div key={p.uid} className="rounded-xl border border-white/10 bg-[#0d263a]">
                   <div className="flex items-center gap-2.5 p-3">
@@ -180,13 +188,13 @@ export function HouseholdReportModal({ open, onClose, name, members, guestIds, n
                   {/* exactly who to pay, or who pays them */}
                   {lines.length > 0 && (
                     <ul className="mx-3 mb-3 space-y-1 rounded-lg border border-white/[0.06] bg-[#0a1f2f] px-2.5 py-2">
-                      <li className="text-[9px] font-bold uppercase tracking-wider text-[#8a929a]">{p.position < 0 ? 'Tiene que pagar' : 'Se lo pagan'}</li>
+                      <li className="text-[9px] font-bold uppercase tracking-wider text-[#8a929a]">{p.pays.length && p.receives.length ? 'Paga y le pagan' : p.pays.length ? 'Tiene que pagar' : 'Se lo pagan'}</li>
                       {lines.map((l) => (
-                        <li key={l.uid} className="flex items-center gap-2">
-                          <ArrowRight size={12} className={clsx('flex-shrink-0 text-[#8a929a]', p.position > 0 && 'rotate-180')} aria-label={p.position < 0 ? 'a' : 'de'} />
+                        <li key={`${l.out ? 'o' : 'i'}${l.uid}`} className="flex items-center gap-2">
+                          <ArrowRight size={12} className={clsx('flex-shrink-0 text-[#8a929a]', !l.out && 'rotate-180')} aria-label={l.out ? 'a' : 'de'} />
                           <Avatar name={l.name} photoURL={photoOf(l.uid)} color={colorOf(l.uid)} size={20} />
                           <span className="min-w-0 flex-1 truncate text-xs text-[#dcf1eb]">{l.name}</span>
-                          <span className={clsx('flex-shrink-0 font-mono text-xs font-bold', p.position < 0 ? 'text-amber-300' : 'text-sky-300')}>{formatCOP(l.amount)}</span>
+                          <span className={clsx('flex-shrink-0 font-mono text-xs font-bold', l.out ? 'text-amber-300' : 'text-sky-300')}>{formatCOP(l.amount)}</span>
                         </li>
                       ))}
                     </ul>

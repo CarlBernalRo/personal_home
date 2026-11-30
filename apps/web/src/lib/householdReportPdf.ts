@@ -85,11 +85,13 @@ export async function buildHouseholdReportPdf(r: HouseholdReport, expenses: PdfE
     body: r.people.map((p) => [
       clean(p.name) + (p.isGuest ? NL + '(invitado)' : ''),
       clean(p.summary),
-      p.position < 0
-        ? p.pays.map((l) => clean(`Paga a ${l.name}: ${cop(l.amount)}`)).join(NL)
-        : p.position > 0 ? p.receives.map((l) => clean(`${l.name} le paga: ${cop(l.amount)}`)).join(NL) : 'A mano',
+      [...p.pays.map((l) => clean(`Paga a ${l.name}: ${cop(l.amount)}`)), ...p.receives.map((l) => clean(`${l.name} le paga: ${cop(l.amount)}`))].join(NL) || 'A mano',
       p.put ? cop(p.put) : '-', cop(p.share), p.paid ? cop(p.paid) : '-', p.received ? cop(p.received) : '-',
-      p.position < 0 ? `Debe ${cop(-p.position)}` : p.position > 0 ? `Le deben ${cop(p.position)}` : 'A mano',
+      (() => {
+        const owes = p.pays.reduce((t, l) => t + l.amount, 0)
+        const owed = p.receives.reduce((t, l) => t + l.amount, 0)
+        return [owes ? `Debe ${cop(owes)}` : '', owed ? `Le deben ${cop(owed)}` : ''].filter(Boolean).join(NL) || 'A mano'
+      })(),
     ]),
     styles: { fontSize: 8.5, cellPadding: 5, textColor: INK, valign: 'top', lineColor: [220, 228, 234], lineWidth: 0.4 },
     headStyles: { fillColor: BRAND, textColor: 255, fontSize: 8.5 },

@@ -149,18 +149,37 @@ describe('buildHouseholdReport', () => {
     }
   })
 
-  it('nets someone who owes some people and is owed by others into ONE amount', () => {
+  it('in a household that pays by the plan, nets someone who owes some people and is owed by others into ONE amount', () => {
     // Jhon fronted 300 for something shared by Jhon, Ana and Ben (100 each), and owes Cris 60 for something else
     const members3 = ['jhon', 'ana', 'ben', 'cris']
     const nm: Record<string, string> = { jhon: 'Jhon', ana: 'Ana', ben: 'Ben', cris: 'Cris' }
     const mine = { id: 'm', description: 'Mio', amount: 300, date: d(1), shares: [{ memberId: 'jhon', amount: 100, paid: 300 }, { memberId: 'ana', amount: 100, paid: 0 }, { memberId: 'ben', amount: 100, paid: 0 }], contributions: [{ memberId: 'jhon', amount: 300, status: 'confirmed', edges: [] }] }
     const crisPaid = { id: 'c', description: 'De Cris', amount: 120, date: d(2), shares: [{ memberId: 'jhon', amount: 60, paid: 0 }, { memberId: 'cris', amount: 60, paid: 120 }], contributions: [{ memberId: 'cris', amount: 120, status: 'confirmed', edges: [] }] }
-    const r = buildHouseholdReport({ name: 'X', members: members3, guestIds: [], nameOf: (u) => nm[u as string], expenses: [mine, crisPaid], debts: edgesFor([mine, crisPaid]) })
+    const r = buildHouseholdReport({ name: 'X', members: members3, guestIds: [], nameOf: (u) => nm[u as string], expenses: [mine, crisPaid], debts: edgesFor([mine, crisPaid]), netted: true })
     const jhon = r.people.find((p) => p.uid === 'jhon')!
     // he is owed 200 by Ana and Ben, and owes 60 to Cris: net +140
     expect(jhon.position).toBe(140)
     expect(r.plan.filter((x) => x.from === 'jhon')).toEqual([])
     expect(r.plan.filter((x) => x.to === 'jhon').reduce((s, x) => s + x.amount, 0)).toBe(140)
+
+    // each debt apart (the default): he still pays Cris, and Ana and Ben still pay him their full part
+    const apart = buildHouseholdReport({ name: 'X', members: members3, guestIds: [], nameOf: (u) => nm[u as string], expenses: [mine, crisPaid], debts: edgesFor([mine, crisPaid]) })
+    expect(apart.plan.map((x) => [x.fromName, x.toName, x.amount])).toEqual([['Ana', 'Jhon', 100], ['Ben', 'Jhon', 100], ['Jhon', 'Cris', 60]])
+    expect(apart.crossable).toEqual([])
+  })
+
+  it('offers crossing two people who owe each other both ways, with what would be left', () => {
+    const two = ['carlos', 'ale']
+    const nm: Record<string, string> = { carlos: 'Carlos', ale: 'Ale' }
+    const rows = [
+      { id: 'mk', tipo: 'Deuda', debtor: 'carlos', creditor: 'ale', amount: 110, date: d(1) },
+      { id: 'bz', tipo: 'Deuda', debtor: 'ale', creditor: 'carlos', amount: 80, date: d(3) },
+    ]
+    const r = buildHouseholdReport({ name: 'Casa', members: two, guestIds: [], nameOf: (u) => nm[u as string], expenses: [], debts: rows })
+    expect(r.netted).toBe(false)
+    expect(r.plan.map((x) => [x.fromName, x.toName, x.amount])).toEqual([['Carlos', 'Ale', 110], ['Ale', 'Carlos', 80]])
+    expect(r.crossable).toHaveLength(1)
+    expect(r.crossable[0]).toMatchObject({ amount: 80, left: { from: 'carlos', to: 'ale', amount: 30 } })
   })
 })
 

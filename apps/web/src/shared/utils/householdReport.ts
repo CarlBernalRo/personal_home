@@ -109,6 +109,25 @@ export interface HouseholdReport {
   checks: ExpenseCheck[]
   /** False when some record has no known counterpart, so the books cannot close to zero. */
   balanced: boolean
+  /** True when the household reads its debts netted (crossed accounts, paid by the plan); false: each debt apart. */
+  netted: boolean
+  /** Separate mode: two people who owe each other both ways — what a crossing would set off, and what would be left. */
+  crossable: CrossOption[]
+}
+
+/** Two people who owe each other both ways (separate mode): crossing sets off `amount` and leaves `left` from one to the other. */
+export interface CrossOption {
+  a: string
+  aName: string
+  b: string
+  bName: string
+  /** What a owes b and what b owes a, each on its own. */
+  aOwes: number
+  bOwes: number
+  /** What a crossing sets off (the smaller of the two). */
+  amount: number
+  /** What is left after crossing, and who owes it (null when they end even). */
+  left: { from: string; fromName: string; to: string; toName: string; amount: number } | null
 }
 
 /** The payments shared with everybody, saved in the household so they stay the same. */
@@ -134,9 +153,12 @@ export function buildHouseholdReport(input: {
   generatedAt?: Date
   /** The plan that was shared with everybody: when set, it is kept instead of being worked out again. */
   frozenPlan?: FrozenPlan | null
+  /** The household crossed its accounts (pays by the plan): debts are set off against each other. Implied by a frozen plan. */
+  netted?: boolean
 }): HouseholdReport {
   const { members, guestIds, nameOf, expenses, debts } = input
-  const balances = householdBalances(debts, members)
+  const netted = !!input.netted || !!(input.frozenPlan && input.frozenPlan.payments.length > 0)
+  const balances = householdBalances(debts, members, { netted })
   const people: PersonReport[] = [...balances.people.keys()].map((uid) => ({
     uid, name: nameOf(uid), isGuest: guestIds.includes(uid),
     share: 0, put: 0, putPending: 0, lent: 0, borrowed: 0, otherIn: 0, otherOut: 0, expensePending: 0, expenseDrift: 0, paid: 0, received: 0,
@@ -290,7 +312,20 @@ export function buildHouseholdReport(input: {
   }
   let i = 0
   let k = 0
-  while (!frozen && i < debtors.length && k < creditors.length) {
+  // each debt apart: who pays whom is exactly what each one still owes the other, direction by direction
+  if (!netted) {
+    // the biggest first, then by name, so the order never depends on how the records were stored
+    const ordered = [...balances.pairs].sort((a, b) => b.amount - a.amount || nameOf(a.from).localeCompare(nameOf(b.from)) || nameOf(a.to).localeCompare(nameOf(b.to)))
+    for (const x of ordered) {
+      const from = by.get(x.from)
+      const to = by.get(x.to)
+      if (!from || !to) continue
+      plan.push({ from: from.uid, fromName: from.name, to: to.uid, toName: to.name, amount: x.amount })
+      from.pays.push({ to: to.uid, name: to.name, amount: x.amount })
+      to.receives.push({ from: from.uid, name: from.name, amount: x.amount })
+    }
+  }
+  while (netted && !frozen && i < debtors.length && k < creditors.length) {
     const take = Math.min(debtors[i].left, creditors[k].left)
     if (take > 0) {
       const from = debtors[i].p
@@ -306,6 +341,21 @@ export function buildHouseholdReport(input: {
   }
 
   for (const p of people) { p.ledger = ledgerOf(p); p.summary = explain(p) }
+  // two people owing each other both ways can cross: what it would set off, and what would be left
+  const crossable: CrossOption[] = []
+  if (!netted) {
+    for (const x of plan) {
+      const back = plan.find((y) => y.from === x.to && y.to === x.from)
+      if (!back || x.from > x.to) continue
+      const amount = Math.min(x.amount, back.amount)
+      const rest = x.amount - back.amount
+      crossable.push({
+        a: x.from, aName: x.fromName, b: x.to, bName: x.toName, aOwes: x.amount, bOwes: back.amount, amount,
+        left: rest > 0 ? { from: x.from, fromName: x.fromName, to: x.to, toName: x.toName, amount: rest }
+          : rest < 0 ? { from: x.to, fromName: x.toName, to: x.from, toName: x.fromName, amount: -rest } : null,
+      })
+    }
+  }
   const unconfirmed = expenses.reduce((n, e) => n + (((e.contributions as Rec[] | undefined) ?? []).filter((c) => c.status === 'pending').length), 0)
   return {
     name: input.name, generatedAt: input.generatedAt ?? new Date(), expenseCount: expenses.length, total,
@@ -321,6 +371,8 @@ export function buildHouseholdReport(input: {
     unconfirmed,
     checks,
     balanced: balances.unmatched.length === 0 && Math.abs(people.reduce((s, p) => s + p.position, 0)) < 1,
+    netted,
+    crossable,
   }
 }
 

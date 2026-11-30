@@ -10,7 +10,7 @@ import type {
   NewIncome, NewHouseholdDebt, NewHouseholdExpense, ExpenseShareRecord, ExpenseContribution, ExpenseContributionEdge,
   CrossingAllocation, NewStoredNotification, NewHouseholdInvite, PendingMovement,
 } from '@/shared'
-import { householdDebtsWithCredit, withPockets } from '@/shared'
+import { householdDebtsWithCredit, isNettedHousehold, withPockets } from '@/shared'
 import { resolveExpenseShares, planAbono, isPendingDebt, settleExpenseContributions, materializeReadyEdges } from '@/shared'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -1558,7 +1558,7 @@ export async function confirmPendingMovement(pm: PendingMovement, accountId?: st
     if (!hh || !members.includes(pm.userId)) throw new Error('Ya no perteneces a ese hogar. Descarta este movimiento.')
     if (pm.creditorId && !members.includes(pm.creditorId)) throw new Error('La persona a la que pagaste ya no está en el hogar. Descarta este movimiento.')
     // the debts as they are NOW: another payment may have changed what is owed since the screenshot was sent
-    const debts = householdDebtsWithCredit((await getHouseholdDebts(pm.householdId, true)) as any[], members)
+    const debts = householdDebtsWithCredit((await getHouseholdDebts(pm.householdId, true)) as any[], members, { netted: isNettedHousehold(hh) })
     if (pm.targetDebtId && !debts.some((d) => d.id === pm.targetDebtId && isPendingDebt(d))) throw new Error('Esa deuda ya está saldada. Descarta este movimiento.')
 
     plan = planAbono({ debts, members, debtor: pm.userId, creditor: pm.creditorId ?? null, targetDebtId: pm.targetDebtId ?? null, amount: pm.amount, category: 'otros_hogar' })
@@ -1573,7 +1573,7 @@ export async function confirmPendingMovement(pm: PendingMovement, accountId?: st
     members = ((hh?.members as string[] | undefined) ?? [])
     if (!hh || !members.includes(pm.userId)) throw new Error('Ya no perteneces a ese hogar. Descarta este movimiento.')
     if (!members.includes(pm.debtorId) || !members.includes(receiver)) throw new Error('Esa persona ya no está en el hogar. Descarta este movimiento.')
-    const debts = householdDebtsWithCredit((await getHouseholdDebts(pm.householdId, true)) as any[], members)
+    const debts = householdDebtsWithCredit((await getHouseholdDebts(pm.householdId, true)) as any[], members, { netted: isNettedHousehold(hh) })
     if (pm.targetDebtId && !debts.some((d) => d.id === pm.targetDebtId && isPendingDebt(d))) throw new Error('Esa deuda ya está saldada. Descarta este movimiento.')
     plan = planAbono({ debts, members, debtor: pm.debtorId, creditor: receiver, targetDebtId: pm.targetDebtId ?? null, amount: pm.amount, category: 'otros_hogar' })
     paymentId = crypto.randomUUID()

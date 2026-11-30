@@ -9,39 +9,34 @@ import { CHART, compactCOP, DashCard, EmptyNote, Legend, POLE, SURFACE, TooltipB
 interface Row {
   id: string
   name: string
-  /** Positive: they owe you; negative: you owe. */
-  value: number
+  /** What you owe in it, drawn to the left (negative), and what you are owed, to the right: each on its own. */
+  owe: number
+  owed: number
 }
 
 function HouseTip({ active, payload }: TooltipProps<number, string>) {
   const r = active ? (payload?.[0]?.payload as Row | undefined) : undefined
   if (!r) return null
-  return (
-    <TooltipBox
-      title={r.name}
-      rows={[{
-        color: r.value >= 0 ? POLE.owedToMe : POLE.owed,
-        name: r.value === 0 ? 'Cuentas al día' : r.value > 0 ? 'Te deben' : 'Debes',
-        value: formatCOP(Math.abs(r.value)),
-        strong: true,
-      }]}
-    />
-  )
+  const rows = [
+    ...(r.owe < 0 ? [{ color: POLE.owed, name: 'Debes', value: formatCOP(-r.owe), strong: true }] : []),
+    ...(r.owed > 0 ? [{ color: POLE.owedToMe, name: 'Te deben', value: formatCOP(r.owed), strong: true }] : []),
+  ]
+  return <TooltipBox title={r.name} rows={rows.length ? rows : [{ color: POLE.owedToMe, name: 'Cuentas al día', value: formatCOP(0), strong: true }]} />
 }
 
 /** Hogar: what you owe, what you are owed and the balance of each household (diverging around zero). */
 export function HouseholdZone({ households, householdTotals }: Pick<DashboardData, 'households' | 'householdTotals'>) {
   const rows = useMemo<Row[]>(
-    () => households.map((h) => ({ id: h.id, name: h.name, value: -h.net })).sort((a, b) => a.value - b.value),
+    () => households.map((h) => ({ id: h.id, name: h.name, owe: -h.owes, owed: h.owedToMe })).sort((a, b) => (a.owe + a.owed) - (b.owe + b.owed)),
     [households],
   )
   const { owed, owedToMe } = householdTotals
-  const settled = rows.length > 0 && rows.every((r) => r.value === 0)
+  const settled = rows.length > 0 && rows.every((r) => r.owe === 0 && r.owed === 0)
   // ~44px per household plus the axis band
   const height = Math.min(rows.length, 6) * 44 + 34
 
   return (
-    <DashCard title="Hogar" eyebrow="Zona 3" info="Lo que debes y lo que te deben en tus hogares, y el saldo de cada uno." icon={Home} tone={POLE.owedToMe} to="/hogar" linkLabel="Ver hogar">
+    <DashCard title="Hogar" eyebrow="Zona 3" info="Lo que debes y lo que te deben en tus hogares, cada cosa por su lado: nada se compensa hasta que se cruce." icon={Home} tone={POLE.owedToMe} to="/hogar" linkLabel="Ver hogar">
       {rows.length === 0 ? (
         <EmptyNote icon={Home}>
           Aún no estás en ningún hogar.{' '}
@@ -71,7 +66,7 @@ export function HouseholdZone({ households, householdTotals }: Pick<DashboardDat
                 className="w-full min-w-0"
                 style={{ height }}
                 role="img"
-                aria-label={`Balance por hogar: ${rows.map((r) => `${r.name} ${r.value === 0 ? 'al día' : r.value > 0 ? `te deben ${formatCOP(r.value)}` : `debes ${formatCOP(-r.value)}`}`).join('; ')}`}
+                aria-label={`Por hogar: ${rows.map((r) => `${r.name}: ${r.owe === 0 && r.owed === 0 ? 'al día' : [r.owe < 0 ? `debes ${formatCOP(-r.owe)}` : '', r.owed > 0 ? `te deben ${formatCOP(r.owed)}` : ''].filter(Boolean).join(' y ')}`).join('; ')}`}
               >
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 12, bottom: 0, left: 0 }} barCategoryGap="30%">
@@ -80,8 +75,11 @@ export function HouseholdZone({ households, householdTotals }: Pick<DashboardDat
                     <YAxis type="category" dataKey="name" tick={CHART.tick} tickLine={false} axisLine={false} width={84} />
                     <Tooltip content={<HouseTip />} cursor={{ fill: 'rgba(255,255,255,0.05)' }} wrapperStyle={{ zIndex: 30, outline: 'none' }} />
                     <ReferenceLine x={0} stroke={CHART.axis} />
-                    <Bar dataKey="value" maxBarSize={20} radius={4} stroke={SURFACE} strokeWidth={0}>
-                      {rows.map((r) => <Cell key={r.id} fill={r.value >= 0 ? POLE.owedToMe : POLE.owed} />)}
+                    <Bar dataKey="owe" stackId="h" maxBarSize={20} radius={4} stroke={SURFACE} strokeWidth={0} fill={POLE.owed}>
+                      {rows.map((r) => <Cell key={`o${r.id}`} fill={POLE.owed} />)}
+                    </Bar>
+                    <Bar dataKey="owed" stackId="h" maxBarSize={20} radius={4} stroke={SURFACE} strokeWidth={0} fill={POLE.owedToMe}>
+                      {rows.map((r) => <Cell key={`i${r.id}`} fill={POLE.owedToMe} />)}
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>

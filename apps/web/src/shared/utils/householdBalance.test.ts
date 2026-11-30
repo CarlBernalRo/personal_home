@@ -10,6 +10,8 @@ const pay = (debtor: string, creditor: string | null, amount: number, extra: obj
 
 const pos = (b: ReturnType<typeof householdBalances>, uid: string) => b.people.get(uid)!.position;
 const left = (b: ReturnType<typeof householdBalances>, id: string) => (b.rows.find((r: any) => r.id === id) as any).remaining;
+const NET = { netted: true };
+const owes = (b: ReturnType<typeof householdBalances>, from: string, to: string) => b.pairs.find((x) => x.from === from && x.to === to)?.amount ?? 0;
 const sumOfPositions = (b: ReturnType<typeof householdBalances>) => [...b.people.values()].reduce((s, p) => s + p.position, 0);
 
 describe('householdBalances — where each person stands', () => {
@@ -32,7 +34,7 @@ describe('householdBalances — where each person stands', () => {
       expect(b.remaining).toBe(0);
     }
     expect((tied.rows[0] as any).coverage).toMatchObject({ abonado: 100, netted: 0 });
-    expect((untied.rows[0] as any).coverage).toMatchObject({ abonado: 0, netted: 100 });
+    expect((untied.rows[0] as any).coverage).toMatchObject({ abonado: 0, general: 100, netted: 0 });
   });
 
   it('positions always add up to zero', () => {
@@ -41,7 +43,7 @@ describe('householdBalances — where each person stands', () => {
   });
 });
 
-describe('the "Gastos cumple Alexa" case: every expense leaves debts both ways, and everyone paid by the plan', () => {
+describe('the "Gastos cumple Alexa" case (netted: the household crossed its accounts and paid by the plan)', () => {
   // Expense 1, Jhon paid: Carlos and Lenin owe Jhon 30 each. Expense 2, Carlos paid: Jhon and Lenin owe Carlos 50 each.
   const members = ['carlos', 'jhon', 'lenin'];
   const e1a = debt('carlos', 'jhon', 30, { expenseId: 'e1' });
@@ -51,7 +53,7 @@ describe('the "Gastos cumple Alexa" case: every expense leaves debts both ways, 
   const debts = [e1a, e1b, e2a, e2b];
 
   it('nets everyone into one figure: Carlos is owed 70, Jhon 10, Lenin owes 80', () => {
-    const b = householdBalances(debts, members);
+    const b = householdBalances(debts, members, NET);
     expect([pos(b, 'carlos'), pos(b, 'jhon'), pos(b, 'lenin')]).toEqual([70, 10, -80]);
     // what is open, debt by debt, is exactly what Lenin owes — the debts of those who are owed are compensated
     expect(b.remaining).toBe(80);
@@ -61,7 +63,7 @@ describe('the "Gastos cumple Alexa" case: every expense leaves debts both ways, 
   });
 
   it('once Lenin pays the plan (70 to Carlos, 10 to Jhon), everyone is even and 100% is covered', () => {
-    const b = householdBalances([...debts, pay('lenin', 'carlos', 70), pay('lenin', 'jhon', 10)], members);
+    const b = householdBalances([...debts, pay('lenin', 'carlos', 70), pay('lenin', 'jhon', 10)], members, NET);
     expect([pos(b, 'carlos'), pos(b, 'jhon'), pos(b, 'lenin')]).toEqual([0, 0, 0]);
     expect(b.remaining).toBe(0);
     expect(b.total - b.remaining).toBe(160);
@@ -70,8 +72,8 @@ describe('the "Gastos cumple Alexa" case: every expense leaves debts both ways, 
   });
 
   it('gives the same result however Lenin pays: tied to his debts, untied, or all to one person who passes it on', () => {
-    const tied = householdBalances([...debts, pay('lenin', 'jhon', 30, { saldaId: e1b.id }), pay('lenin', 'carlos', 50, { saldaId: e2b.id }), pay('jhon', 'carlos', 20)], members);
-    const viaCarlos = householdBalances([...debts, pay('lenin', 'carlos', 80), pay('carlos', 'jhon', 10)], members);
+    const tied = householdBalances([...debts, pay('lenin', 'jhon', 30, { saldaId: e1b.id }), pay('lenin', 'carlos', 50, { saldaId: e2b.id }), pay('jhon', 'carlos', 20)], members, NET);
+    const viaCarlos = householdBalances([...debts, pay('lenin', 'carlos', 80), pay('carlos', 'jhon', 10)], members, NET);
     for (const b of [tied, viaCarlos]) {
       expect([pos(b, 'carlos'), pos(b, 'jhon'), pos(b, 'lenin')]).toEqual([0, 0, 0]);
       expect(b.remaining).toBe(0);
@@ -126,5 +128,45 @@ describe('records the engine handles carefully', () => {
   it('flags a record whose counterpart cannot be told instead of guessing', () => {
     const b = householdBalances([debt('ana', null, 100)], ['ana', 'ben', 'cris']);
     expect(b.unmatched).toHaveLength(1);
+  });
+});
+
+describe('separate (the default): debts both ways stay apart until they are paid or crossed', () => {
+  // Carlos and Ale: Ale paid Mortal Kombat 11 (Carlos owes 70%), Carlos paid a breakfast (half each) and they crossed it,
+  // then Carlos paid the Christmas sweaters (half each). Nothing else was crossed.
+  const mk = debt('carlos', 'ale', 140, { crossedAmount: 30, concept: 'Mortal Kombat 11' });
+  const breakfast = debt('ale', 'carlos', 30, { crossedAmount: 30, cruzado: true, concept: 'Desayuno jumbo' });
+  const sweaters = debt('ale', 'carlos', 80, { concept: 'Buzos de navidad' });
+  const b = householdBalances([mk, breakfast, sweaters], ['carlos', 'ale']);
+
+  it('keeps what Carlos owes Ale and what Ale owes Carlos as two figures', () => {
+    expect(owes(b, 'carlos', 'ale')).toBe(110);
+    expect(owes(b, 'ale', 'carlos')).toBe(80);
+    expect(left(b, mk.id)).toBe(110);
+    expect(left(b, sweaters.id)).toBe(80);
+    expect(b.remaining).toBe(190);
+  });
+
+  it('still knows the net (what crossing everything would leave)', () => {
+    expect(pos(b, 'carlos')).toBe(-30);
+    expect(pos(b, 'ale')).toBe(30);
+  });
+
+  it('a payment only pays debts of that same direction', () => {
+    const paid = householdBalances([mk, breakfast, sweaters, pay('ale', 'carlos', 50)], ['carlos', 'ale']);
+    expect(owes(paid, 'ale', 'carlos')).toBe(30);
+    expect(owes(paid, 'carlos', 'ale')).toBe(110);
+  });
+
+  it('paying more than owed leaves the one who received it owing it back', () => {
+    const over = householdBalances([debt('ana', 'ben', 100), pay('ana', 'ben', 150)], ['ana', 'ben']);
+    expect(over.pairs).toEqual([{ from: 'ben', to: 'ana', amount: 50, overpaid: 50 }]);
+  });
+
+  it('never sets off debts through a third person', () => {
+    const chain = householdBalances([debt('a', 'b', 100), debt('b', 'c', 100)], ['a', 'b', 'c']);
+    expect(owes(chain, 'a', 'b')).toBe(100);
+    expect(owes(chain, 'b', 'c')).toBe(100);
+    expect(pos(chain, 'b')).toBe(0);
   });
 });

@@ -91,7 +91,7 @@ export function AbonoModal({
     : null
   const scoped = !!scopeDebts && scopeDebts.length > 0
   const planned = !scoped && !!planPays && planPays.length > 0
-  const title = scoped ? `Abonar a: ${scopeDebts![0].concept}` : planned ? 'Registrar los pagos del reporte' : 'Registrar abono al hogar'
+  const title = scoped ? `Abonar a: ${scopeDebts![0].concept}` : planned ? (planActive ? 'Registrar los pagos del plan' : 'Registrar el pago') : 'Registrar abono al hogar'
 
   // with a plan, the people to pay are the ones the report says — even someone this person has no registered debt with
   const registeredOwed = (uid: string) => owedByCreditor(debts as any[], watchedDebtor, members).find((l) => l.creditor === uid)?.owed ?? 0
@@ -208,8 +208,10 @@ export function AbonoModal({
           <div>
             <h3 className="text-sm font-bold text-[#f0fae8]">{`¿A quién le paga${you ? 's' : ` ${nameOf(watchedDebtor)}`}?`}</h3>
             {ownItems.length > 0 && (planned
-              ? <p className="text-[11px] text-[#8a929a] leading-snug">Esto es lo que dice el reporte para que quedes a mano con todos: ya está puesto cada pago. Si a alguien no le debes nada registrado, ese pago queda como saldo a tu favor con esa persona y se aplica solo a lo que debes a los demás.</p>
-              : <p className="text-[11px] text-[#8a929a] leading-snug">Toca a cada persona a la que se le debe. Puedes pagarle a varias en el mismo pago. Si pagas más de lo que debes, lo que sobra queda como saldo a tu favor.</p>)}
+              ? planActive
+                ? <p className="text-[11px] text-[#8a929a] leading-snug">Esto es lo que dice el plan del hogar para que quedes a mano con todos: ya está puesto cada pago. Si a alguien no le debes nada registrado, ese pago queda como saldo a tu favor con esa persona y se aplica a lo que debes a los demás.</p>
+                : <p className="text-[11px] text-[#8a929a] leading-snug">Ya está puesto lo que le debes a cada persona. Cada pago salda tus deudas con esa persona, de la más antigua a la más nueva; si pagas de más, esa persona queda debiéndote la diferencia.</p>
+              : <p className="text-[11px] text-[#8a929a] leading-snug">Toca a cada persona a la que se le debe. Puedes pagarle a varias en el mismo pago. Si pagas más de lo que debes, esa persona queda debiéndote la diferencia.</p>)}
             {planActive && !planned && (
               <p className="rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-[11px] leading-snug text-amber-200">
                 Hay un plan de pagos fijado. Si pagas una deuda por fuera de lo que dice el plan, el plan se ajusta solo con una línea extra para que todos sigan quedando a mano; lo más simple es pagar lo que dice el reporte.
@@ -247,7 +249,7 @@ export function AbonoModal({
                           />
                         </div>
                         <button type="button" onClick={() => setPayingAmount(it.key, it.planned ?? it.owed)} className="rounded-lg border border-brand-500/30 bg-brand-500/15 px-2 py-1.5 text-[10px] font-semibold text-brand-300 hover:bg-brand-500/25 transition whitespace-nowrap">
-                          {it.planned !== undefined ? 'Según el reporte' : 'Todo'} {formatCOP(it.planned ?? it.owed)}
+                          {it.planned !== undefined ? (planActive ? 'Según el plan' : 'Lo que le debes') : 'Todo'} {formatCOP(it.planned ?? it.owed)}
                         </button>
                       </div>
                     )}
@@ -275,7 +277,7 @@ export function AbonoModal({
             {step2Open && <p className="text-[11px] text-[#8a929a] leading-snug">Opcional. Abre a la persona y marca qué deuda suya cubres, completa o parcial.</p>}
           </div>
           {planned ? (
-            <p className="rounded-xl border border-white/10 bg-[#0d263a] p-3 text-[11px] leading-snug text-[#8a929a]">El reporte ya tiene en cuenta lo que debes a todos y lo que te deben: con los pagos del paso 1 quedas a mano. Puedes pasar al siguiente paso.</p>
+            <p className="rounded-xl border border-white/10 bg-[#0d263a] p-3 text-[11px] leading-snug text-[#8a929a]">{planActive ? 'El plan ya tiene en cuenta lo que debes a todos y lo que te deben: con los pagos del paso 1 quedas a mano. Puedes pasar al siguiente paso.' : 'Con los pagos del paso 1 quedan saldadas tus deudas con esas personas. Si también quieres cubrir la deuda de alguien más, regístrala en otro pago. Puedes pasar al siguiente paso.'}</p>
           ) : !step2Open ? (
             <p className="rounded-xl border border-white/10 bg-[#0d263a] p-3 text-[11px] leading-snug text-[#8a929a]">
               {totalOwn === 0

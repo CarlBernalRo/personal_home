@@ -22,8 +22,15 @@ const edgesFor = (exps: any[]) => exps.flatMap((e) => settleExpenseContributions
 const debts = edgesFor([expense, small])
 
 describe('householdStanding', () => {
-  it('does not show as a debt what the person is owed overall', () => {
+  it('keeps what the person owes apart from what they are owed (nothing is set off until it is crossed)', () => {
     const s = householdStanding(household, [expense, small], debts, 'ale')
+    expect(s.owes).toBe(30)
+    expect(s.owedToMe).toBe(200)
+    expect(s.lines.map((l) => [l.concept, l.remaining])).toEqual([['Taxi', 30]])
+  })
+
+  it('in a household that pays by the plan, what they owe is set off against what they are owed', () => {
+    const s = householdStanding({ ...household, payMode: 'plan' }, [expense, small], debts, 'ale')
     expect(s.owes).toBe(0)
     expect(s.owedToMe).toBe(170)
     expect(s.lines).toEqual([])
@@ -47,13 +54,13 @@ describe('householdStanding', () => {
     expect(householdStanding(household, [expense, small], debts, 'isabel', d(8)).owes).toBe(100)
   })
 
-  it('shows nothing pending once everyone paid the plan, however they paid', () => {
+  it('shows nothing pending once everyone paid the plan (a household that pays by the plan), however they paid', () => {
     const paid = [
       { id: 'p1', tipo: 'Abono', debtor: 'isabel', creditor: 'ale', amount: 130, date: d(11) },
       { id: 'p2', tipo: 'Abono', debtor: 'lenin', creditor: 'ale', amount: 40, date: d(11) },
     ]
     for (const uid of ['ale', 'lenin', 'isabel']) {
-      const s = householdStanding(household, [expense, small], [...debts, ...paid], uid)
+      const s = householdStanding({ ...household, payMode: 'plan' }, [expense, small], [...debts, ...paid], uid)
       expect([s.owes, s.owedToMe, s.lines.length]).toEqual([0, 0, 0])
     }
   })
