@@ -267,7 +267,8 @@ export async function sendTelegramAvisos(d: JobDeps & { tg: Telegram; appUrl: st
     // it every day it stays unpaid (it reads the live data, not this notice), so nothing goes untold either way.
     const toSend: Doc[] = []
     for (const n of pending) {
-      let why = n.archived ? 'descartado' : zones && !zones.includes(n.zone) ? 'zona apagada' : ''
+      // the pay-day notice has its own schedule (sendPaydayReminders: 8 a.m., noon and 7 p.m.), never this loop
+      let why = n.archived ? 'descartado' : zones && !zones.includes(n.zone) ? 'zona apagada' : typeof n.derivedKey === 'string' && n.derivedKey.startsWith('pay|') ? 'día de pago (horario propio)' : ''
       if (!why && typeof n.derivedKey === 'string' && n.derivedKey.startsWith('pendmov|') && waiting === 0) why = 'ya no hay movimientos pendientes'
       if (why) { out.skipped++; await mark(n.id, 'skipped'); continue }
       toSend.push(n)
@@ -504,4 +505,55 @@ export async function sendWeeklyClose(d: JobDeps & { tg: Telegram; appUrl: strin
   return out
 }
 
-export type JobName = 'telegram' | 'debits' | 'daily' | 'weekly'
+// ── Pay day ──────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** For how many days the pay day is asked about: the day itself and the next two. */
+const PAYDAY_DAYS = 3
+const DAY = 24 * HOUR
+
+/**
+ * The pay-day question ("¿Ya te consignaron este sueldo?"), at 8 a.m., noon and 7 p.m. Colombia, on the pay day and the
+ * two days after it — never from the 10-minute loop. Nothing goes out once the salary of that pay day is registered, or
+ * was already confirmed from Telegram (it waits in Pendientes), or for someone who switched the Sueldo zone off.
+ */
+export async function sendPaydayReminders(d: JobDeps & { tg: Telegram; appUrl: string }, apply = true): Promise<TelegramResult> {
+  const users = await d.db.query('users', [{ field: 'telegramChatId', op: 'GREATER_THAN', value: '' }])
+  const out: TelegramResult = { users: users.length, sent: 0, skipped: 0 }
+  const now = clock(d)
+  const today = bogotaToday(now)
+  for (const u of users) {
+    try {
+      const zones: string[] | undefined = Array.isArray(u.telegramZones) ? u.telegramZones : undefined
+      if (zones && !zones.includes('sueldo')) { out.skipped++; continue }
+      const schedule = (u.paySchedule ?? null) as any
+      const latest = isScheduleUsable(schedule) ? latestPayDate(schedule, today) : null
+      if (!latest) continue
+      const daysSince = Math.round((today.getTime() - latest.date.getTime()) / DAY)
+      if (daysSince < 0 || daysSince >= PAYDAY_DAYS) continue
+      // already registered (only the salaries: two equality filters, no index)
+      const salaries = await d.db.query('incomes', [{ field: 'userId', op: 'EQUAL', value: u.id }, { field: 'kind', op: 'EQUAL', value: 'salary' }])
+      if (salaries.some((i) => i.date instanceof Date && sameFrameDay(new Date(i.date.getTime() - BOGOTA_HOURS * HOUR), latest.date))) { out.skipped++; continue }
+      // or confirmed from Telegram and waiting in Pendientes
+      const waiting = await d.db.query('pendingMovements', [{ field: 'userId', op: 'EQUAL', value: u.id }, { field: 'status', op: 'EQUAL', value: 'pending' }])
+      if (waiting.some((p) => p.isSalary && p.date instanceof Date && sameFrameDay(new Date(p.date.getTime() - BOGOTA_HOURS * HOUR), latest.date))) { out.skipped++; continue }
+
+      const notice: Doc = {
+        id: `payday_${latest.date.getTime()}`, userId: u.id, zone: 'sueldo', severity: 'info', derivedKey: `pay|${latest.date.getTime()}`,
+        title: daysSince === 0 ? 'Hoy es tu día de pago' : 'Tu sueldo aún no está confirmado',
+        body: `Confirma tu sueldo de ${cop(latest.amount)} para actualizar lo que te queda.`,
+      }
+      const msg = await buildNotice({ db: d.db, appUrl: d.appUrl, now }, u, notice)
+      if (!apply) { out.sent++; continue }
+      try {
+        await d.tg.send(Number(u.telegramChatId), msg.text, msg.keyboard, { silent: msg.silent })
+        out.sent++
+      } catch (e: any) {
+        console.error(`payday ${u.id.slice(0, 6)}…: ${e?.message}`)
+        if (/forbidden|blocked|chat not found|deactivated/i.test(String(e?.message))) await d.db.patch(`users/${u.id}`, {}, ['telegramChatId', 'telegramLinkedAt'])
+      }
+    } catch (e: any) { console.error(`payday ${u.id.slice(0, 6)}…: ${e?.message}`); out.skipped++ }
+  }
+  return out
+}
+
+export type JobName = 'telegram' | 'debits' | 'daily' | 'weekly' | 'payday'

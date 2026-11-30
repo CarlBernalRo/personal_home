@@ -18,7 +18,7 @@ import { pendingSummaryNow } from './format'
 import { COMMANDS, HELP, bogotaToday, runCommand } from './commands'
 import { clearFlow, onCallback, onText, startFromImage, type FlowDeps } from './flow'
 import { onActionCallback, onActionText, onPayFixedCallback } from './actions'
-import { saveAutoDebits, sendDailyPending, sendTelegramAvisos, sendWeeklyClose, type JobName } from './jobs'
+import { saveAutoDebits, sendDailyPending, sendPaydayReminders, sendTelegramAvisos, sendWeeklyClose, type JobName } from './jobs'
 import { createTelegram } from './telegram'
 import { EMPTY_EXTRACTED, extractFromImage, type AiRunner } from './vision'
 
@@ -102,9 +102,11 @@ const APP_URL = 'https://personalhome-3ee06.web.app'
 
 /**
  * The Cron Triggers declared in wrangler.toml, UTC (Colombia is UTC-5: 12:07 UTC = 7:07 a.m.; 13:00 UTC = 8:00 a.m.;
- * Monday 02:00 UTC = Sunday 9 p.m.).
+ * 17:00 UTC = noon; 00:00 UTC = 7 p.m.; Monday 02:00 UTC = Sunday 9 p.m.). The pay-day question goes at 8, 12 and 19.
  */
-const CRON_JOBS: Record<string, JobName> = { '*/10 * * * *': 'telegram', '7 12 * * *': 'debits', '0 13 * * *': 'daily', '0 2 * * MON': 'weekly' }
+const CRON_JOBS: Record<string, JobName[]> = {
+  '*/10 * * * *': ['telegram'], '7 12 * * *': ['debits'], '0 13 * * *': ['daily', 'payday'], '0 17 * * *': ['payday'], '0 0 * * *': ['payday'], '0 2 * * MON': ['weekly'],
+}
 
 /**
  * Runs one scheduled job and leaves its trace in `system/jobs` (when it ran, how long it took, what it did, or the error),
@@ -117,6 +119,7 @@ async function runJob(env: Env, name: JobName, apply: boolean) {
     const result = name === 'telegram' ? await sendTelegramAvisos({ db, tg, appUrl: APP_URL }, apply)
       : name === 'daily' ? await sendDailyPending({ db, tg, appUrl: APP_URL }, apply)
       : name === 'weekly' ? await sendWeeklyClose({ db, tg, appUrl: APP_URL }, apply)
+      : name === 'payday' ? await sendPaydayReminders({ db, tg, appUrl: APP_URL }, apply)
       : await saveAutoDebits({ db }, apply)
     if (apply) await db.patch('system/jobs', { [name]: { at: new Date(), ms: Date.now() - started, ok: true, ...result } })
     return { ok: true, job: name, apply, ...result }
@@ -307,9 +310,9 @@ async function publishCommands(env: Env) {
 export default {
   // Cloudflare fires this on the exact minute of each Cron Trigger
   async scheduled(event: { cron: string }, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }) {
-    const job = CRON_JOBS[event.cron]
-    if (job) ctx.waitUntil(runJob(env, job, true).catch((e) => console.error(`job ${job}:`, e)))
-    if (job === 'daily') ctx.waitUntil(publishCommands(env).catch((e) => console.error('commands:', e)))
+    const jobs = CRON_JOBS[event.cron] ?? []
+    for (const job of jobs) ctx.waitUntil(runJob(env, job, true).catch((e) => console.error(`job ${job}:`, e)))
+    if (jobs.includes('daily')) ctx.waitUntil(publishCommands(env).catch((e) => console.error('commands:', e)))
   },
 
   async fetch(request: Request, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }): Promise<Response> {
@@ -321,7 +324,7 @@ export default {
     }
     // POST /run/telegram | /run/debits | /run/daily (same secret header): runs a job now. Add ?apply=1 to really send / store;
     // without it the job only reports what it would do.
-    const run = new URL(request.url).pathname.match(/^\/run\/(telegram|debits|daily|weekly)$/)
+    const run = new URL(request.url).pathname.match(/^\/run\/(telegram|debits|daily|weekly|payday)$/)
     if (run) {
       if (request.headers.get('X-Telegram-Bot-Api-Secret-Token') !== env.WEBHOOK_SECRET) return new Response('forbidden', { status: 403 })
       try {

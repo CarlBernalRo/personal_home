@@ -168,6 +168,10 @@ export async function runTransaction<T>(firestore: Firestore, fn: (tx: fs.Transa
     }
     return fn(w as fs.Transaction)
   }, options)
+  // Unlike other writes, a transaction's writes don't reach the device's copy: screens read from that copy, so without
+  // this what was just confirmed would still show as it was until another change came in. What it wrote is brought
+  // from the server before returning (a deleted document has nothing to bring; its signal refreshes it).
+  await Promise.all(items.filter((t) => t.kind !== 'delete').map((t) => fs.getDoc(fs.doc(firestore, t.path)).catch(() => null)))
   void signal(items)
   return result
 }
