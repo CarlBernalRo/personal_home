@@ -35,10 +35,10 @@ export function SharedFixedModal({ entry, onClose }: { entry: TimelineEntry | nu
             ? <>{formatCOP(pay.paidAmount)} el {format(pay.paymentDate instanceof Date ? pay.paymentDate : new Date(pay.paymentDate as any), "d 'de' MMMM yyyy", { locale: es })}</>
             : <>{formatCOP(entry.total)}{entry.due ? ` · vence el ${format(entry.due, "d 'de' MMMM", { locale: es })}` : ''}</>}
         </p>
-        <p className="text-xs text-[#9aa4ac]">Estimado: <span className="font-mono">{formatCOP(amountFor(entry.fe, entry.hostMonth))}</span></p>
-        {cat && <p className="text-xs text-[#9aa4ac]">Categoría: <span className="font-semibold text-[#f3f5f6]">{cat.label}</span></p>}
-        <p className="text-xs text-[#9aa4ac]">{owner.name} te lo comparte desde su familia: lo paga y lo administra en su app, y no se cuenta en tu dinero.</p>
-        <div className="flex gap-2 pt-2"><Button type="button" variant="secondary" className="flex-1" onClick={onClose}>Cerrar</Button></div>
+        <p className="text-xs text-[#d3dde3]">Estimado: <span className="font-mono">{formatCOP(amountFor(entry.fe, entry.hostMonth))}</span></p>
+        {cat && <p className="text-xs text-[#d3dde3]">Categoría: <span className="font-semibold text-[#f3f5f6]">{cat.label}</span></p>}
+        <p className="text-xs text-[#d3dde3]">{owner.name} te lo comparte desde su familia: lo paga y lo administra en su app, y no se cuenta en tu dinero.</p>
+        <div className="modal-actions flex gap-2 pt-2"><Button type="button" variant="secondary" className="flex-1" onClick={onClose}>Cerrar</Button></div>
       </div>
     </Modal>
   )

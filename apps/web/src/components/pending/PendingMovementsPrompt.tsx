@@ -48,7 +48,7 @@ export function PendingMovementsPrompt() {
         </div>
         <ul className="space-y-2">
           {rows.map((r) => (
-            <li key={r.label} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0d263a] px-3.5 py-2.5">
+            <li key={r.label} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#282f38] px-3.5 py-2.5">
               <span className="flex items-center gap-2.5 text-sm text-[#f3f5f6]"><r.icon size={16} className={r.tone} /> {r.label}</span>
               <span className={`font-mono text-lg font-bold tabular-nums ${r.tone}`}>{r.n}</span>
             </li>
@@ -62,12 +62,12 @@ export function PendingMovementsPrompt() {
                   <span className="text-sm font-semibold text-[#f3f5f6]">{r.fromName} te pagó</span>
                   <span className="font-mono text-sm font-bold text-emerald-300">+{formatCOP(r.amount)}</span>
                 </div>
-                <p className="text-[11px] text-[#8a929a]">{r.householdName} · {r.lines.map((l) => `${l.concept} (${formatCOP(l.amount)})`).join(' · ')}</p>
+                <p className="text-[11px] text-[#cfd9e0]">{r.householdName} · {r.lines.map((l) => `${l.concept} (${formatCOP(l.amount)})`).join(' · ')}</p>
               </li>
             ))}
           </ul>
         )}
-        <div className="flex gap-2 pt-1">
+        <div className="modal-actions flex gap-2 pt-1">
           <Button type="button" variant="secondary" className="flex-1" onClick={() => setOpen(false)}>Más tarde</Button>
           <Button type="button" notched className="flex-1" onClick={() => { setOpen(false); navigate('/pendientes') }}>Revisar ahora</Button>
         </div>

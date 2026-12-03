@@ -48,10 +48,10 @@ export function FixedZone({ fixedStats: s, entries }: Pick<DashboardData, 'fixed
           <div>
             <div className="flex items-end justify-between gap-3">
               <p className="text-2xl font-bold font-mono text-[#f0fae8] tracking-tight">
-                {s.paid}<span className="text-sm font-normal text-[#8a929a]"> / {s.count} pagados</span>
+                {s.paid}<span className="text-sm font-normal text-[#cfd9e0]"> / {s.count} pagados</span>
               </p>
               <p className="text-right text-xs font-mono text-[#c7ccd1] min-w-0 truncate">
-                {formatCOP(s.paidAmount)} <span className="text-[#8a929a]">de {formatCOP(s.totalAmount)}</span>
+                {formatCOP(s.paidAmount)} <span className="text-[#cfd9e0]">de {formatCOP(s.totalAmount)}</span>
               </p>
             </div>
             {/* Thin segmented bar, 8px, no text: the chips below carry the figures */}
@@ -91,7 +91,7 @@ export function FixedZone({ fixedStats: s, entries }: Pick<DashboardData, 'fixed
 
           {byCategory.length > 0 && (
             <div>
-              <p className="font-pixel text-[9px] uppercase text-[#8a929a] mb-2">Por categoría</p>
+              <p className="font-pixel text-[9px] uppercase text-[#cfd9e0] mb-2">Por categoría</p>
               <RankBars items={byCategory} label="Gastos fijos por categoría" />
             </div>
           )}

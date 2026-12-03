@@ -74,17 +74,17 @@ export function TransferModal({ open, onClose, userId, accounts, onDone }: Props
           <p className="text-[11px] text-red-300">{from.name} tiene {formatCOP(from.balance)}: quedaría en negativo.</p>
         )}
         {from && to && value > 0 && from.id !== to.id && sameBank && (
-          <p className="text-[11px] text-[#8a929a]">El dinero sigue en el mismo banco: el saldo real no cambia, solo se reparte lo que se lleva en cada una.</p>
+          <p className="text-[11px] text-[#cfd9e0]">El dinero sigue en el mismo banco: el saldo real no cambia, solo se reparte lo que se lleva en cada una.</p>
         )}
         {from && to && value > 0 && from.id !== to.id && !sameBank && (
-          <p className="text-[11px] text-[#8a929a]">
+          <p className="text-[11px] text-[#cfd9e0]">
             {from.name} quedará con {formatCOP(from.balance - value)} y {to.name} con {formatCOP(to.balance + value)}.
           </p>
         )}
         <Input label="Fecha" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         <Input label="Nota (opcional)" placeholder="ej. Para pagar la tarjeta" value={note} onChange={(e) => setNote(e.target.value)} />
         {error && <p className="text-xs text-red-400">{error}</p>}
-        <div className="flex gap-2 pt-2">
+        <div className="modal-actions flex gap-2 pt-2">
           <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>Cancelar</Button>
           <Button type="submit" className="flex-1" disabled={saving} notched>{saving ? 'Moviendo…' : 'Mover saldo'}</Button>
         </div>

@@ -60,27 +60,27 @@ export function ExpensesZone({ additional, categories, spendCurve, bounds }: Pic
         <>
           <div className="grid grid-cols-3 gap-2">
             <div className="min-w-0">
-              <p className="text-[10px] uppercase tracking-wider text-[#8a929a]">Gastado</p>
+              <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">Gastado</p>
               <p className="text-lg font-bold font-mono text-[#f0fae8] truncate" title={formatCOP(total)}>{formatCOP(total)}</p>
             </div>
             <div className="min-w-0">
-              <p className="text-[10px] uppercase tracking-wider text-[#8a929a]">Por día</p>
+              <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">Por día</p>
               <p className="text-lg font-bold font-mono text-[#f0fae8] truncate" title={formatCOP(total / elapsed)}>{formatCOP(Math.round(total / elapsed))}</p>
             </div>
             <div className="min-w-0">
-              <p className="text-[10px] uppercase tracking-wider text-[#8a929a]">Movimientos</p>
+              <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">Movimientos</p>
               <p className="text-lg font-bold font-mono text-[#f0fae8]">{additional.length}</p>
             </div>
           </div>
 
           <div>
-            <p className="font-pixel text-[9px] uppercase text-[#8a929a] mb-2">Por categoría</p>
+            <p className="font-pixel text-[9px] uppercase text-[#cfd9e0] mb-2">Por categoría</p>
             <RankBars items={rank} label="Gastos adicionales por categoría" />
           </div>
 
           {curve.length >= 2 && (
             <div>
-              <p className="font-pixel text-[9px] uppercase text-[#8a929a] mb-1">Acumulado del período</p>
+              <p className="font-pixel text-[9px] uppercase text-[#cfd9e0] mb-1">Acumulado del período</p>
               <div
                 className="h-[150px] w-full min-w-0"
                 role="img"

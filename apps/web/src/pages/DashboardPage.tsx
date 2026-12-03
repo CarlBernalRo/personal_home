@@ -32,8 +32,8 @@ export default function DashboardPage() {
   if (data.loading) {
     return (
       <div className="space-y-4 fade-in" aria-busy="true" aria-label="Cargando resumen">
-        <div className="h-14 bg-[#0d263a] notch-sm skeleton" />
-        <div className="h-24 bg-[#0d263a] notch-sm skeleton" />
+        <div className="h-14 bg-[#282f38] notch-sm skeleton" />
+        <div className="h-24 bg-[#282f38] notch-sm skeleton" />
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <SkeletonCard />
           <SkeletonCard />
@@ -41,8 +41,8 @@ export default function DashboardPage() {
           <SkeletonCard />
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="h-72 bg-[#0d263a] notch skeleton" />
-          <div className="h-72 bg-[#0d263a] notch skeleton" />
+          <div className="h-72 bg-[#282f38] notch skeleton" />
+          <div className="h-72 bg-[#282f38] notch skeleton" />
         </div>
       </div>
     )
@@ -53,7 +53,7 @@ export default function DashboardPage() {
   const [y, m] = salaryMonth.split('-').map(Number)
   const monthLabel = format(new Date(y, m - 1, 1), 'MMMM', { locale: es })
 
-  const framed = 'rounded-3xl border border-white/10 bg-[#0a1f2f]/50'
+  const framed = 'rounded-3xl border border-white/10 bg-[#191e24]/85'
   const scrollProps = {
     contentClassName: 'max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 lg:py-4 lg:!pl-4 lg:!pr-6',
     corners: 'both' as const,

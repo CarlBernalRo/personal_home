@@ -23,7 +23,7 @@ export function BalanceVisibilityToggle({ variant = 'mobile' }: Props) {
       aria-label={label}
       className={clsx(
         'relative rounded-lg p-1.5 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400',
-        hidden ? 'bg-amber-500/15 text-amber-300' : 'text-[#9aa4ac] hover:bg-white/5 hover:text-[#f3f5f6]',
+        hidden ? 'bg-amber-500/15 text-amber-300' : 'text-[#d3dde3] hover:bg-white/5 hover:text-[#f3f5f6]',
       )}
     >
       <span className={clsx('privacy-icon', hidden && 'is-active')}>

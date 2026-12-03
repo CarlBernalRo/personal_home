@@ -5,7 +5,7 @@ import { IconTip } from '@/components/ui/IconTip'
 import { clsx } from 'clsx'
 
 /**
- * Categorical series colors, dark steps of the dataviz palette validated against #0a1f2f
+ * Categorical series colors, dark steps of the dataviz palette validated against #1f252c
  * (validated with validate_palette.js: adjacent CVD ΔE >= 8.4, normal vision ΔE >= 19.8, contrast >= 3:1). Fixed order: never re-sorted.
  */
 export const SERIES = {
@@ -16,13 +16,13 @@ export const SERIES = {
   left: '#199e70',
 } as const
 
-export const SURFACE = '#0a1f2f'
+export const SURFACE = '#1f252c'
 /** Diverging poles for household balances (blue: they owe you, red: you owe). */
 export const POLE = { owedToMe: '#3987e5', owed: '#e66767' } as const
 
 /** Chrome tokens for recharts (axis text, hairline grid, baseline). */
 export const CHART = {
-  tick: { fill: '#8a929a', fontSize: 11 },
+  tick: { fill: '#cfd9e0', fontSize: 11 },
   grid: 'rgba(255,255,255,0.07)',
   axis: 'rgba(255,255,255,0.14)',
   text: '#f3f5f6',
@@ -55,7 +55,7 @@ interface CardProps {
 /** Standard dashboard card: notched surface, icon chip, title and an optional link to the zone. */
 export function DashCard({ title, eyebrow, icon: Icon, tone = '#52b69a', to, linkLabel = 'Ver todo', className, info, children }: CardProps) {
   return (
-    <section className={clsx('notch bg-[#0a1f2f] border border-white/10 p-4 sm:p-5 shadow-xl min-w-0 flex flex-col gap-4', className)}>
+    <section className={clsx('notch bg-[#1f252c] border border-white/10 p-4 sm:p-5 shadow-xl min-w-0 flex flex-col gap-4', className)}>
       <header className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           {(() => {
@@ -73,7 +73,7 @@ export function DashCard({ title, eyebrow, icon: Icon, tone = '#52b69a', to, lin
               : chip
           })()}
           <div className="min-w-0">
-            {eyebrow && <p className="font-pixel text-[9px] uppercase text-[#8a929a] truncate">{eyebrow}</p>}
+            {eyebrow && <p className="font-pixel text-[9px] uppercase text-[#cfd9e0] truncate">{eyebrow}</p>}
             <h2 className="text-sm font-bold text-[#f0fae8] tracking-tight truncate">{title}</h2>
           </div>
         </div>
@@ -96,10 +96,10 @@ export function DashCard({ title, eyebrow, icon: Icon, tone = '#52b69a', to, lin
 export function EmptyNote({ children, icon: Icon, height }: { children: ReactNode; icon?: LucideIcon; height?: number }) {
   return (
     <div
-      className="flex flex-col items-center justify-center gap-2 text-center text-xs text-[#8a929a] border border-dashed border-white/10 rounded-xl px-4 py-6"
+      className="flex flex-col items-center justify-center gap-2 text-center text-xs text-[#cfd9e0] border border-dashed border-white/10 rounded-xl px-4 py-6"
       style={height ? { minHeight: height } : undefined}
     >
-      {Icon && <Icon size={18} className="text-[#5f6a72]" aria-hidden="true" />}
+      {Icon && <Icon size={18} className="text-[#cfd9e0]" aria-hidden="true" />}
       <p>{children}</p>
     </div>
   )
@@ -117,12 +117,12 @@ export interface TipRow {
 /** Tooltip body in the app's theme: values lead, names follow. */
 export function TooltipBox({ title, rows, footer }: { title?: string; rows: TipRow[]; footer?: ReactNode }) {
   return (
-    <div className="notch-sm bg-[#0d263a] border border-white/15 px-3 py-2 shadow-2xl min-w-[150px] max-w-[260px]">
+    <div className="notch-sm bg-[#282f38] border border-white/15 px-3 py-2 shadow-2xl min-w-[150px] max-w-[260px]">
       {title && <p className="text-[11px] font-semibold text-[#c7ccd1] mb-1.5 capitalize">{title}</p>}
       <div className="space-y-1">
         {rows.map((r) => (
           <p key={r.name} className="flex items-center justify-between gap-3 text-xs">
-            <span className="flex items-center gap-1.5 min-w-0 text-[#9aa4ac]">
+            <span className="flex items-center gap-1.5 min-w-0 text-[#d3dde3]">
               {r.color && <span className="w-3 h-0.5 rounded-full flex-shrink-0" style={{ backgroundColor: r.color }} aria-hidden="true" />}
               <span className="truncate">{r.name}</span>
             </span>
@@ -130,7 +130,7 @@ export function TooltipBox({ title, rows, footer }: { title?: string; rows: TipR
           </p>
         ))}
       </div>
-      {footer && <div className="mt-1.5 pt-1.5 border-t border-white/10 text-[11px] text-[#9aa4ac]">{footer}</div>}
+      {footer && <div className="mt-1.5 pt-1.5 border-t border-white/10 text-[11px] text-[#d3dde3]">{footer}</div>}
     </div>
   )
 }

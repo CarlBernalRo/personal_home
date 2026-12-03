@@ -12,7 +12,7 @@ interface ProgressBarProps {
 export function ProgressBar({
   value,
   color = '#52b69a',
-  trackColor = '#0d263a',
+  trackColor = '#282f38',
   size = 'md',
   glow = true,
   className,

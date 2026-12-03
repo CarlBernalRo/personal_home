@@ -90,18 +90,18 @@ export function HouseholdReportModal({ open, onClose, name, members, guestIds, n
       <div className="space-y-5">
         {/* the three numbers */}
         <div className="grid grid-cols-3 gap-2">
-          <div className="rounded-xl border border-white/10 bg-[#0d263a] p-3">
-            <p className="text-[10px] uppercase tracking-wider text-[#8a929a]">Total gastado</p>
+          <div className="rounded-xl border border-white/10 bg-[#282f38] p-3">
+            <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">Total gastado</p>
             <p className="mt-0.5 font-mono text-sm font-bold text-[#f3f5f6] sm:text-base">{formatCOP(report.total)}</p>
           </div>
-          <div className="rounded-xl border border-white/10 bg-[#0d263a] p-3">
-            <p className="text-[10px] uppercase tracking-wider text-[#8a929a]">Falta por pagar</p>
+          <div className="rounded-xl border border-white/10 bg-[#282f38] p-3">
+            <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">Falta por pagar</p>
             <p className={clsx('mt-0.5 font-mono text-sm font-bold sm:text-base', report.toMove > 0 ? 'text-amber-300' : 'text-emerald-300')}>{formatCOP(report.toMove)}</p>
-            {report.plan.length > 0 && <p className="text-[9px] leading-tight text-[#8a929a]">en {report.plan.length} {report.plan.length === 1 ? 'pago' : 'pagos'}, compensando entre todos</p>}
+            {report.plan.length > 0 && <p className="text-[9px] leading-tight text-[#cfd9e0]">en {report.plan.length} {report.plan.length === 1 ? 'pago' : 'pagos'}, compensando entre todos</p>}
           </div>
-          <div className="rounded-xl border border-white/10 bg-[#0d263a] p-3">
-            <p className="text-[10px] uppercase tracking-wider text-[#8a929a]">Les toca pagar</p>
-            <p className="mt-0.5 font-mono text-sm font-bold text-[#f3f5f6] sm:text-base">{payers} <span className="text-[10px] font-normal text-[#8a929a]">de {report.people.length}</span></p>
+          <div className="rounded-xl border border-white/10 bg-[#282f38] p-3">
+            <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">Les toca pagar</p>
+            <p className="mt-0.5 font-mono text-sm font-bold text-[#f3f5f6] sm:text-base">{payers} <span className="text-[10px] font-normal text-[#cfd9e0]">de {report.people.length}</span></p>
           </div>
         </div>
 
@@ -137,7 +137,7 @@ export function HouseholdReportModal({ open, onClose, name, members, guestIds, n
             )}
           </div>
         ) : onCross && report.plan.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#0d263a] px-3 py-2 text-[11px] leading-snug text-[#c7ccd1]">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#282f38] px-3 py-2 text-[11px] leading-snug text-[#c7ccd1]">
             <span>Por ahora cada deuda se paga por separado. Si cruzan las cuentas, todo se compensa y cada quien hace solo los pagos de este plan.</span>
             <Button type="button" size="sm" notched onClick={onCross}>Cruzar cuentas</Button>
           </div>
@@ -156,7 +156,7 @@ export function HouseholdReportModal({ open, onClose, name, members, guestIds, n
           {report.plan.length === 0 && (
             <p className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 p-3 text-sm font-semibold text-emerald-300">✅ Todas las cuentas están al día.</p>
           )}
-          <p className="text-[11px] leading-snug text-[#8a929a]">
+          <p className="text-[11px] leading-snug text-[#cfd9e0]">
             Cada quien termina a mano con los menos pagos posibles. <b className="text-[#c7ccd1]">Puso</b> = lo que adelantó de su bolsillo · <b className="text-[#c7ccd1]">Le tocó</b> = su parte de los gastos.
           </p>
           <div className="space-y-3">
@@ -170,11 +170,11 @@ export function HouseholdReportModal({ open, onClose, name, members, guestIds, n
                 ...p.receives.map((l) => ({ uid: l.from, name: l.name, amount: l.amount, out: false })),
               ]
               return (
-                <div key={p.uid} className="rounded-xl border border-white/10 bg-[#0d263a]">
+                <div key={p.uid} className="rounded-xl border border-white/10 bg-[#282f38]">
                   <div className="flex items-center gap-2.5 p-3">
                     <Avatar name={p.name} photoURL={photoOf(p.uid)} color={colorOf(p.uid)} size={34} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-[#f3f5f6]">{p.name}{p.isGuest && <span className="ml-1.5 text-[9px] font-bold text-[#8a929a]">INVITADO</span>}</span>
+                      <span className="block truncate text-sm font-semibold text-[#f3f5f6]">{p.name}{p.isGuest && <span className="ml-1.5 text-[9px] font-bold text-[#cfd9e0]">INVITADO</span>}</span>
                       <span className={clsx('mt-0.5 inline-block rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-bold', st.tone)}>{st.label}</span>
                     </span>
                   </div>
@@ -187,11 +187,11 @@ export function HouseholdReportModal({ open, onClose, name, members, guestIds, n
 
                   {/* exactly who to pay, or who pays them */}
                   {lines.length > 0 && (
-                    <ul className="mx-3 mb-3 space-y-1 rounded-lg border border-white/[0.06] bg-[#0a1f2f] px-2.5 py-2">
-                      <li className="text-[9px] font-bold uppercase tracking-wider text-[#8a929a]">{p.pays.length && p.receives.length ? 'Paga y le pagan' : p.pays.length ? 'Tiene que pagar' : 'Se lo pagan'}</li>
+                    <ul className="mx-3 mb-3 space-y-1 rounded-lg border border-white/[0.06] bg-[#1f252c] px-2.5 py-2">
+                      <li className="text-[9px] font-bold uppercase tracking-wider text-[#cfd9e0]">{p.pays.length && p.receives.length ? 'Paga y le pagan' : p.pays.length ? 'Tiene que pagar' : 'Se lo pagan'}</li>
                       {lines.map((l) => (
                         <li key={`${l.out ? 'o' : 'i'}${l.uid}`} className="flex items-center gap-2">
-                          <ArrowRight size={12} className={clsx('flex-shrink-0 text-[#8a929a]', !l.out && 'rotate-180')} aria-label={l.out ? 'a' : 'de'} />
+                          <ArrowRight size={12} className={clsx('flex-shrink-0 text-[#cfd9e0]', !l.out && 'rotate-180')} aria-label={l.out ? 'a' : 'de'} />
                           <Avatar name={l.name} photoURL={photoOf(l.uid)} color={colorOf(l.uid)} size={20} />
                           <span className="min-w-0 flex-1 truncate text-xs text-[#dcf1eb]">{l.name}</span>
                           <span className={clsx('flex-shrink-0 font-mono text-xs font-bold', l.out ? 'text-amber-300' : 'text-sky-300')}>{formatCOP(l.amount)}</span>
@@ -215,8 +215,8 @@ export function HouseholdReportModal({ open, onClose, name, members, guestIds, n
                       { label: 'Ya pagó', value: p.paid, sub: '' },
                       { label: 'Recibió', value: p.received, sub: '' },
                     ].map((c) => (
-                      <div key={c.label} className="bg-[#0d263a] px-2 py-2">
-                        <p className="text-[9px] uppercase tracking-wider text-[#8a929a]">{c.label}</p>
+                      <div key={c.label} className="bg-[#282f38] px-2 py-2">
+                        <p className="text-[9px] uppercase tracking-wider text-[#cfd9e0]">{c.label}</p>
                         <p className="font-mono text-xs font-semibold text-[#f0fae8]">{c.value > 0 ? formatCOP(c.value) : '—'}</p>
                         {c.sub && <p className="text-[9px] text-amber-300/80">{c.sub}</p>}
                       </div>

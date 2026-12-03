@@ -65,17 +65,17 @@ export function ConfirmReceiptModal({ open, onClose, receipt, notificationId, on
   return (
     <Modal open={open} onClose={onClose} title="Confirmar pago recibido">
       <div className="space-y-4">
-        <div className="rounded-xl border border-white/10 bg-[#0d263a] p-3.5 space-y-2">
+        <div className="rounded-xl border border-white/10 bg-[#282f38] p-3.5 space-y-2">
           <div className="flex items-baseline justify-between gap-3">
             <div className="min-w-0">
               <p className="text-sm font-bold text-[#f3f5f6]">{receipt.fromName} te pagó</p>
-              {receipt.registeredBy && <p className="text-[11px] text-[#8a929a]">Lo registró {receipt.registeredBy} a nombre de {receipt.fromName}.</p>}
-              <p className="text-[11px] text-[#8a929a]">{format(new Date(receipt.date), "d 'de' MMMM yyyy", { locale: es })}</p>
+              {receipt.registeredBy && <p className="text-[11px] text-[#cfd9e0]">Lo registró {receipt.registeredBy} a nombre de {receipt.fromName}.</p>}
+              <p className="text-[11px] text-[#cfd9e0]">{format(new Date(receipt.date), "d 'de' MMMM yyyy", { locale: es })}</p>
             </div>
             <p className="text-xl font-bold font-mono text-brand-300">{formatCOP(receipt.amount)}</p>
           </div>
           <ul className="border-t border-white/10 pt-2 space-y-1">
-            <li className="text-[10px] uppercase tracking-wider text-[#8a929a]">Por estos conceptos</li>
+            <li className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">Por estos conceptos</li>
             {receipt.lines.map((l, i) => (
               <li key={i} className="flex items-baseline justify-between gap-3 text-xs">
                 <span className="text-[#c7ccd1] truncate">{l.concept}</span>
@@ -93,9 +93,9 @@ export function ConfirmReceiptModal({ open, onClose, receipt, notificationId, on
           noneLabel="No sumarlo a una cuenta"
           outflow={-receipt.amount}
         />
-        <p className="text-xs text-[#8a929a]">Al confirmar se registra como ingreso tuyo{accountId ? ' y suma al saldo de esa cuenta' : ''}.</p>
+        <p className="text-xs text-[#cfd9e0]">Al confirmar se registra como ingreso tuyo{accountId ? ' y suma al saldo de esa cuenta' : ''}.</p>
 
-        <div className="flex gap-2">
+        <div className="modal-actions flex gap-2">
           <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>Ahora no</Button>
           <Button type="button" notched className="flex-1" disabled={saving} onClick={confirm}>
             <CheckCircle2 size={14} /> {saving ? 'Confirmando…' : 'Confirmar recibido'}

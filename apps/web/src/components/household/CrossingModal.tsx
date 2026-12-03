@@ -64,23 +64,23 @@ export function CrossingModal({ debt, counterPersonId, counterpartDebts, nameOf,
   return (
     <Modal open onClose={onClose} title="Cruzar deuda">
       <div className="space-y-4">
-        <div className="bg-[#0d263a] border border-white/10 rounded-xl p-3.5 space-y-0.5">
+        <div className="bg-[#282f38] border border-white/10 rounded-xl p-3.5 space-y-0.5">
           <p className="font-pixel text-[9px] text-brand-400 uppercase tracking-widest font-bold">Deuda a cruzar</p>
           <p className="text-sm font-bold text-[#f3f5f6]">{debt.concept}</p>
-          <p className="text-xs text-[#9aa4ac]">
+          <p className="text-xs text-[#d3dde3]">
             {who} debe · <span className="font-semibold text-amber-300 font-mono">{formatCOP(remaining)} pendiente</span>
           </p>
         </div>
 
         {sortedCounterDebts.length === 0 ? (
-          <div className="bg-[#0d263a] rounded-xl p-3.5 border border-white/10">
-            <p className="text-sm text-[#9aa4ac]">{counterName} no tiene deudas pendientes: no hay nada contra qué cruzar.</p>
+          <div className="bg-[#282f38] rounded-xl p-3.5 border border-white/10">
+            <p className="text-sm text-[#d3dde3]">{counterName} no tiene deudas pendientes: no hay nada contra qué cruzar.</p>
           </div>
         ) : (
           <>
             <div className="space-y-1.5">
               <label className="text-sm font-medium text-[#dcf1eb]">
-                Deudas de {counterName} a cruzar {sortedCounterDebts.length > 1 && <span className="text-[#8a929a] font-normal">(elige una o varias)</span>}
+                Deudas de {counterName} a cruzar {sortedCounterDebts.length > 1 && <span className="text-[#cfd9e0] font-normal">(elige una o varias)</span>}
               </label>
               <CurvedScrollContainer maxHeight="190px" themeColor="brand" className="border border-white/10 rounded-xl bg-[#06131d] max-sm:!max-h-none" contentClassName="max-sm:!max-h-none">
                 <div className="divide-y divide-white/5">
@@ -110,7 +110,7 @@ export function CrossingModal({ debt, counterPersonId, counterpartDebts, nameOf,
                 />
                 <span className="currency-affix-suffix">COP</span>
               </div>
-              <p className="text-[10px] text-[#8a929a]">
+              <p className="text-[10px] text-[#cfd9e0]">
                 Máx. {formatCOP(maxAmount)}{selectedDebts.length > 1 && ': si es parcial, se reparte empezando por la más antigua'}
               </p>
             </div>
@@ -121,7 +121,7 @@ export function CrossingModal({ debt, counterPersonId, counterpartDebts, nameOf,
 
         {err && <p className="text-xs text-red-400">{err}</p>}
 
-        <div className="flex gap-2 pt-2">
+        <div className="modal-actions flex gap-2 pt-2">
           <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>Cancelar</Button>
           <Button type="button" notched className="flex-1" onClick={handleConfirm} disabled={saving || selectedDebts.length === 0}>
             <GitMerge size={14} /> {saving ? 'Cruzando…' : 'Confirmar cruce'}

@@ -179,7 +179,7 @@ export function AbonoModal({
 
   const avatar = (uid: string | null, size = 24) => uid
     ? <Avatar name={nameOf(uid)} photoURL={photoOf(uid)} color={colorOf(uid)} size={size} />
-    : <span className="inline-flex items-center justify-center rounded-full bg-white/10 text-[10px] text-[#8a929a]" style={{ width: size, height: size }}>?</span>
+    : <span className="inline-flex items-center justify-center rounded-full bg-white/10 text-[10px] text-[#cfd9e0]" style={{ width: size, height: size }}>?</span>
   const guestTag = (uid: string) => (guestIds.includes(uid) ? ' (invitado)' : '')
   const you = watchedDebtor === currentUserId
 
@@ -209,9 +209,9 @@ export function AbonoModal({
             <h3 className="text-sm font-bold text-[#f0fae8]">{`¿A quién le paga${you ? 's' : ` ${nameOf(watchedDebtor)}`}?`}</h3>
             {ownItems.length > 0 && (planned
               ? planActive
-                ? <p className="text-[11px] text-[#8a929a] leading-snug">Esto es lo que dice el plan del hogar para que quedes a mano con todos: ya está puesto cada pago. Si a alguien no le debes nada registrado, ese pago queda como saldo a tu favor con esa persona y se aplica a lo que debes a los demás.</p>
-                : <p className="text-[11px] text-[#8a929a] leading-snug">Ya está puesto lo que le debes a cada persona. Cada pago salda tus deudas con esa persona, de la más antigua a la más nueva; si pagas de más, esa persona queda debiéndote la diferencia.</p>
-              : <p className="text-[11px] text-[#8a929a] leading-snug">Toca a cada persona a la que se le debe. Puedes pagarle a varias en el mismo pago. Si pagas más de lo que debes, esa persona queda debiéndote la diferencia.</p>)}
+                ? <p className="text-[11px] text-[#cfd9e0] leading-snug">Esto es lo que dice el plan del hogar para que quedes a mano con todos: ya está puesto cada pago. Si a alguien no le debes nada registrado, ese pago queda como saldo a tu favor con esa persona y se aplica a lo que debes a los demás.</p>
+                : <p className="text-[11px] text-[#cfd9e0] leading-snug">Ya está puesto lo que le debes a cada persona. Cada pago salda tus deudas con esa persona, de la más antigua a la más nueva; si pagas de más, esa persona queda debiéndote la diferencia.</p>
+              : <p className="text-[11px] text-[#cfd9e0] leading-snug">Toca a cada persona a la que se le debe. Puedes pagarle a varias en el mismo pago. Si pagas más de lo que debes, esa persona queda debiéndote la diferencia.</p>)}
             {planActive && !planned && (
               <p className="rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-[11px] leading-snug text-amber-200">
                 Hay un plan de pagos fijado. Si pagas una deuda por fuera de lo que dice el plan, el plan se ajusta solo con una línea extra para que todos sigan quedando a mano; lo más simple es pagar lo que dice el reporte.
@@ -219,20 +219,20 @@ export function AbonoModal({
             )}
           </div>
           {ownItems.length === 0 ? (
-            <p className="rounded-xl border border-white/10 bg-[#0d263a] p-3 text-xs text-[#8a929a]">{nameOf(watchedDebtor)} no tiene deudas pendientes.</p>
+            <p className="rounded-xl border border-white/10 bg-[#282f38] p-3 text-xs text-[#cfd9e0]">{nameOf(watchedDebtor)} no tiene deudas pendientes.</p>
           ) : (
             <div className="space-y-2">
               {ownItems.map((it) => {
                 const picked = it.key in paying
                 return (
-                  <div key={it.key} className={clsx('rounded-xl border p-2.5 transition', picked ? 'border-brand-400/60 bg-brand-500/10' : 'border-white/10 bg-[#0d263a]')}>
+                  <div key={it.key} className={clsx('rounded-xl border p-2.5 transition', picked ? 'border-brand-400/60 bg-brand-500/10' : 'border-white/10 bg-[#282f38]')}>
                     <button type="button" onClick={() => togglePaying(it.key)} aria-pressed={picked} className="flex w-full items-center gap-2.5 text-left">
                       {avatar(it.creditor, 30)}
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-[#f0fae8]">{it.creditor ? nameOf(it.creditor) : 'Sin definir'}{it.creditor ? guestTag(it.creditor) : ''}</span>
-                        <span className="block text-[10px] font-mono text-[#8a929a]">{it.label ? `${it.label} · ` : ''}{planned && it.owed === 0 ? 'Sin deuda registrada con esta persona' : `Se le debe ${formatCOP(it.owed)}`}</span>
+                        <span className="block text-[10px] font-mono text-[#cfd9e0]">{it.label ? `${it.label} · ` : ''}{planned && it.owed === 0 ? 'Sin deuda registrada con esta persona' : `Se le debe ${formatCOP(it.owed)}`}</span>
                       </span>
-                      <span className={clsx('flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md border', picked ? 'border-brand-400 bg-brand-400 text-[#04141f]' : 'border-white/25')} aria-hidden="true">
+                      <span className={clsx('flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md border', picked ? 'border-brand-400 bg-brand-400 text-[#191e24]' : 'border-white/25')} aria-hidden="true">
                         {picked && <Check size={13} />}
                       </span>
                     </button>
@@ -244,7 +244,7 @@ export function AbonoModal({
                             placeholder="0"
                             value={String(paying[it.key])}
                             onChange={(e) => setPayingAmount(it.key, Number(e.target.value) || 0)}
-                            className="w-full rounded-lg border border-brand-500/20 bg-[#0a1f2f] px-2.5 py-1.5 text-sm text-white outline-none focus:border-brand-500"
+                            className="w-full rounded-lg border border-brand-500/20 bg-[#1f252c] px-2.5 py-1.5 text-sm text-white outline-none focus:border-brand-500"
                             aria-label={`Monto a pagar a ${nameOf(it.creditor)}`}
                           />
                         </div>
@@ -274,18 +274,18 @@ export function AbonoModal({
         <div className="space-y-3">
           <div>
             <h3 className="text-sm font-bold text-[#f0fae8]">¿Pagas también la deuda de alguien más?</h3>
-            {step2Open && <p className="text-[11px] text-[#8a929a] leading-snug">Opcional. Abre a la persona y marca qué deuda suya cubres, completa o parcial.</p>}
+            {step2Open && <p className="text-[11px] text-[#cfd9e0] leading-snug">Opcional. Abre a la persona y marca qué deuda suya cubres, completa o parcial.</p>}
           </div>
           {planned ? (
-            <p className="rounded-xl border border-white/10 bg-[#0d263a] p-3 text-[11px] leading-snug text-[#8a929a]">{planActive ? 'El plan ya tiene en cuenta lo que debes a todos y lo que te deben: con los pagos del paso 1 quedas a mano. Puedes pasar al siguiente paso.' : 'Con los pagos del paso 1 quedan saldadas tus deudas con esas personas. Si también quieres cubrir la deuda de alguien más, regístrala en otro pago. Puedes pasar al siguiente paso.'}</p>
+            <p className="rounded-xl border border-white/10 bg-[#282f38] p-3 text-[11px] leading-snug text-[#cfd9e0]">{planActive ? 'El plan ya tiene en cuenta lo que debes a todos y lo que te deben: con los pagos del paso 1 quedas a mano. Puedes pasar al siguiente paso.' : 'Con los pagos del paso 1 quedan saldadas tus deudas con esas personas. Si también quieres cubrir la deuda de alguien más, regístrala en otro pago. Puedes pasar al siguiente paso.'}</p>
           ) : !step2Open ? (
-            <p className="rounded-xl border border-white/10 bg-[#0d263a] p-3 text-[11px] leading-snug text-[#8a929a]">
+            <p className="rounded-xl border border-white/10 bg-[#282f38] p-3 text-[11px] leading-snug text-[#cfd9e0]">
               {totalOwn === 0
                 ? 'Aquí no hay deudas propias que pagar.'
                 : <>Primero se cubren las deudas propias: {payingTotal > 0 ? <>faltan <strong className="font-mono text-[#dcf1eb]">{formatCOP(ownLeft)}</strong> en el paso 1.</> : 'elige a quién pagas en el paso 1.'}</>}
             </p>
           ) : others.length === 0 ? (
-            <p className="rounded-xl border border-white/10 bg-[#0d263a] p-3 text-[11px] text-[#8a929a]">Nadie más tiene deudas pendientes en el hogar.</p>
+            <p className="rounded-xl border border-white/10 bg-[#282f38] p-3 text-[11px] text-[#cfd9e0]">Nadie más tiene deudas pendientes en el hogar.</p>
           ) : (
             <div className="space-y-2">
               {others.map((p) => {
@@ -293,14 +293,14 @@ export function AbonoModal({
                 const chosen = p.list.filter((d) => (d.id as string) in covering).length
                 const owedTotal = p.list.reduce((s, d) => s + remainingOf(d), 0)
                 return (
-                  <div key={p.uid} className={clsx('rounded-xl border transition', chosen > 0 ? 'border-sky-400/50 bg-sky-500/10' : 'border-white/10 bg-[#0d263a]')}>
+                  <div key={p.uid} className={clsx('rounded-xl border transition', chosen > 0 ? 'border-sky-400/50 bg-sky-500/10' : 'border-white/10 bg-[#282f38]')}>
                     <button type="button" onClick={() => setUnfolded(isOpen ? null : p.uid)} aria-expanded={isOpen} className="flex w-full items-center gap-2.5 p-2.5 text-left">
                       {avatar(p.uid, 30)}
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-[#f0fae8]">{nameOf(p.uid)}{guestTag(p.uid)}</span>
-                        <span className="block text-[10px] font-mono text-[#8a929a]">Debe {formatCOP(owedTotal)}{chosen > 0 ? ` · cubres ${chosen}` : ''}</span>
+                        <span className="block text-[10px] font-mono text-[#cfd9e0]">Debe {formatCOP(owedTotal)}{chosen > 0 ? ` · cubres ${chosen}` : ''}</span>
                       </span>
-                      <ChevronDown size={16} className={clsx('flex-shrink-0 text-[#8a929a] transition-transform', isOpen && 'rotate-180')} />
+                      <ChevronDown size={16} className={clsx('flex-shrink-0 text-[#cfd9e0] transition-transform', isOpen && 'rotate-180')} />
                     </button>
                     {isOpen && (
                       <div className="space-y-2 border-t border-white/10 p-2.5">
@@ -312,7 +312,7 @@ export function AbonoModal({
                           return (
                             <div key={id} className="space-y-1.5">
                               <button type="button" onClick={() => toggleCovering(id, owed)} aria-pressed={on} className="flex w-full items-center gap-2 text-left">
-                                <span className={clsx('flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md border', on ? 'border-sky-400 bg-sky-400 text-[#04141f]' : 'border-white/25')} aria-hidden="true">
+                                <span className={clsx('flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md border', on ? 'border-sky-400 bg-sky-400 text-[#191e24]' : 'border-white/25')} aria-hidden="true">
                                   {on && <Check size={13} />}
                                 </span>
                                 <span className="flex flex-shrink-0 items-center gap-1">
@@ -322,9 +322,9 @@ export function AbonoModal({
                                 </span>
                                 <span className="min-w-0 flex-1">
                                   <span className="block truncate text-[11px] font-semibold text-[#dcf1eb]">{d.concept}</span>
-                                  <span className="block truncate text-[10px] text-[#8a929a]">con {cred ? nameOf(cred) : 'sin definir'}</span>
+                                  <span className="block truncate text-[10px] text-[#cfd9e0]">con {cred ? nameOf(cred) : 'sin definir'}</span>
                                 </span>
-                                <span className="font-mono text-[11px] text-[#9aa4ac] flex-shrink-0">{formatCOP(owed)}</span>
+                                <span className="font-mono text-[11px] text-[#d3dde3] flex-shrink-0">{formatCOP(owed)}</span>
                               </button>
                               {on && (
                                 <div className="flex items-center gap-2 pl-7">
@@ -334,7 +334,7 @@ export function AbonoModal({
                                       placeholder="0"
                                       value={String(covering[id])}
                                       onChange={(e) => setCoveringAmount(id, Number(e.target.value) || 0, owed)}
-                                      className="w-full rounded-lg border border-sky-400/30 bg-[#0a1f2f] px-2.5 py-1.5 text-sm text-white outline-none focus:border-sky-400"
+                                      className="w-full rounded-lg border border-sky-400/30 bg-[#1f252c] px-2.5 py-1.5 text-sm text-white outline-none focus:border-sky-400"
                                       aria-label={`Monto que cubres de ${d.concept} de ${nameOf(p.uid)}`}
                                     />
                                   </div>
@@ -359,12 +359,12 @@ export function AbonoModal({
         {/* 3 — details of the payment */}
         {step === 3 && (
           <div className="space-y-4">
-            <div className="rounded-xl border border-white/10 bg-[#0d263a] p-3 space-y-2">
-              <p className="text-[10px] uppercase tracking-wider text-[#8a929a]">Revisa antes de confirmar</p>
+            <div className="rounded-xl border border-white/10 bg-[#282f38] p-3 space-y-2">
+              <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">Revisa antes de confirmar</p>
               <ul className="space-y-1">
                 {payingItems.map((i) => (
                   <li key={i.key} className="flex items-center justify-between gap-2 text-xs">
-                    <span className="min-w-0 truncate text-[#dcf1eb]">{you ? 'Tú' : nameOf(watchedDebtor)} → {i.creditor ? nameOf(i.creditor) : 'sin definir'}{i.label ? ` · ${i.label}` : ''}</span>
+                    <span className="min-w-0 truncate text-[#dcf1eb]">{nameOf(watchedDebtor)} → {i.creditor ? nameOf(i.creditor) : 'sin definir'}{i.label ? ` · ${i.label}` : ''}</span>
                     <span className="font-mono text-[#f0fae8] flex-shrink-0">{formatCOP(paying[i.key])}</span>
                   </li>
                 ))}
@@ -379,7 +379,7 @@ export function AbonoModal({
                 <p className="text-[11px] text-emerald-300">Saldo a favor que queda: <strong className="font-mono">{formatCOP(totalSurplus)}</strong></p>
               )}
               <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-2">
-                <span className="text-xs text-[#9aa4ac]">Total del pago</span>
+                <span className="text-xs text-[#d3dde3]">Total del pago</span>
                 <span className="font-mono text-lg font-bold text-brand-300">{formatCOP(total)}</span>
               </div>
             </div>
@@ -404,7 +404,7 @@ export function AbonoModal({
           </div>
         )}
 
-        <div className="flex gap-2 pt-2">
+        <div className="modal-actions flex gap-2 pt-2">
           {step > 1 && (
             <Button type="button" variant="secondary" className="flex-1" onClick={() => setStep((v) => (v - 1) as StepNo)}>
               <ArrowLeft size={14} /> Atrás

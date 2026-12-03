@@ -231,7 +231,7 @@ export function PaymentMap({ report, debts, members, nameOf, photoOf, colorOf }:
     if (i.kind === 'put') return <span className="text-[#dcf1eb]">{i.concept}</span>
     if (i.kind === 'share') return null
     const name = i.kind === 'recv' ? `← ${nameOf(i.who)}` : side === 'L' ? `→ ${nameOf(i.to)}` : `← ${nameOf(i.from)}`
-    return <>{name}{i.concept && <span className="text-[#8a929a]"> · {i.concept}</span>}</>
+    return <>{name}{i.concept && <span className="text-[#cfd9e0]"> · {i.concept}</span>}</>
   }
 
   const card = (c: Card, side: 'L' | 'R', off: number) => {
@@ -240,7 +240,7 @@ export function PaymentMap({ report, debts, members, nameOf, photoOf, colorOf }:
       <div
         key={`${side}${c.uid}`}
         style={{ position: 'absolute', left: 0, right: 0, top: off + c.top, height: c.height, paddingTop: PAD, paddingBottom: PAD }}
-        className={clsx('rounded-xl border px-3 transition', on ? 'border-brand-400/70 bg-brand-500/10' : 'border-white/10 bg-[#0d263a]')}
+        className={clsx('rounded-xl border px-3 transition', on ? 'border-brand-400/70 bg-brand-500/10' : 'border-white/10 bg-[#282f38]')}
       >
         <button
           type="button"
@@ -259,7 +259,7 @@ export function PaymentMap({ report, debts, members, nameOf, photoOf, colorOf }:
           if (r.type === 'saldo') {
             return (
               <div key={idx} style={{ height: SALDO }} className="flex items-center gap-1.5 border-t-2 border-white/15 text-[11px] font-bold">
-                <span className="w-3 text-center text-[#8a929a]">=</span>
+                <span className="w-3 text-center text-[#cfd9e0]">=</span>
                 <span className="min-w-0 flex-1 text-[#f3f5f6]">Saldo</span>
                 <span className={clsx('flex-shrink-0 font-mono', saldoTone(r.amount))}>{r.amount < 0 ? '−' : ''}{formatCOP(Math.abs(r.amount))}</span>
               </div>
@@ -323,7 +323,7 @@ export function PaymentMap({ report, debts, members, nameOf, photoOf, colorOf }:
               type="button"
               onClick={() => toggleKind(k)}
               aria-pressed={!off}
-              className={clsx('flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition', off ? 'border-white/10 text-[#6f7a83]' : 'border-white/20 bg-white/[0.04] text-[#f3f5f6]')}
+              className={clsx('flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition', off ? 'border-white/10 text-[#cfd9e0]' : 'border-white/20 bg-white/[0.04] text-[#f3f5f6]')}
             >
               <i className="h-2 w-5 rounded-full" style={{ background: off ? '#3b4650' : KIND[k].color }} />
               {k === 'paid' ? 'Pagos hechos' : 'Pendiente según el plan'}
@@ -343,7 +343,7 @@ export function PaymentMap({ report, debts, members, nameOf, photoOf, colorOf }:
 
       <div className="hidden md:block space-y-4">
       {sel ? (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-white/10 bg-[#0d263a] px-4 py-2.5 text-sm text-[#dcf1eb]">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-white/10 bg-[#282f38] px-4 py-2.5 text-sm text-[#dcf1eb]">
           <span className="flex items-center gap-2 font-semibold text-[#f3f5f6]">
             <i className="h-2 w-5 rounded-full" style={{ background: KIND[sel.kind].color }} />
             {formatCOP(sel.amount)}
@@ -351,13 +351,13 @@ export function PaymentMap({ report, debts, members, nameOf, photoOf, colorOf }:
           <span className="min-w-0 flex-1 text-[13px]">{explain(sel)}</span>
         </div>
       ) : (
-        <p className="text-[12px] leading-snug text-[#8a929a]">
+        <p className="text-[12px] leading-snug text-[#cfd9e0]">
           A la izquierda, la cuenta de cada persona igual que en el reporte (puso, pagó, recibió, su parte y saldo). A la derecha, quien recibe plata. Cada pago es una línea. Toca el nombre de una persona para ver su desglose.
         </p>
       )}
 
-      <div className="min-w-0 rounded-2xl border border-white/10 bg-[#081a28] p-4">
-        <div className="mb-2 grid text-[10px] font-bold uppercase tracking-widest text-[#8a929a]" style={{ gridTemplateColumns: 'minmax(0,1fr) 22% minmax(0,1fr)' }}>
+      <div className="min-w-0 rounded-2xl border border-white/10 bg-[#191e24] p-4">
+        <div className="mb-2 grid text-[10px] font-bold uppercase tracking-widest text-[#cfd9e0]" style={{ gridTemplateColumns: 'minmax(0,1fr) 22% minmax(0,1fr)' }}>
           <span>La cuenta de cada quien</span>
           <span />
           <span className="text-right">Quien recibe · cómo le llega</span>
@@ -386,7 +386,7 @@ export function PaymentMap({ report, debts, members, nameOf, photoOf, colorOf }:
           </svg>
           <div className="relative" style={{ height: H }}>{R.cards.map((c) => card(c, 'R', offR))}</div>
         </div>
-        <p className="mt-3 text-[11px] text-[#8a929a]">
+        <p className="mt-3 text-[11px] text-[#cfd9e0]">
           {focus ? `Desglose de ${nameOf(focus)}. Toca de nuevo su nombre para cerrarlo.` : 'Toca el nombre de una persona para ver su desglose.'} Línea continua = pago hecho; punteada = pendiente según el plan.
         </p>
       </div>
@@ -427,7 +427,7 @@ function MobileMap({ report, items, hidden, nameOf, photoOf, colorOf, saldoText,
   const [picked, setPicked] = useState<string | null>(null)
   const uid = picked && report.people.some((p) => p.uid === picked) ? picked : report.people[0]?.uid
   const p = report.people.find((x) => x.uid === uid)
-  if (!p) return <p className="md:hidden text-sm text-[#8a929a]">Todavía no hay movimientos en este hogar.</p>
+  if (!p) return <p className="md:hidden text-sm text-[#cfd9e0]">Todavía no hay movimientos en este hogar.</p>
 
   const go = (to: string) => {
     if (!report.people.some((x) => x.uid === to)) return
@@ -445,7 +445,7 @@ function MobileMap({ report, items, hidden, nameOf, photoOf, colorOf, saldoText,
 
   return (
     <div className="md:hidden space-y-3">
-      <p className="text-[12px] leading-snug text-[#8a929a]">Elige a una persona para ver su cuenta y cada pago con los demás. Toca a quien le pagó (o le pagan) para ir a su cuenta.</p>
+      <p className="text-[12px] leading-snug text-[#cfd9e0]">Elige a una persona para ver su cuenta y cada pago con los demás. Toca a quien le pagó (o le pagan) para ir a su cuenta.</p>
 
       {/* everyone, in the report's order (who pays the most first), scrollable sideways */}
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" role="tablist" aria-label="Personas del hogar">
@@ -459,7 +459,7 @@ function MobileMap({ report, items, hidden, nameOf, photoOf, colorOf, saldoText,
               role="tab"
               aria-selected={on}
               onClick={() => go(x.uid)}
-              className={clsx('flex w-[72px] flex-shrink-0 flex-col items-center gap-1 rounded-xl border px-1.5 py-2 transition', on ? 'border-brand-400/70 bg-brand-500/10' : 'border-white/10 bg-[#0d263a]')}
+              className={clsx('flex w-[72px] flex-shrink-0 flex-col items-center gap-1 rounded-xl border px-1.5 py-2 transition', on ? 'border-brand-400/70 bg-brand-500/10' : 'border-white/10 bg-[#282f38]')}
             >
               <Avatar name={x.name} photoURL={photoOf(x.uid)} size={32} color={colorOf(x.uid)} className="!ring-white/15" />
               <span className="w-full truncate text-center text-[11px] font-semibold text-[#f0fae8]">{x.name}</span>
@@ -469,13 +469,13 @@ function MobileMap({ report, items, hidden, nameOf, photoOf, colorOf, saldoText,
         })}
       </div>
 
-      <div className="rounded-2xl border border-white/10 bg-[#081a28] p-3 space-y-3">
+      <div className="rounded-2xl border border-white/10 bg-[#191e24] p-3 space-y-3">
         <div className="flex items-center gap-2.5">
           <Avatar name={p.name} photoURL={photoOf(p.uid)} size={36} color={colorOf(p.uid)} className="!ring-white/15" />
           <span className="min-w-0 flex-1 truncate text-base font-bold text-[#f3f5f6]">{p.name}</span>
           <span className={clsx('flex-shrink-0 rounded-md border px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-wider', saldoChip(p.position, p.uid))}>{saldoText(p.position, p.uid)}</span>
         </div>
-        <div className="rounded-xl border border-white/10 bg-[#0d263a] p-2.5">
+        <div className="rounded-xl border border-white/10 bg-[#282f38] p-2.5">
           <LedgerTable p={p} />
         </div>
 
@@ -487,7 +487,7 @@ function MobileMap({ report, items, hidden, nameOf, photoOf, colorOf, saldoText,
                 key={f.uid}
                 type="button"
                 onClick={() => go(f.uid)}
-                className={clsx('flex w-full items-start gap-2.5 rounded-xl border-l-4 border-y border-r border-y-white/10 border-r-white/10 bg-[#0d263a] px-2.5 py-2 text-left transition hover:bg-white/[0.04]', s.dashed && 'border-dashed')}
+                className={clsx('flex w-full items-start gap-2.5 rounded-xl border-l-4 border-y border-r border-y-white/10 border-r-white/10 bg-[#282f38] px-2.5 py-2 text-left transition hover:bg-white/[0.04]', s.dashed && 'border-dashed')}
                 style={{ borderLeftColor: s.tone }}
               >
                 <Avatar name={nameOf(f.uid)} photoURL={photoOf(f.uid)} size={28} color={colorOf(f.uid)} className="!ring-white/15 flex-shrink-0" />
@@ -496,14 +496,14 @@ function MobileMap({ report, items, hidden, nameOf, photoOf, colorOf, saldoText,
                     <span className="min-w-0 break-words text-sm font-semibold text-[#f0fae8]">{nameOf(f.uid)}</span>
                     <span className="flex-shrink-0 font-mono text-[13px] font-bold tabular-nums text-[#f3f5f6]">{formatCOP(f.amount)}</span>
                   </span>
-                  {f.concepts.length > 0 && <span className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-[#8a929a]">{f.concepts.join(' · ')}</span>}
+                  {f.concepts.length > 0 && <span className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-[#cfd9e0]">{f.concepts.join(' · ')}</span>}
                 </span>
               </button>
             ))}
           </div>
         ))}
         {sections.every((s) => s.flows.length === 0) && (
-          <p className="text-[11px] text-[#8a929a]">Sin pagos con nadie todavía.</p>
+          <p className="text-[11px] text-[#cfd9e0]">Sin pagos con nadie todavía.</p>
         )}
       </div>
     </div>

@@ -140,7 +140,7 @@ export function ScheduleTimeline({ salary, expenses, paymentIndex }: Props) {
             {/* month axis */}
             <div className="relative h-4 border-b border-white/10 mb-2">
               {months.map((m) => (
-                <span key={m.getTime()} className="absolute text-[10px] font-semibold capitalize text-[#9aa4ac] border-l border-white/15 pl-1.5" style={{ left: `${pct(m)}%` }}>
+                <span key={m.getTime()} className="absolute text-[10px] font-semibold capitalize text-[#d3dde3] border-l border-white/15 pl-1.5" style={{ left: `${pct(m)}%` }}>
                   {format(m, m.getMonth() === 0 || m.getTime() === from.getTime() ? 'MMM yyyy' : 'MMM', { locale: es })}
                 </span>
               ))}
@@ -158,9 +158,9 @@ export function ScheduleTimeline({ salary, expenses, paymentIndex }: Props) {
                 const range = `${shortDate(b.start)} – ${shortDate(lastDay(b.end))}`
                 const label = (
                   <span className="absolute top-1.5 left-1.5 right-1.5 flex items-center gap-1 pointer-events-none">
-                    <span className="min-w-0 rounded bg-[#0a1f2f]/90 px-1.5 py-0.5 leading-tight">
+                    <span className="min-w-0 rounded bg-[#1f252c]/90 px-1.5 py-0.5 leading-tight">
                       <span className="block truncate text-[11px] font-bold text-[#f0fae8]">{b.upcoming ? '≈ ' : ''}{compactCOP(b.amount)}</span>
-                      <span className="block truncate text-[9px] font-mono text-[#9aa4ac]">{range}</span>
+                      <span className="block truncate text-[9px] font-mono text-[#d3dde3]">{range}</span>
                     </span>
                     {b.overrun > 0 && <TriangleAlert size={13} className="flex-shrink-0 text-red-200" aria-label={`Te pasas por ${formatCOP(b.overrun)}`} />}
                   </span>
@@ -207,7 +207,7 @@ export function ScheduleTimeline({ salary, expenses, paymentIndex }: Props) {
               )}
             </div>
 
-            <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5 text-[10px] text-[#9aa4ac]">
+            <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5 text-[10px] text-[#d3dde3]">
               {[
                 { label: 'Fijos', color: SERIES.fixed },
                 { label: 'Adicionales', color: SERIES.additional },
@@ -347,15 +347,15 @@ function PeriodDetail({ block, salary, expenses, paymentIndex, onClose }: {
             <li key={x.key} className="flex items-center gap-2 min-w-0 text-xs">
               <span className="w-2.5 h-2.5 rounded-[3px] flex-shrink-0" style={{ backgroundColor: x.color }} aria-hidden="true" />
               <span className="min-w-0">
-                <span className="block text-[#9aa4ac] truncate">{x.label}</span>
+                <span className="block text-[#d3dde3] truncate">{x.label}</span>
                 <span className="block font-mono font-semibold text-[#f0fae8]">{formatCOP(x.value)}</span>
               </span>
             </li>
           ))}
         </ul>
 
-        <div className="rounded-xl border border-white/10 bg-[#0d263a] p-3 space-y-2">
-          <p className="text-xs text-[#9aa4ac] leading-relaxed">
+        <div className="rounded-xl border border-white/10 bg-[#282f38] p-3 space-y-2">
+          <p className="text-xs text-[#d3dde3] leading-relaxed">
             El reporte en PDF explica el período paso a paso: de dónde vino el dinero, a dónde se fue y el detalle de cada gasto fijo, adicional y ocasional.
           </p>
           <Button type="button" className="w-full" notched onClick={download} disabled={downloading}>

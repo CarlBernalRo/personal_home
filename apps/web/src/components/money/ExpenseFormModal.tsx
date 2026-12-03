@@ -113,7 +113,7 @@ export function ExpenseFormModal({ open, onClose, editing, salary }: Props) {
   return (
     <Modal open={open} onClose={onClose} title={title}>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        <p className="text-xs text-[#9aa4ac]">
+        <p className="text-xs text-[#d3dde3]">
           Se descuenta de tu dinero en cuenta y de lo que te queda del período en que cae su fecha.
         </p>
         <Input label="Descripción" placeholder="ej. Almuerzo, un juego, Uber…" {...register('description')} error={errors.description?.message} />
@@ -123,9 +123,9 @@ export function ExpenseFormModal({ open, onClose, editing, salary }: Props) {
         <AccountSelect label="¿De qué cuenta sale el dinero?" accounts={salary.accounts} value={accountId} onChange={setAccountId} outflow={Number(watch('amount')) || 0} />
         <ObservationField value={notes} onChange={setNotes} />
         {!editing?.occasional && <TagPicker value={tagIds} onChange={setTagIds} />}
-        {editing?.occasional && <p className="text-[10px] text-[#8a929a]">Las etiquetas de un gasto ocasional vienen del ocasional al que pertenece (se cambian en su configuración).</p>}
+        {editing?.occasional && <p className="text-[10px] text-[#cfd9e0]">Las etiquetas de un gasto ocasional vienen del ocasional al que pertenece (se cambian en su configuración).</p>}
         {!editing && <AttachmentPicker file={file} onChange={setFile} />}
-        <div className="flex gap-2 pt-2">
+        <div className="modal-actions flex gap-2 pt-2">
           <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>Cancelar</Button>
           <Button type="submit" className="flex-1" disabled={saving} notched>
             {saving ? 'Guardando…' : editing ? 'Guardar cambios' : 'Guardar gasto adicional'}

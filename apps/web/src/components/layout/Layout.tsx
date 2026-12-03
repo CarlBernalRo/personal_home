@@ -160,7 +160,7 @@ function ProfileMenu({ variant, collapsed = false }: { variant: 'sidebar' | 'mob
         onClick={() => { setOpen(false); navigate('/perfil') }}
         className="w-full flex items-center gap-3 px-3.5 py-3 text-sm font-medium text-[#c7ccd1] hover:bg-white/5 transition rounded-xl"
       >
-        <User size={16} className="text-[#8a929a]" /> Mi Perfil
+        <User size={16} className="text-[#cfd9e0]" /> Mi Perfil
       </button>
       <button
         onClick={() => { setOpen(false); logout() }}
@@ -172,19 +172,19 @@ function ProfileMenu({ variant, collapsed = false }: { variant: 'sidebar' | 'mob
   )
   const sheet = open && isMobile && (
     <Modal open onClose={() => setOpen(false)} title={displayName}>
-      <p className="text-xs text-[#8a929a] -mt-2 truncate">{user?.email}</p>
+      <p className="text-xs text-[#cfd9e0] -mt-2 truncate">{user?.email}</p>
       <div className="space-y-1">{menuItems}</div>
     </Modal>
   )
 
   const dropdown = open && !isMobile && (
     <div className={clsx(
-      'absolute w-52 bg-[#0a1f2f] border border-brand-500/25 rounded-2xl shadow-2xl py-1.5 z-50 scale-in backdrop-blur-md',
+      'absolute w-52 bg-[#1f252c] border border-brand-500/25 rounded-2xl shadow-2xl py-1.5 z-50 scale-in backdrop-blur-md',
       variant === 'sidebar' ? 'bottom-0 left-full ml-5' : 'right-0 mt-2',
     )}>
       <div className="px-3.5 py-2 border-b border-white/10 mb-1">
         <p className="text-xs font-bold text-[#f3f5f6] truncate">{displayName}</p>
-        <p className="text-[10px] text-[#8a929a] truncate mt-0.5">{user?.email}</p>
+        <p className="text-[10px] text-[#cfd9e0] truncate mt-0.5">{user?.email}</p>
       </div>
       {isAdmin && (
         <button
@@ -198,7 +198,7 @@ function ProfileMenu({ variant, collapsed = false }: { variant: 'sidebar' | 'mob
         onClick={() => { setOpen(false); navigate('/perfil') }}
         className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-[#c7ccd1] hover:text-[#f3f5f6] hover:bg-white/5 transition"
       >
-        <User size={14} className="text-[#8a929a]" /> Mi Perfil
+        <User size={14} className="text-[#cfd9e0]" /> Mi Perfil
       </button>
       <button
         onClick={() => { setOpen(false); logout() }}
@@ -228,7 +228,7 @@ function ProfileMenu({ variant, collapsed = false }: { variant: 'sidebar' | 'mob
           {!collapsed && (
             <span className="flex-1 min-w-0 text-left">
               <p className="text-xs font-semibold text-[#f3f5f6] truncate">{displayName}</p>
-              <p className="text-[10px] text-[#8a929a] truncate">{user?.email}</p>
+              <p className="text-[10px] text-[#cfd9e0] truncate">{user?.email}</p>
             </span>
           )}
         </button>
@@ -281,11 +281,11 @@ export default function Layout() {
     <ConfirmProvider>
     <NotificationsProvider>
       <PendingMovementsPrompt />
-      <div className="h-dvh bg-[#051018] text-[#f0fae8] flex overflow-hidden">
+      <div className="h-dvh bg-[#14181d] text-[#f0fae8] flex overflow-hidden">
 
         {/* Desktop vertical sidebar */}
         <aside className={clsx(
-          'hidden md:flex md:flex-col flex-shrink-0 bg-[#0a1f2f] border-r border-brand-500/20 transition-[width] duration-200 z-20',
+          'hidden md:flex md:flex-col flex-shrink-0 bg-[#1f252c] border-r border-brand-500/20 transition-[width] duration-200 z-20',
           collapsed ? 'w-[68px]' : 'w-56',
         )}>
           {/* Top Logo */}
@@ -335,7 +335,7 @@ export default function Layout() {
           </div>
 
           {/* Mobile top bar */}
-          <header className="md:hidden bg-[#0a1f2f]/90 backdrop-blur-md border-b border-brand-500/20 px-4 py-2.5 flex items-center justify-between sticky top-0 z-30 flex-shrink-0">
+          <header className="md:hidden bg-[#1f252c]/90 backdrop-blur-md border-b border-brand-500/20 px-4 py-2.5 flex items-center justify-between sticky top-0 z-30 flex-shrink-0">
             <div className="flex items-center gap-2.5">
               <AppLogo className="w-8 h-8 flex-shrink-0" />
               <span className="font-bold text-[#f3f5f6] text-sm tracking-tight">Gastos Hogar</span>
@@ -361,7 +361,7 @@ export default function Layout() {
           </main>
 
           {/* Mobile bottom nav */}
-          <nav className="md:hidden fixed bottom-0 inset-x-0 bg-[#0a1f2f]/95 backdrop-blur-md border-t border-brand-500/20 safe-area-bottom z-30 shadow-[0_-8px_30px_rgba(5,16,24,0.7)]">
+          <nav className="md:hidden fixed bottom-0 inset-x-0 bg-[#1f252c]/95 backdrop-blur-md border-t border-brand-500/20 safe-area-bottom z-30 shadow-[0_-8px_30px_rgba(5,16,24,0.7)]">
             <div className="max-w-md mx-auto flex py-1">
               {navItems.filter((item) => !item.desktopOnly).map(({ to, label, shortLabel, icon: Icon, end, accent, glow, gradient }) => (
                 <NavLink
@@ -376,7 +376,7 @@ export default function Layout() {
                   className={({ isActive }) =>
                     clsx(
                       'sidebar-nav-item is-mobile-nav flex-1 flex flex-col items-center pt-1.5 pb-1 gap-1 text-[10px] font-semibold transition-all',
-                      isActive ? 'is-active text-brand-400' : 'text-[#8a929a] hover:text-[#f3f5f6]',
+                      isActive ? 'is-active text-brand-400' : 'text-[#cfd9e0] hover:text-[#f3f5f6]',
                     )
                   }
                 >

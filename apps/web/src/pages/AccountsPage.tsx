@@ -152,7 +152,7 @@ export default function AccountsPage() {
               ))}
             </div>
           </div>
-          <div className="flex gap-2 pt-1">
+          <div className="modal-actions flex gap-2 pt-1">
             <Button type="button" variant="secondary" className="flex-1" onClick={() => setOpen(false)}>Cancelar</Button>
             <Button type="submit" className="flex-1" disabled={saving}>{saving ? 'Guardando…' : 'Guardar'}</Button>
           </div>

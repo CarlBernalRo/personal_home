@@ -157,11 +157,11 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
 
   if (entries.length === 0 && items.length === 0) {
     return (
-      <div className="notch bg-[#0a1f2f] border border-white/10 text-center py-12 px-6">
+      <div className="notch bg-[#1f252c] border border-white/10 text-center py-12 px-6">
         <p className="text-sm font-bold text-[#f0fae8]">
           {filtering ? 'No hay movimientos que coincidan con los filtros en este período' : 'No hay movimientos en este período'}
         </p>
-        <p className="text-xs text-[#8a929a] mt-1">{filtering ? 'Prueba quitando algún filtro.' : 'Usa "Registrar" para anotar un gasto, un ingreso o programar un pago.'}</p>
+        <p className="text-xs text-[#cfd9e0] mt-1">{filtering ? 'Prueba quitando algún filtro.' : 'Usa "Registrar" para anotar un gasto, un ingreso o programar un pago.'}</p>
         {filtering && onClearFilter && (
           <button type="button" onClick={onClearFilter} className="mt-3 text-xs font-semibold text-brand-300 hover:text-brand-200 transition">Quitar los filtros</button>
         )}
@@ -185,13 +185,13 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
   )
 
   return (
-    <div className="bg-[#0a1f2f] border border-white/10 notch-sm p-3 sm:p-5">
+    <div className="bg-[#1f252c] border border-white/10 notch-sm p-3 sm:p-5">
       <ol className="relative space-y-3">
         <span className="absolute left-[11px] top-2 bottom-2 w-px bg-white/15" aria-hidden />
 
         {top && !filtering && (
           <li className="relative pl-9">
-            <span className="absolute left-0 top-1 w-6 h-6 rounded-full border-2 border-amber-400 bg-[#0a1f2f]" />
+            <span className="absolute left-0 top-1 w-6 h-6 rounded-full border-2 border-amber-400 bg-[#1f252c]" />
             {top}
           </li>
         )}
@@ -210,11 +210,11 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
             <Fragment key={day}>
               {markerBefore === day && marker}
               <li className="relative pl-9">
-                <span className="absolute left-0 top-1 w-6 h-6 rounded-full flex items-center justify-center border-2 bg-[#0a1f2f]" style={{ borderColor: nodeColor }}>
+                <span className="absolute left-0 top-1 w-6 h-6 rounded-full flex items-center justify-center border-2 bg-[#1f252c]" style={{ borderColor: nodeColor }}>
                   <span className="text-[10px] font-mono font-bold text-white">{date ? date.getDate() : '·'}</span>
                 </span>
 
-                <p className="text-[11px] text-[#8a929a] capitalize mb-1.5">
+                <p className="text-[11px] text-[#cfd9e0] capitalize mb-1.5">
                   {date ? format(date, "EEEE d 'de' MMMM", { locale: es }) : 'Sin día de pago definido'}
                 </p>
 
@@ -256,7 +256,7 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
                           // a family member's expense stands apart in white (its state still shows in the chip); mine keep the state colour
                           owner
                             ? 'interactive-icon family-row'
-                            : clsx(hasArrears ? 'bg-red-500/[0.08]' : 'bg-[#0d263a]', STATUS_META[sk].border, STATUS_META[sk].hover),
+                            : clsx(hasArrears ? 'bg-red-500/[0.08]' : 'bg-[#282f38]', STATUS_META[sk].border, STATUS_META[sk].hover),
                         )}
                       >
                         <span className="flex items-center gap-2.5 min-w-0">
@@ -307,7 +307,7 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
                 </div>
 
                 {moved > 1 && (
-                  <p className="max-lg:hidden text-[10px] font-mono text-[#5f6a72] mt-1">
+                  <p className="max-lg:hidden text-[10px] font-mono text-[#cfd9e0] mt-1">
                     neto del día {net >= 0 ? '+' : '−'}{formatCOP(Math.abs(net))}
                   </p>
                 )}
@@ -349,7 +349,7 @@ function FlowRow({ item, accounts, onOpen, tags }: { item: FlowItem; accounts: A
       // same hover as a fixed expense's row: the border lights up and the icons glow (`interactive-icon`)
       className={clsx(
         'interactive-icon w-full cursor-pointer flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3 text-left px-3 py-2.5 rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400',
-        owner ? 'family-row' : 'border bg-[#0d263a] [border-color:var(--row-border)] hover:[border-color:var(--row-border-hover)]',
+        owner ? 'family-row' : 'border bg-[#282f38] [border-color:var(--row-border)] hover:[border-color:var(--row-border-hover)]',
         isReminder && !owner && 'border-dashed',
         isReminder && item.done && 'opacity-70',
       )}
@@ -364,12 +364,12 @@ function FlowRow({ item, accounts, onOpen, tags }: { item: FlowItem; accounts: A
             {item.concept}
             {owner && <span className="family-tag ml-1.5 align-middle text-[9px] font-bold uppercase tracking-wider rounded px-1.5 py-0.5 no-underline inline-block">de {owner.name}</span>}
           </span>
-          {item.sub && <span className="block text-[10px] font-mono text-[#8a929a] sm:truncate">{item.sub}</span>}
+          {item.sub && <span className="block text-[10px] font-mono text-[#cfd9e0] sm:truncate">{item.sub}</span>}
           {!item.owner && <TagRow tags={tagsOf(item.tagIds, tags)} />}
-          {item.notes && <span className="block break-words text-[11px] italic text-[#9aa4ac]">{item.notes}</span>}
+          {item.notes && <span className="block break-words text-[11px] italic text-[#d3dde3]">{item.notes}</span>}
           {isTransfer
-            ? <span className="block text-[10px] font-mono text-[#9aa4ac]">{acc?.name ?? 'Cuenta'} → {to?.name ?? 'Cuenta'}</span>
-            : acc ? <AccountChip account={acc} /> : item.cash ? <span className="block text-[10px] font-mono text-[#9aa4ac]">Efectivo · sin cuenta, no descuenta de tus cuentas</span> : null}
+            ? <span className="block text-[10px] font-mono text-[#d3dde3]">{acc?.name ?? 'Cuenta'} → {to?.name ?? 'Cuenta'}</span>
+            : acc ? <AccountChip account={acc} /> : item.cash ? <span className="block text-[10px] font-mono text-[#d3dde3]">Efectivo · sin cuenta, no descuenta de tus cuentas</span> : null}
         </span>
       </span>
       <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:flex-nowrap sm:justify-end sm:flex-shrink-0">
@@ -390,7 +390,7 @@ function FlowRow({ item, accounts, onOpen, tags }: { item: FlowItem; accounts: A
           >
             {item.history ? 'Anterior · no cuenta' : kind.single}
           </span>
-          <ChevronRight size={14} className="hidden sm:block w-7 flex-shrink-0 text-[#5f6a72]" aria-hidden="true" />
+          <ChevronRight size={14} className="hidden sm:block w-7 flex-shrink-0 text-[#cfd9e0]" aria-hidden="true" />
         </span>
       </span>
     </div>

@@ -12,8 +12,8 @@ export const STATUS_META: Record<StatusKey, { label: string; chip: string; cell:
   // an overdue payment that also carries unpaid earlier months: same red as any overdue one
   arrears:    { label: 'Con atraso', chip: 'bg-red-500/20 text-red-300 border-red-500/40',        cell: 'bg-red-500/70',     dot: '#ef4444', border: 'border-red-500/40', hover: 'hover:border-red-400/80' },
   auto:       { label: 'Pagado automáticamente', chip: 'bg-cyan-500/15 text-cyan-200 border-cyan-500/40', cell: 'bg-cyan-500/60', dot: '#22d3ee', border: 'border-cyan-500/40', hover: 'hover:border-cyan-400/80' },
-  upcoming:   { label: 'Próximo',   chip: 'bg-white/5 text-[#9aa4ac] border-white/10',           cell: 'bg-white/10',       dot: '#6b7280', border: 'border-white/10', hover: 'hover:border-white/40' },
-  na:         { label: '—',         chip: 'bg-transparent text-[#5f6a72] border-white/5',        cell: 'bg-transparent',    dot: '#374151', border: 'border-white/5', hover: 'hover:border-white/20' },
+  upcoming:   { label: 'Próximo',   chip: 'bg-white/5 text-[#d3dde3] border-white/10',           cell: 'bg-white/10',       dot: '#6b7280', border: 'border-white/10', hover: 'hover:border-white/40' },
+  na:         { label: '—',         chip: 'bg-transparent text-[#cfd9e0] border-white/5',        cell: 'bg-transparent',    dot: '#374151', border: 'border-white/5', hover: 'hover:border-white/20' },
 }
 
 /** State an entry is shown with, in the timeline, the calendar and the progress bar alike. */

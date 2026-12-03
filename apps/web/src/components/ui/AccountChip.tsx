@@ -12,7 +12,7 @@ export function AccountChip({ account, planned = false, className }: { account?:
   if (!account) return null
   return (
     <span
-      className={clsx('inline-flex items-center gap-1 max-w-full text-[10px] font-mono', planned ? 'text-[#8a929a]' : 'text-[#c7ccd1]', className)}
+      className={clsx('inline-flex items-center gap-1 max-w-full text-[10px] font-mono', planned ? 'text-[#cfd9e0]' : 'text-[#c7ccd1]', className)}
       title={planned ? `Se paga desde ${account.name}` : `Cuenta: ${account.name}`}
     >
       <Landmark size={10} className="flex-shrink-0" style={{ color: account.color ?? '#52b69a' }} aria-hidden="true" />

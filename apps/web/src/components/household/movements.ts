@@ -1,5 +1,5 @@
-import { creditorOf, isLegacyClosed } from '@/shared'
-import { toDate, type Rec } from './ledger'
+import { creditorOf, isLegacyClosed, remainingOf } from '@/shared'
+import { statusOf, toDate, type Rec, type StatusKey } from './ledger'
 
 /**
  * The household's book: every movement that changed what someone owes someone, in order — a shared expense and the
@@ -31,6 +31,24 @@ export interface Movement {
   debt?: Rec
   /** Someone registered it for someone else (a guest's payment). */
   registeredBy?: string
+  /** The receipt (`attachments/{id}`) kept with it: the purchase's, the debt's or the payment's. */
+  attachmentId?: string
+  /** expense / debt: its state (the same ones as everywhere: pending, due soon, overdue, paid, crossed, netted) and what is still owed on it. */
+  status?: StatusKey
+  left?: number
+  /** expense: its id, who registered it, who still has to confirm what they put in, and whether someone turned it down. */
+  expenseId?: string
+  registrant?: string
+  pendingBy?: string[]
+  declined?: boolean
+  /** payment: the abonos it is made of, who registered them, the account it came out of and whether its receiver confirmed it. */
+  abonoIds?: string[]
+  paymentId?: string
+  registrants?: string[]
+  accountId?: string
+  receipt?: 'confirmed' | 'pending'
+  /** cross: the two debts it set against each other, with the movement of each so the book can point at them. */
+  refs?: { target: string; concept: string; from: string; to: string; debtAmount: number; date: Date }[]
   /** expense: how it was split — each participant's part, and what each one put in. */
   split?: { uid: string; share: number; paid: number }[]
   /** expense: 'equal' | 'percentage' | 'fixed' */
@@ -70,6 +88,12 @@ export function householdMovements(input: { expenses: Rec[]; debts: Rec[]; cross
     raw.push({
       id: `e:${e.id}`, kind: 'expense', date: toDate(e.date), order: 0, at: registeredAt(e), title: (e.description as string) || 'Gasto compartido', amount: Number(e.amount) || 0,
       from: payers.length === 1 ? payers[0] : undefined, lines, debt: left[0],
+      attachmentId: ((e.attachmentId as string | undefined) || (left.find((d) => d.attachmentId)?.attachmentId as string | undefined)) || undefined,
+      status: statusOf({ kind: 'deuda', isExpenseGroup: true, children: left.map((d) => ({ kind: 'deuda', debt: d })), expensePayers: ((e.contributions as Rec[] | undefined) ?? []).filter((c) => c.status === 'pending').map((c) => ({ uid: c.memberId, pending: true })) } as any),
+      left: left.reduce((t, d) => t + Math.max(0, remainingOf(d as any)), 0),
+      expenseId: e.id as string, registrant: e.registeredBy as string | undefined,
+      pendingBy: ((e.contributions as Rec[] | undefined) ?? []).filter((c) => c.status === 'pending').map((c) => c.memberId as string),
+      declined: ((e.contributions as Rec[] | undefined) ?? []).some((c) => c.status === 'declined'),
       split: ((e.shares as Rec[] | undefined) ?? []).map((x) => ({ uid: x.memberId as string, share: Number(x.amount) || 0, paid: Number(x.paid) || 0 })),
       splitMode: e.splitMode as string | undefined,
       touches: lines.filter((l) => l.to).map((l) => pairOf(l.from, l.to)),
@@ -83,7 +107,7 @@ export function householdMovements(input: { expenses: Rec[]; debts: Rec[]; cross
     if (!to) continue
     raw.push({
       id: `d:${d.id}`, kind: 'debt', date: toDate(d.date), order: 0, at: registeredAt(d), title: (d.concept as string) || 'Deuda', amount: Number(d.amount),
-      from: d.debtor, to, lines: [], debt: d, touches: [pairOf(d.debtor, to)],
+      from: d.debtor, to, lines: [], debt: d, status: statusOf({ kind: 'deuda', debt: d } as any), left: Math.max(0, remainingOf(d as any)), attachmentId: (d.attachmentId as string | undefined) || undefined, touches: [pairOf(d.debtor, to)],
       apply: () => add(totals.debt, d.debtor, to, Number(d.amount)),
     })
   }
@@ -109,7 +133,10 @@ export function householdMovements(input: { expenses: Rec[]; debts: Rec[]; cross
       raw.push({
         id: `p:${k}:${pk}`, kind: 'payment', date: toDate(g[0].date), order: 1, at: Math.min(...g.map(registeredAt)), title: targets.length === 1 ? `Pago: ${targets[0].concept}` : targets.length > 1 ? `Pago a ${targets.length} deudas` : 'Pago general',
         amount, from, to, lines: g.map((a) => ({ from, to, amount: Number(a.amount), concept: (a.saldaId ? (debtById.get(a.saldaId)?.concept as string) : undefined) ?? 'sin deuda específica' })),
-        debt: targets[0], registeredBy: g[0].registeredBy && g[0].registeredBy !== from ? (g[0].registeredBy as string) : undefined,
+        abonoIds: g.map((a) => a.id as string), paymentId: g[0].paymentId as string | undefined,
+        registrants: [...new Set(g.map((a) => a.registeredBy as string).filter(Boolean))], accountId: (g.find((a) => a.accountId)?.accountId as string | undefined) || undefined,
+        receipt: g.every((a) => a.receiptStatus === 'confirmed') ? 'confirmed' : g.some((a) => a.receiptStatus === 'pending') ? 'pending' : undefined,
+        debt: targets[0], attachmentId: (g.find((a) => a.attachmentId)?.attachmentId as string | undefined) || undefined, registeredBy: g[0].registeredBy && g[0].registeredBy !== from ? (g[0].registeredBy as string) : undefined,
         touches: [pairOf(from, to)],
         apply: () => add(totals.paid, from, to, amount),
       })
@@ -124,9 +151,13 @@ export function householdMovements(input: { expenses: Rec[]; debts: Rec[]; cross
     const x = d1.debtor as string
     const y = d2.debtor as string
     const amount = Number(c.amount) || 0
+    // where each of the two debts shows in the book: its expense, or the debt itself when it has none
+    const targetOf = (d: Rec) => (d.expenseId && seenExpense.has(d.expenseId as string) ? `e:${d.expenseId}` : `d:${d.id}`)
+    const refOf = (d: Rec, from: string, to: string) => ({ target: targetOf(d), concept: (d.concept as string) ?? '', from, to, debtAmount: Number(d.amount) || 0, date: toDate(d.date) })
     raw.push({
       id: `c:${c.id}`, kind: 'cross', date: toDate(c.createdAt ?? d2.date), order: 2, at: registeredAt(c), title: 'Cruce', amount, from: c.initiatedBy as string,
       lines: [{ from: x, to: y, amount, concept: d1.concept as string }, { from: y, to: x, amount, concept: d2.concept as string }],
+      refs: [refOf(d1, x, y), refOf(d2, y, x)],
       debt: d1, touches: [pairOf(x, y)],
       apply: () => { add(totals.crossed, x, y, amount); add(totals.crossed, y, x, amount) },
     })
@@ -144,4 +175,57 @@ export function householdMovements(input: { expenses: Rec[]; debts: Rec[]; cross
   void nameOf
   // newest first, as the screens read them
   return out.reverse()
+}
+
+/** One debt that is still open, with what it comes from: the reading of "why do I owe this?". */
+export interface OpenDebt {
+  /** The debt's id. */
+  id: string
+  /** What it is: the shared expense's name, or the debt's concept. */
+  title: string
+  date: Date
+  /** What is still owed on it (after payments and crossings). */
+  owed: number
+  /** The original amount, when part of it is already paid or crossed. */
+  original: number
+  /** Where it comes from: a shared expense, or a debt registered by hand (a loan...). */
+  origin: 'expense' | 'manual'
+  /** The book's movement that shows it (its expense, or the debt itself). */
+  movementId: string
+  debt: Rec
+}
+
+/** Everything one person still owes another, direction by direction (each on its own, as the household engine reads it in separate mode). */
+export interface OpenGroup { from: string; to: string; total: number; items: OpenDebt[] }
+
+/**
+ * The open debts grouped by who owes whom, oldest first inside each group. This is the "lo pendiente" view: a person who
+ * does not read the book as a timeline can see what they owe, to whom, and which purchase each part comes from.
+ */
+export function openDebtGroups(input: { expenses: Rec[]; debts: Rec[]; members: string[] }): OpenGroup[] {
+  const { expenses, debts, members } = input
+  const expenseById = new Map(expenses.map((e) => [e.id as string, e]))
+  const groups = new Map<string, OpenGroup>()
+  for (const d of debts) {
+    if (isLegacyClosed(d) || d.tipo !== 'Deuda' || d.cruzado || !d.debtor) continue
+    const owed = Math.round(remainingOf(d as any))
+    if (owed <= 0) continue
+    const to = creditorOf(d as any, members)
+    if (!to || to === d.debtor) continue
+    const exp = d.expenseId ? expenseById.get(d.expenseId as string) : undefined
+    const item: OpenDebt = {
+      id: d.id as string,
+      title: ((exp?.description as string) || (d.concept as string)) || 'Deuda',
+      date: toDate(exp?.date ?? d.date), owed, original: Number(d.amount) || owed,
+      origin: exp ? 'expense' : 'manual',
+      movementId: exp ? `e:${exp.id}` : `d:${d.id}`,
+      debt: d,
+    }
+    const key = `${d.debtor}>${to}`
+    const g = groups.get(key) ?? { from: d.debtor as string, to, total: 0, items: [] }
+    g.items.push(item); g.total += owed
+    groups.set(key, g)
+  }
+  for (const g of groups.values()) g.items.sort((a, b) => a.date.getTime() - b.date.getTime())
+  return [...groups.values()].sort((a, b) => b.total - a.total)
 }

@@ -155,7 +155,7 @@ export default function SavingsPage() {
                 <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
                   <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: g.color }} />
                 </div>
-                <div className="flex gap-2">
+                <div className="modal-actions flex gap-2">
                   <Button variant="ghost" size="sm" className="flex-1" onClick={() => setAddMoneyGoal(g)}>
                     <PlusCircle size={14} /> Abonar
                   </Button>
@@ -198,7 +198,7 @@ export default function SavingsPage() {
               ))}
             </div>
           </div>
-          <div className="flex gap-2 pt-1">
+          <div className="modal-actions flex gap-2 pt-1">
             <Button type="button" variant="secondary" className="flex-1" onClick={() => setOpen(false)}>Cancelar</Button>
             <Button type="submit" className="flex-1" disabled={saving}>{saving ? 'Guardando…' : 'Crear meta'}</Button>
           </div>
@@ -212,7 +212,7 @@ export default function SavingsPage() {
             Ahorrado: <strong>{formatCOP(addMoneyGoal?.currentAmount ?? 0)}</strong> de <strong>{formatCOP(addMoneyGoal?.targetAmount ?? 0)}</strong>
           </p>
           <Input label="Monto a abonar (COP)" money placeholder="0" {...addMoneyForm.register('amount')} error={addMoneyForm.formState.errors.amount?.message} />
-          <div className="flex gap-2 pt-1">
+          <div className="modal-actions flex gap-2 pt-1">
             <Button type="button" variant="secondary" className="flex-1" onClick={() => setAddMoneyGoal(null)}>Cancelar</Button>
             <Button type="submit" className="flex-1" disabled={saving}>{saving ? 'Guardando…' : 'Abonar'}</Button>
           </div>

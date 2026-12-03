@@ -55,7 +55,7 @@ export function MovementDetailModal({ item, onClose, accounts }: Props) {
     <Modal open onClose={onClose} title={title}>
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-sm font-semibold" style={{ color: item.history ? '#9aa4ac' : kind.color }}>
+          <div className="flex items-center gap-2 text-sm font-semibold" style={{ color: item.history ? '#d3dde3' : kind.color }}>
             <Icon size={16} aria-hidden="true" /> {item.history ? `${kind.single} · anterior, no cuenta` : item.cash ? `${kind.single} · efectivo` : kind.single}
           </div>
           <div className="flex items-center gap-2">
@@ -69,21 +69,21 @@ export function MovementDetailModal({ item, onClose, accounts }: Props) {
         </p>
 
         {details.map((d) => (
-          <p key={d.label} className="text-xs text-[#9aa4ac]">
+          <p key={d.label} className="text-xs text-[#d3dde3]">
             {d.label}: <span className="font-semibold text-[#f3f5f6]">{d.value}</span>
           </p>
         ))}
 
         {item.cash && (
-          <p className="text-xs text-[#9aa4ac]">Registrado sin cuenta: queda en tu historial, pero no se suma ni se resta de tus cuentas, del resumen ni de la proyección.</p>
+          <p className="text-xs text-[#d3dde3]">Registrado sin cuenta: queda en tu historial, pero no se suma ni se resta de tus cuentas, del resumen ni de la proyección.</p>
         )}
         {item.history && (
-          <p className="text-xs text-[#9aa4ac]">Registro de antes de que los gastos se contaran en tu dinero: se muestra como historial.</p>
+          <p className="text-xs text-[#d3dde3]">Registro de antes de que los gastos se contaran en tu dinero: se muestra como historial.</p>
         )}
 
         {tagsOf(item.tagIds, tags).length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs text-[#9aa4ac]">Etiquetas:</span>
+            <span className="text-xs text-[#d3dde3]">Etiquetas:</span>
             {tagsOf(item.tagIds, tags).map((t) => <TagChip key={t.id} tag={t} size="sm" />)}
           </div>
         )}
@@ -91,7 +91,7 @@ export function MovementDetailModal({ item, onClose, accounts }: Props) {
         {item.attachmentId && <AttachmentButton attachmentId={item.attachmentId} />}
 
         {elsewhere && (
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#9aa4ac]">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#d3dde3]">
             {elsewhere.text}
             <Link to={elsewhere.to} onClick={onClose} className="inline-flex items-center gap-1 font-semibold text-brand-300 hover:text-brand-200">
               {elsewhere.label} <ArrowRight size={12} aria-hidden="true" />
@@ -99,7 +99,7 @@ export function MovementDetailModal({ item, onClose, accounts }: Props) {
           </p>
         )}
 
-        <div className="flex gap-2 pt-2">
+        <div className="modal-actions flex gap-2 pt-2">
           <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>Cerrar</Button>
         </div>
       </div>

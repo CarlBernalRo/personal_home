@@ -54,6 +54,7 @@ import { ReminderDetailModal, ReminderFormModal } from '@/components/money/Remin
 import { subscribeReminders } from '@/lib/reminders'
 import { Avatar } from '@/components/ui/Avatar'
 import { useFamily } from '@/hooks/useFamily'
+import { useDisplayName } from '@/hooks/useDisplayName'
 import { FamilyTransferModal } from '@/components/money/FamilyTransferModal'
 import { getSharedWithMe, withdrawFamilyTransfer } from '@/lib/family'
 import { FLOW_KINDS, MoneyTimeline, flowKind, type FlowItem, type FlowKind, type TimelineEntry } from '@/components/money/MoneyTimeline'
@@ -81,6 +82,7 @@ export default function MoneyPage() {
   // on phones one section at a time; arriving with a filter in the URL (an account, a kind) goes straight to the movements
   const sections = useMobileSections<'resumen' | 'movimientos' | 'analisis'>(params.get('tipo') || params.get('cuenta') ? 'movimientos' : 'resumen')
   const { family } = useFamily()
+  const myDisplay = useDisplayName()
   // what family members share with me: their fixed expenses join my timeline, with their face, read only
   const [shared, setShared] = useState<{ expenses: any[]; payments: any[] }>({ expenses: [], payments: [] })
   const familyKey = family ? JSON.stringify([family.id, [...family.members].sort(), family.shares]) : ''
@@ -408,7 +410,7 @@ export default function MoneyPage() {
   }
 
   const loading = loadingFixed || salary.loading
-  const framed = 'rounded-3xl border border-white/10 bg-[#0a1f2f]/50'
+  const framed = 'rounded-3xl border border-white/10 bg-[#191e24]/85'
   const scrollProps = {
     contentClassName: 'max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 lg:py-4 lg:!pl-4 lg:!pr-6',
     borderRadius: 24,
@@ -447,11 +449,11 @@ export default function MoneyPage() {
           <o.icon size={18} className="mt-0.5 flex-shrink-0" style={{ color: o.color }} aria-hidden="true" />
           <span>
             <span className="block text-sm font-semibold text-[#f0fae8]">{o.label}</span>
-            <span className="block text-[11px] text-[#8a929a]">{o.hint}</span>
+            <span className="block text-[11px] text-[#cfd9e0]">{o.hint}</span>
           </span>
         </button>
       ))}
-      <p className="px-2.5 pt-1.5 pb-1 text-[10px] text-[#5f6a72] border-t border-white/[0.06] mt-1">El sueldo se confirma desde su tarjeta, y un gasto ocasional desde "Gastos ocasionales del período".</p>
+      <p className="px-2.5 pt-1.5 pb-1 text-[10px] text-[#cfd9e0] border-t border-white/[0.06] mt-1">El sueldo se confirma desde su tarjeta, y un gasto ocasional desde "Gastos ocasionales del período".</p>
     </>
   )
 
@@ -481,7 +483,7 @@ export default function MoneyPage() {
             <span className="font-pixel text-[8px] text-brand-400 uppercase tracking-widest">Personal</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight">Mi dinero</h1>
-          <p className="hidden lg:block text-xs text-[#9aa4ac] mt-1">Ingresos, gastos fijos, ocasionales y adicionales del período, en un solo lugar.</p>
+          <p className="hidden lg:block text-xs text-[#d3dde3] mt-1">Ingresos, gastos fijos, ocasionales y adicionales del período, en un solo lugar.</p>
         </div>
 
         <div className={clsx('space-y-5', sections.only('resumen'))}>
@@ -492,10 +494,10 @@ export default function MoneyPage() {
         {/* The period in numbers and the fixed expenses' progress: tapping a line filters the movements (and, on phones, goes there) */}
         <div className={clsx('space-y-5', sections.only('resumen'))}>
           {/* The period in numbers: each line filters the timeline to that kind */}
-          <div className="rounded-2xl border border-white/10 bg-[#0a1f2f] p-4 sm:p-5 space-y-2 shadow-xl">
+          <div className="rounded-2xl border border-white/10 bg-[#1f252c] p-4 sm:p-5 space-y-2 shadow-xl">
             <div className="flex items-center justify-between">
               <p className="font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold">Resumen del período</p>
-              {bounds && <span className="text-[10px] font-mono text-[#8a929a]">{format(bounds.start, 'd MMM', { locale: es })} – {format(new Date(bounds.end.getTime() - 86_400_000), 'd MMM', { locale: es })}</span>}
+              {bounds && <span className="text-[10px] font-mono text-[#cfd9e0]">{format(bounds.start, 'd MMM', { locale: es })} – {format(new Date(bounds.end.getTime() - 86_400_000), 'd MMM', { locale: es })}</span>}
             </div>
             <ul className="space-y-0.5">
               {summaryRows.map((r) => {
@@ -525,7 +527,7 @@ export default function MoneyPage() {
               <span className="font-semibold text-[#f0fae8]">Neto del período</span>
               <span className={clsx('font-mono text-base font-bold', net < 0 ? 'text-red-300' : 'text-brand-300')}>{net < 0 ? '−' : '+'}{formatCOP(Math.abs(net))}</span>
             </div>
-            <p className="px-2 text-[10px] text-[#5f6a72]">Lo que entró a tus cuentas menos lo que salió de ellas en el período. Los traslados entre tus cuentas no cuentan.</p>
+            <p className="px-2 text-[10px] text-[#cfd9e0]">Lo que entró a tus cuentas menos lo que salió de ellas en el período. Los traslados entre tus cuentas no cuentan.</p>
             {(cashOut > 0 || cashIn > 0) && (
               <p className="mx-2 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[11px] text-[#c7ccd1]">
                 En efectivo (sin cuenta): {cashOut > 0 && <>salieron <span className="font-mono font-semibold">{formatCOP(cashOut)}</span></>}
@@ -537,14 +539,14 @@ export default function MoneyPage() {
 
           {/* Fixed expenses' progress: each state filters the timeline */}
           {rows.length > 0 && (
-            <div className="rounded-2xl border border-white/10 bg-[#0a1f2f] p-4 sm:p-5 space-y-3 shadow-xl">
+            <div className="rounded-2xl border border-white/10 bg-[#1f252c] p-4 sm:p-5 space-y-3 shadow-xl">
               <div className="flex items-center justify-between">
                 <p className="font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold">Fijos del período</p>
                 <span className="font-mono text-xs font-bold text-brand-400 bg-brand-500/10 px-2.5 py-1 rounded-lg border border-brand-500/30">
                   {paidCount} / {rows.length} pagados
                 </span>
               </div>
-              <p className="text-xs text-[#9aa4ac]">
+              <p className="text-xs text-[#d3dde3]">
                 Pagado <span className="font-mono font-bold text-brand-300">{formatCOP(fixedPaid)}</span>
                 {fixedOwed > 0 && <> · falta <span className="font-mono font-bold text-[#f0fae8]">{formatCOP(fixedOwed)}</span></>}
               </p>
@@ -560,7 +562,7 @@ export default function MoneyPage() {
                     >
                       <span className="w-2.5 h-2.5 rounded-[3px] flex-shrink-0" style={{ backgroundColor: p.color }} aria-hidden="true" />
                       <span className="text-[#c7ccd1]">{p.label}</span>
-                      <span className="font-mono text-[#9aa4ac]">{p.count}</span>
+                      <span className="font-mono text-[#d3dde3]">{p.count}</span>
                     </button>
                   </li>
                 ))}
@@ -571,9 +573,9 @@ export default function MoneyPage() {
 
         {catSummary.length > 0 && (
           <div className={sections.only('analisis')}>
-            <div className="rounded-2xl border border-white/10 bg-[#0a1f2f] p-4 sm:p-5 space-y-3 shadow-xl">
+            <div className="rounded-2xl border border-white/10 bg-[#1f252c] p-4 sm:p-5 space-y-3 shadow-xl">
               <p className="font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold">Gastos por categoría</p>
-              <p className="text-[10px] text-[#5f6a72] -mt-2">Adicionales y ocasionales. Toca una para ver solo esos gastos.</p>
+              <p className="text-[10px] text-[#cfd9e0] -mt-2">Adicionales y ocasionales. Toca una para ver solo esos gastos.</p>
               <div className="space-y-2">
                 {catSummary.map((c) => {
                   const pct = catBase > 0 ? Math.round((c.total / catBase) * 100) : 0
@@ -606,14 +608,14 @@ export default function MoneyPage() {
       {/* Right pane: view, period and actions on top; filters; then the timeline, the calendar or the configuration */}
       <div className={clsx('min-w-0 flex flex-col gap-4 lg:flex-1 lg:min-h-0', sections.only('movimientos'))}>
         <div className="flex flex-wrap items-center justify-center gap-3 flex-shrink-0 sm:grid sm:grid-cols-[1fr_auto_1fr]">
-          <div className="flex gap-1 p-1 basis-full justify-center sm:basis-auto sm:justify-self-start bg-[#0d263a] border border-white/[0.06] rounded-xl text-xs" role="group" aria-label="Vista">
+          <div className="flex gap-1 p-1 basis-full justify-center sm:basis-auto sm:justify-self-start bg-[#282f38] border border-white/[0.06] rounded-xl text-xs" role="group" aria-label="Vista">
             {([['list', 'Lista', List], ['calendar', 'Calendario', CalendarDays], ['report', 'Reporte', BarChart3]] as const).map(([id, label, Icon]) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => setView(id)}
                 aria-pressed={view === id}
-                className={clsx('inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-2 rounded-lg font-medium transition', view === id ? 'bg-[#0a1f2f] text-white font-semibold border border-white/10' : 'text-[#8a929a] hover:text-white')}
+                className={clsx('inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-2 rounded-lg font-medium transition', view === id ? 'bg-[#1f252c] text-white font-semibold border border-white/10' : 'text-[#cfd9e0] hover:text-white')}
               >
                 <Icon size={13} aria-hidden="true" /> {label}
               </button>
@@ -622,13 +624,13 @@ export default function MoneyPage() {
 
           {view !== 'config' ? (
             <div className="flex items-center justify-center gap-1.5">
-              <button onClick={() => setMonth(shiftMonth(month, -1))} className="p-2 rounded-lg bg-[#0d263a] border border-white/10 hover:bg-white/10 transition" aria-label="Período anterior">
+              <button onClick={() => setMonth(shiftMonth(month, -1))} className="p-2 rounded-lg bg-[#282f38] border border-white/10 hover:bg-white/10 transition" aria-label="Período anterior">
                 <ChevronLeft size={16} />
               </button>
               <span className="min-w-[150px] text-center">
                 <span className="block text-sm font-semibold capitalize">{monthLabel}</span>
                 {(view === 'list' || view === 'report') && bounds.period && (
-                  <span className="block text-[10px] text-[#8a929a]">
+                  <span className="block text-[10px] text-[#cfd9e0]">
                     {format(bounds.start, 'd MMM', { locale: es })} al {format(new Date(bounds.end.getTime() - 86_400_000), 'd MMM', { locale: es })}
                   </span>
                 )}
@@ -638,7 +640,7 @@ export default function MoneyPage() {
                   </button>
                 )}
               </span>
-              <button onClick={() => setMonth(shiftMonth(month, 1))} className="p-2 rounded-lg bg-[#0d263a] border border-white/10 hover:bg-white/10 transition" aria-label="Período siguiente">
+              <button onClick={() => setMonth(shiftMonth(month, 1))} className="p-2 rounded-lg bg-[#282f38] border border-white/10 hover:bg-white/10 transition" aria-label="Período siguiente">
                 <ChevronRight size={16} />
               </button>
             </div>
@@ -652,15 +654,15 @@ export default function MoneyPage() {
               {menuOpen && (
                 <>
                   {/* wide screens: a menu under the button */}
-                  <button type="button" className="hidden lg:block fixed inset-0 z-30 cursor-default" aria-label="Cerrar menú" onClick={() => setMenuOpen(false)} />
-                  <div role="menu" className="hidden lg:block absolute right-0 z-40 mt-2 w-64 rounded-xl border border-white/10 bg-[#0d263a] p-1.5 shadow-2xl">
+                  <button type="button" className="hidden md:block fixed inset-0 z-30 cursor-default" aria-label="Cerrar menú" onClick={() => setMenuOpen(false)} />
+                  <div role="menu" className="hidden md:block absolute right-0 z-40 mt-2 w-64 rounded-xl border border-white/10 bg-[#282f38] p-1.5 shadow-2xl">
                     {registerItems}
                   </div>
                   {/* phones: a bottom sheet (in a portal: the page's entrance animation would trap a fixed element) */}
                   {createPortal(
-                    <div className="lg:hidden fixed inset-0 z-[70] flex flex-col justify-end" role="dialog" aria-modal="true" aria-label="Registrar">
+                    <div className="md:hidden fixed inset-0 z-[70] flex flex-col justify-end" role="dialog" aria-modal="true" aria-label="Registrar">
                       <button type="button" className="absolute inset-0 bg-black/60 backdrop-blur-[2px] fade-in" aria-label="Cerrar" onClick={() => setMenuOpen(false)} />
-                      <div role="menu" className="relative rounded-t-3xl border-t border-white/10 bg-[#0d263a] px-3 pt-2 shadow-2xl slide-up" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 0.75rem)' }}>
+                      <div role="menu" className="relative rounded-t-3xl border-t border-white/10 bg-[#282f38] px-3 pt-2 shadow-2xl slide-up" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 0.75rem)' }}>
                         <span className="mx-auto mb-2 block h-1 w-10 rounded-full bg-white/20" aria-hidden="true" />
                         <p className="px-2.5 pb-2 text-sm font-bold text-[#f0fae8]">¿Qué quieres registrar?</p>
                         {registerItems}
@@ -677,7 +679,7 @@ export default function MoneyPage() {
               title="Configurar gastos fijos, programados y ocasionales"
               aria-label="Configurar gastos fijos, programados y ocasionales"
               aria-pressed={view === 'config'}
-              className={clsx('p-2 rounded-lg border transition', view === 'config' ? 'bg-brand-500/20 border-brand-400/60 text-brand-200' : 'bg-[#0d263a] border-white/10 text-[#c7ccd1] hover:bg-white/10 hover:text-white')}
+              className={clsx('p-2 rounded-lg border transition', view === 'config' ? 'bg-brand-500/20 border-brand-400/60 text-brand-200' : 'bg-[#282f38] border-white/10 text-[#c7ccd1] hover:bg-white/10 hover:text-white')}
             >
               <Settings size={16} />
             </button>
@@ -695,7 +697,7 @@ export default function MoneyPage() {
                     value={people}
                     onChange={setPeople}
                     options={[
-                      { value: 'me', label: 'Yo', icon: <Avatar name="Yo" photoURL={user.photoURL ?? null} size={16} /> },
+                      { value: 'me', label: myDisplay || 'Yo', icon: <Avatar name={myDisplay || 'Yo'} photoURL={user.photoURL ?? null} size={16} /> },
                       ...others.map((u) => ({ value: u, label: family.memberNames[u] ?? 'Familiar', icon: <Avatar name={family.memberNames[u] ?? '?'} photoURL={family.memberPhotos[u] ?? null} size={16} />, count: sharedEntries.filter((e) => e.owner?.uid === u).length })),
                     ]}
                   />

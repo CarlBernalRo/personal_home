@@ -10,6 +10,8 @@ interface ModalProps {
   title: string
   children: ReactNode
   dark?: boolean
+  /** A short question (yes / no): it stays a small centered card on desktop instead of a half-screen panel. */
+  compact?: boolean
 }
 
 // How many sheets are open: the page behind is frozen while at least one is
@@ -35,15 +37,33 @@ function useVisibleBox(active: boolean) {
   return box
 }
 
+/** Desktop: from the width where the app puts its sidebar (`md`); below it the app is the phone layout. */
+function useDesktop() {
+  const query = '(min-width: 768px)'
+  const [wide, setWide] = useState(() => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(query).matches : false))
+  useEffect(() => {
+    const mq = window.matchMedia(query)
+    const on = () => setWide(mq.matches)
+    on()
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  return wide
+}
+
 /**
- * A dialog that is a centered card on wide screens and a bottom sheet on phones: it rises from the
- * bottom, never covers more than 92% of what is visible (keyboard included), can be dragged down by its
- * header to close, and freezes the page behind it so nothing scrolls, zooms or shifts underneath.
+ * A dialog in one of two shapes, split where the app itself changes layout (768px): on desktop a panel that takes the
+ * right half of the screen, full height, sliding in from the right; below it a bottom sheet that rises from the bottom,
+ * never covers more than 92% of what is visible (keyboard included) and can be dragged down by its header to close.
+ * It freezes the page behind it so nothing scrolls, zooms or shifts underneath. Only a `compact` one (a yes / no
+ * question) is a small centered card on desktop.
  */
-export function Modal({ open, onClose, title, children }: ModalProps) {
+export function Modal({ open, onClose, title, children, compact = false }: ModalProps) {
   const sheetRef = useRef<HTMLDivElement>(null)
   const drag = useRef<{ startY: number; dy: number; id: number } | null>(null)
   const box = useVisibleBox(open)
+  const desktop = useDesktop()
+  const mode: 'panel' | 'card' | 'sheet' = !desktop ? 'sheet' : compact ? 'card' : 'panel'
 
   useEffect(() => {
     if (!open) return
@@ -83,7 +103,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
 
   function onDragStart(e: React.PointerEvent) {
     // only on phones, where it is a sheet, and not when the touch starts on a button
-    if (window.matchMedia('(min-width: 640px)').matches || (e.target as HTMLElement).closest('button')) return
+    if (mode !== 'sheet' || (e.target as HTMLElement).closest('button')) return
     drag.current = { startY: e.clientY, dy: 0, id: e.pointerId }
     e.currentTarget.setPointerCapture(e.pointerId)
     if (sheetRef.current) sheetRef.current.style.transition = 'none'
@@ -109,7 +129,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
   // Drawn on <body>: an ancestor with a transform or overflow (animated pages, scroll panes) would clip a fixed overlay
   return createPortal(
     <div
-      className="fixed inset-x-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 overscroll-contain"
+      className={clsx('fixed inset-x-0 z-50 flex overscroll-contain', mode === 'panel' ? 'items-stretch justify-end p-0' : mode === 'card' ? 'items-center justify-center p-4' : 'items-end justify-center p-0')}
       style={box ? { top: box.top, height: box.height } : { top: 0, bottom: 0 }}
     >
       {/* The backdrop animates its own tint and blur: fading the whole overlay would stop the blur from showing until the end */}
@@ -120,26 +140,32 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
         aria-modal="true"
         aria-label={title}
         className={clsx(
-          'relative z-10 w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[92%] sm:max-h-[90%] min-w-0',
-          'bg-[#0a1f2f] border border-brand-500/25 border-b-0 sm:border-b text-[#f0fae8] sheet-in shadow-[0_-12px_60px_rgba(5,16,24,0.9)]',
+          'relative z-10 shadow-2xl flex flex-col bg-[#1f252c] border border-brand-500/25 text-[#f0fae8]',
+          mode === 'panel'
+            ? 'h-full w-1/2 min-w-[480px] rounded-l-3xl border-r-0 panel-in shadow-[-12px_0_60px_rgba(5,16,24,0.9)]'
+            : mode === 'card'
+              ? 'w-full max-w-md rounded-2xl max-h-[90%] min-w-0 scale-in'
+              : 'w-full rounded-t-3xl max-h-[92%] min-w-0 border-b-0 sheet-in shadow-[0_-12px_60px_rgba(5,16,24,0.9)]',
         )}
       >
         {/* Header: on phones a grab handle, and dragging it down closes the sheet */}
         <div
-          className="flex-shrink-0 border-b border-white/[0.06] touch-none sm:touch-auto"
+          className={clsx('flex-shrink-0 border-b border-white/[0.06]', mode === 'sheet' && 'touch-none')}
           onPointerDown={onDragStart}
           onPointerMove={onDragMove}
           onPointerUp={onDragEnd}
           onPointerCancel={onDragEnd}
         >
-          <div className="sm:hidden flex justify-center pt-2.5" aria-hidden="true">
-            <span className="h-1 w-10 rounded-full bg-white/20" />
-          </div>
-          <div className="flex items-center justify-between px-4 sm:px-6 pt-2 sm:pt-6 pb-3 sm:pb-4">
+          {mode === 'sheet' && (
+            <div className="flex justify-center pt-2.5" aria-hidden="true">
+              <span className="h-1 w-10 rounded-full bg-white/20" />
+            </div>
+          )}
+          <div className={clsx('flex items-center justify-between', mode === 'sheet' ? 'px-4 pt-2 pb-3' : 'px-6 pt-6 pb-4')}>
             <h2 className="text-base font-bold text-[#f3f5f6] tracking-tight">{title}</h2>
             <button
               onClick={onClose}
-              className="p-1.5 rounded-lg text-[#9aa4ac] hover:text-[#f3f5f6] hover:bg-white/5 transition"
+              className="p-1.5 rounded-lg text-[#d3dde3] hover:text-[#f3f5f6] hover:bg-white/5 transition"
               aria-label="Cerrar modal"
             >
               <X size={18} />
@@ -147,10 +173,10 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
           </div>
         </div>
         <CurvedScrollContainer
-          className="flex-1 min-h-0 sm:rounded-b-2xl"
-          contentClassName="px-4 sm:px-6 py-4 sm:py-5 pb-[calc(1rem+env(safe-area-inset-bottom))] space-y-4 min-w-0 overflow-x-hidden"
+          className={clsx('flex-1 min-h-0', mode === 'card' && 'rounded-b-2xl')}
+          contentClassName={clsx('modal-body space-y-4 min-w-0 overflow-x-hidden pb-[calc(1rem+env(safe-area-inset-bottom))]', mode === 'sheet' ? 'modal-body-sheet px-4 py-4' : 'px-6 py-5')}
           corners="bottom-right"
-          borderRadius={16}
+          borderRadius={mode === 'panel' ? 0 : 16}
           themeColor="cyan"
         >
           {children}

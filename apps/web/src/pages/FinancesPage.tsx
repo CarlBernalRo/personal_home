@@ -255,7 +255,7 @@ export default function FinancesPage() {
 
       {/* Left pane: the accounts and what each one holds. Picking one narrows the movements on the right. */}
       <CurvedScrollContainer
-        className={clsx('lg:w-[32%] lg:min-w-[340px] lg:max-w-[560px] lg:flex-shrink-0 lg:min-h-0 rounded-3xl border border-white/10 bg-[#0a1f2f]/50', leftCollapsed && 'lg:hidden', sections.only('cuentas'))}
+        className={clsx('lg:w-[32%] lg:min-w-[340px] lg:max-w-[560px] lg:flex-shrink-0 lg:min-h-0 rounded-3xl border border-white/10 bg-[#191e24]/85', leftCollapsed && 'lg:hidden', sections.only('cuentas'))}
         corners="both"
         {...paneProps}
       >
@@ -267,14 +267,14 @@ export default function FinancesPage() {
           <h1 className="text-2xl font-bold tracking-tight text-[#f0fae8]">Finanzas</h1>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#0a1f2f] p-4 sm:p-5 flex items-center justify-between gap-3 shadow-xl">
+        <div className="rounded-2xl border border-white/10 bg-[#1f252c] p-4 sm:p-5 flex items-center justify-between gap-3 shadow-xl">
           <div className="flex items-center gap-3 min-w-0">
             <span className="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-400/40 flex items-center justify-center text-sky-300 flex-shrink-0">
               <AppIcon name="bank" size={20} />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#9aa4ac]">Dinero en tus cuentas</p>
-              <p className="text-[10px] text-[#5f6a72]">Total de {mainAccounts.length} {mainAccounts.length === 1 ? 'cuenta' : 'cuentas'}</p>
+              <p className="text-xs font-semibold text-[#d3dde3]">Dinero en tus cuentas</p>
+              <p className="text-[10px] text-[#cfd9e0]">Total de {mainAccounts.length} {mainAccounts.length === 1 ? 'cuenta' : 'cuentas'}</p>
             </div>
           </div>
           <p className={clsx('text-xl sm:text-2xl font-bold font-mono tabular-nums flex-shrink-0', totalBalance < 0 ? 'text-red-400' : 'text-sky-200')}>
@@ -296,10 +296,10 @@ export default function FinancesPage() {
         {loadingAcc ? (
           <SkeletonList count={3} />
         ) : accounts.length === 0 ? (
-          <div className="notch bg-[#0a1f2f] border border-white/10 text-center py-10 px-6">
+          <div className="notch bg-[#1f252c] border border-white/10 text-center py-10 px-6">
             <EmptyMark name="debt" />
             <p className="text-sm font-bold text-[#f0fae8]">Sin cuentas bancarias registradas</p>
-            <p className="text-xs text-[#8a929a] mt-1">Agrega tus cuentas para llevar el control de tus saldos.</p>
+            <p className="text-xs text-[#cfd9e0] mt-1">Agrega tus cuentas para llevar el control de tus saldos.</p>
           </div>
         ) : (
           <div className="space-y-2.5">
@@ -312,7 +312,7 @@ export default function FinancesPage() {
               return (
                 <div
                   key={acc.id as string}
-                  className={clsx('notch-sm p-3.5 bg-[#0a1f2f] border transition-all flex items-center justify-between gap-3', selected ? 'bg-white/[0.06]' : 'hover:border-white/25', pocket && 'ml-5 border-dashed')}
+                  className={clsx('notch-sm p-3.5 bg-[#1f252c] border transition-all flex items-center justify-between gap-3', selected ? 'bg-white/[0.06]' : 'hover:border-white/25', pocket && 'ml-5 border-dashed')}
                   style={{ borderColor: selected ? (acc.color as string) : (acc.color as string) + '35' }}
                 >
                   <button
@@ -329,27 +329,27 @@ export default function FinancesPage() {
                     </span>
                     <span className="min-w-0">
                       <span className="block font-bold text-sm text-[#f3f5f6] truncate">{acc.name as string}</span>
-                      <span className="block text-[11px] text-[#8a929a]">{pocket ? `Cuenta hija${parentName ? ` de ${parentName}` : ''}` : (typeInfo?.label ?? acc.type)}{acc.isDefault ? ' · por defecto' : ''}</span>
+                      <span className="block text-[11px] text-[#cfd9e0]">{pocket ? `Cuenta hija${parentName ? ` de ${parentName}` : ''}` : (typeInfo?.label ?? acc.type)}{acc.isDefault ? ' · por defecto' : ''}</span>
                       {pocket ? (
                         <span className="block mt-0.5">
                           <span className="block text-sm font-bold font-mono" style={{ color: acc.color }}>
                             {acc.balance < 0 ? `Te deben ${cop(-(acc.balance as number))}` : acc.balance > 0 ? `Tienes ${cop(acc.balance as number)} de otros` : 'En cero'}
                           </span>
-                          <span className="block text-[10px] text-[#8a929a]">El dinero está en {parentName ?? 'la cuenta madre'}; aquí solo se lleva por aparte.</span>
+                          <span className="block text-[10px] text-[#cfd9e0]">El dinero está en {parentName ?? 'la cuenta madre'}; aquí solo se lleva por aparte.</span>
                         </span>
                       ) : (
                         <span className="block mt-0.5">
                           <span className="block text-sm font-bold font-mono" style={{ color: acc.color }}>{cop(acc.balance as number)}</span>
-                          {kids.length > 0 && <span className="block text-[10px] text-[#8a929a]">Saldo real del banco · incluye {kids.length === 1 ? 'su cuenta hija' : `sus ${kids.length} cuentas hijas`}</span>}
+                          {kids.length > 0 && <span className="block text-[10px] text-[#cfd9e0]">Saldo real del banco · incluye {kids.length === 1 ? 'su cuenta hija' : `sus ${kids.length} cuentas hijas`}</span>}
                         </span>
                       )}
                     </span>
                   </button>
                   <div className="flex gap-1 flex-shrink-0">
-                    <button onClick={() => openEditAcc(acc)} className="p-1.5 rounded-lg text-[#5f6a72] hover:text-brand-400 hover:bg-white/5 transition" title="Editar cuenta" aria-label={`Editar ${acc.name}`}>
+                    <button onClick={() => openEditAcc(acc)} className="p-1.5 rounded-lg text-[#cfd9e0] hover:text-brand-400 hover:bg-white/5 transition" title="Editar cuenta" aria-label={`Editar ${acc.name}`}>
                       <Edit2 size={13} />
                     </button>
-                    <button onClick={() => handleDeleteAcc(acc.id as string)} className="p-1.5 rounded-lg text-[#5f6a72] hover:text-red-400 hover:bg-red-500/10 transition" title="Eliminar cuenta" aria-label={`Eliminar ${acc.name}`}>
+                    <button onClick={() => handleDeleteAcc(acc.id as string)} className="p-1.5 rounded-lg text-[#cfd9e0] hover:text-red-400 hover:bg-red-500/10 transition" title="Eliminar cuenta" aria-label={`Eliminar ${acc.name}`}>
                       <Trash2 size={13} />
                     </button>
                   </div>
@@ -364,14 +364,14 @@ export default function FinancesPage() {
       <div className={clsx('min-w-0 flex flex-col gap-5 lg:flex-1 lg:min-h-0', sections.only('ahorros'))}>
         {/* a single tab: on phones the section bar already names it */}
         <div className={clsx('flex justify-center sm:justify-start flex-shrink-0', TABS.length === 1 && 'max-lg:hidden')}>
-          <div className="flex gap-1 p-1 bg-[#0d263a] border border-white/[0.06] rounded-xl text-xs overflow-x-auto scrollbar-none max-w-full">
+          <div className="flex gap-1 p-1 bg-[#282f38] border border-white/[0.06] rounded-xl text-xs overflow-x-auto scrollbar-none max-w-full">
             {TABS.map(({ key, label }) => (
               <button
                 key={key}
                 onClick={() => switchTab(key)}
                 className={clsx(
                   'whitespace-nowrap px-4 py-2 rounded-lg font-medium transition',
-                  activeTab === key ? 'bg-[#0a1f2f] text-white font-semibold border border-white/10 hover:border-brand-400/60 hover:bg-brand-500/10' : 'text-[#8a929a] hover:text-white',
+                  activeTab === key ? 'bg-[#1f252c] text-white font-semibold border border-white/10 hover:border-brand-400/60 hover:bg-brand-500/10' : 'text-[#cfd9e0] hover:text-white',
                 )}
               >
                 {label}
@@ -380,7 +380,7 @@ export default function FinancesPage() {
           </div>
         </div>
 
-        <CurvedScrollContainer className="lg:flex-1 lg:min-h-0 rounded-3xl border border-white/10 bg-[#0a1f2f]/50" corners="bottom-right" {...paneProps}>
+        <CurvedScrollContainer className="lg:flex-1 lg:min-h-0 rounded-3xl border border-white/10 bg-[#191e24]/85" corners="bottom-right" {...paneProps}>
       {/* ── MOVIMIENTOS tab ────────────────────────────────────────────────── */}
 
       {/* ── AHORROS tab ────────────────────────────────────────────────────── */}
@@ -388,12 +388,12 @@ export default function FinancesPage() {
         <div className="space-y-4 slide-up">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs text-[#9aa4ac]">
+              <p className="text-xs text-[#d3dde3]">
                 Ahorrado:{' '}
                 <span className="font-bold text-brand-400 font-mono text-sm ml-1">
                   {formatCOP(totalSaved)}
                 </span>{' '}
-                <span className="text-[10px] text-[#8a929a]">de {formatCOP(totalTarget)}</span>
+                <span className="text-[10px] text-[#cfd9e0]">de {formatCOP(totalTarget)}</span>
               </p>
             </div>
             <Button onClick={() => setOpenGoal(true)} size="sm" notched={true}>
@@ -403,7 +403,7 @@ export default function FinancesPage() {
 
           {/* Global progress */}
           {goals.length > 0 && (
-            <div className="notch bg-[#0a1f2f] border border-white/10 p-5 sm:p-6 space-y-3.5 shadow-xl">
+            <div className="notch bg-[#1f252c] border border-white/10 p-5 sm:p-6 space-y-3.5 shadow-xl">
               <div className="flex justify-between items-center text-xs font-mono">
                 <span className="text-[#c7ccd1] font-semibold">Progreso general de ahorro</span>
                 <span className="font-bold text-brand-400 bg-brand-500/10 px-2.5 py-1 rounded-lg border border-brand-500/30">
@@ -417,10 +417,10 @@ export default function FinancesPage() {
           {loadingGls ? (
             <SkeletonList count={3} />
           ) : goals.length === 0 ? (
-            <div className="notch bg-[#0a1f2f] border border-white/10 text-center py-12 p-6 shadow-sm">
+            <div className="notch bg-[#1f252c] border border-white/10 text-center py-12 p-6 shadow-sm">
               <EmptyMark name="savings" />
               <p className="text-sm font-bold text-[#f0fae8]">Sin metas de ahorro</p>
-              <p className="text-xs text-[#8a929a] mt-1">Crea tu primera meta de ahorro personal o compartida.</p>
+              <p className="text-xs text-[#cfd9e0] mt-1">Crea tu primera meta de ahorro personal o compartida.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -431,7 +431,7 @@ export default function FinancesPage() {
                 return (
                   <div
                     key={g.id as string}
-                    className="notch-sm p-4 sm:p-5 bg-[#0a1f2f] border border-white/10 hover:border-white/30 hover:bg-[#133e5f] transition-all space-y-3.5 group shadow-sm"
+                    className="notch-sm p-4 sm:p-5 bg-[#1f252c] border border-white/10 hover:border-white/30 hover:bg-[#323b46] transition-all space-y-3.5 group shadow-sm"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
@@ -443,7 +443,7 @@ export default function FinancesPage() {
                         </div>
                         <div className="min-w-0">
                           <p className="font-bold text-sm text-[#f3f5f6] group-hover:text-white transition-colors truncate">{g.name as string}</p>
-                          <p className="text-xs text-[#8a929a] font-mono mt-0.5">
+                          <p className="text-xs text-[#cfd9e0] font-mono mt-0.5">
                             {formatCOP(g.currentAmount as number)} / {formatCOP(g.targetAmount as number)}
                           </p>
                         </div>
@@ -464,7 +464,7 @@ export default function FinancesPage() {
                       </button>
                       <button
                         onClick={() => handleDeleteGoal(g.id as string)}
-                        className="p-1.5 rounded-lg text-[#5f6a72] hover:text-red-400 hover:bg-red-500/10 transition"
+                        className="p-1.5 rounded-lg text-[#cfd9e0] hover:text-red-400 hover:bg-red-500/10 transition"
                         title="Eliminar meta"
                       >
                         <Trash2 size={14} />
@@ -498,23 +498,23 @@ export default function FinancesPage() {
                 onChange={(e) => setParentId(e.target.value)}
                 options={[{ value: '', label: 'No, guarda dinero por su cuenta' }, ...parentOptions.map((a: any) => ({ value: a.id as string, label: `Sí, está dentro de ${a.name}` }))]}
               />
-              <p className="text-[11px] leading-snug text-[#8a929a]">
+              <p className="text-[11px] leading-snug text-[#cfd9e0]">
                 {parentId
                   ? 'El dinero sigue en la cuenta madre: cada movimiento que registres aquí resta o suma allá, y aquí queda por aparte (por ejemplo, lo que alguien te debe).'
                   : 'Úsalo cuando el dinero esté físicamente en otra cuenta pero quieras llevar esos movimientos separados.'}
               </p>
             </div>
           )}
-          <div className="rounded-xl border border-white/10 bg-[#0d263a] p-3 space-y-1">
+          <div className="rounded-xl border border-white/10 bg-[#282f38] p-3 space-y-1">
             <p className="text-xs font-semibold text-[#c7ccd1]">
               Saldo{editAcc ? `: ${cop(editAcc.balance as number)}` : ' inicial: $ 0'}
             </p>
-            <p className="text-[11px] text-[#8a929a]">
+            <p className="text-[11px] text-[#cfd9e0]">
               El saldo no se escribe: lo forman los ingresos que registres en esta cuenta, menos los pagos que salgan de ella, y lo que muevas entre cuentas.
             </p>
           </div>
           <div>
-            <p className="text-xs font-semibold text-[#9aa4ac] mb-2">Color temático</p>
+            <p className="text-xs font-semibold text-[#d3dde3] mb-2">Color temático</p>
             <div className="flex gap-2 flex-wrap">
               {COLORS.map((c) => (
                 <button
@@ -523,14 +523,14 @@ export default function FinancesPage() {
                   onClick={() => setSelectedColor(c)}
                   className={clsx(
                     'w-7 h-7 rounded-full transition-transform hover:scale-110',
-                    selectedColor === c && 'ring-2 ring-offset-2 ring-offset-[#0a1f2f] ring-white scale-110',
+                    selectedColor === c && 'ring-2 ring-offset-2 ring-offset-[#1f252c] ring-white scale-110',
                   )}
                   style={{ backgroundColor: c }}
                 />
               ))}
             </div>
           </div>
-          <div className="flex gap-2 pt-2">
+          <div className="modal-actions flex gap-2 pt-2">
             <Button type="button" variant="secondary" className="flex-1" onClick={() => setOpenAcc(false)}>Cancelar</Button>
             <Button type="submit" className="flex-1" disabled={savingAcc} notched={true}>{savingAcc ? 'Guardando…' : 'Guardar Cuenta'}</Button>
           </div>
@@ -545,7 +545,7 @@ export default function FinancesPage() {
           <Input label="Monto inicial ahorrado (COP)" money placeholder="0" {...goalForm.register('currentAmount')} />
           <Input label="Fecha límite (opcional)" type="date" {...goalForm.register('deadline')} />
           <div>
-            <p className="text-xs font-semibold text-[#9aa4ac] mb-2">Ícono representativo</p>
+            <p className="text-xs font-semibold text-[#d3dde3] mb-2">Ícono representativo</p>
             <div className="flex gap-2 flex-wrap">
               {ICONS.map((ic) => (
                 <button
@@ -554,7 +554,7 @@ export default function FinancesPage() {
                   onClick={() => setSelectedIcon(ic)}
                   className={clsx(
                     'text-xl p-2 notch-sm transition border',
-                    selectedIcon === ic ? 'bg-brand-500/20 border-brand-500/50 glow-brand-sm scale-110' : 'bg-[#0d263a] border-white/10 hover:border-white/20',
+                    selectedIcon === ic ? 'bg-brand-500/20 border-brand-500/50 glow-brand-sm scale-110' : 'bg-[#282f38] border-white/10 hover:border-white/20',
                   )}
                 >
                   <AppIcon name={ic} size={18} />
@@ -563,7 +563,7 @@ export default function FinancesPage() {
             </div>
           </div>
           <div>
-            <p className="text-xs font-semibold text-[#9aa4ac] mb-2">Color</p>
+            <p className="text-xs font-semibold text-[#d3dde3] mb-2">Color</p>
             <div className="flex gap-2">
               {GOAL_COLORS.map((c) => (
                 <button
@@ -572,14 +572,14 @@ export default function FinancesPage() {
                   onClick={() => setSelectedGoalColor(c)}
                   className={clsx(
                     'w-7 h-7 rounded-full transition-transform hover:scale-110',
-                    selectedGoalColor === c && 'ring-2 ring-offset-2 ring-offset-[#0a1f2f] ring-white scale-110',
+                    selectedGoalColor === c && 'ring-2 ring-offset-2 ring-offset-[#1f252c] ring-white scale-110',
                   )}
                   style={{ backgroundColor: c }}
                 />
               ))}
             </div>
           </div>
-          <div className="flex gap-2 pt-2">
+          <div className="modal-actions flex gap-2 pt-2">
             <Button type="button" variant="secondary" className="flex-1" onClick={() => setOpenGoal(false)}>Cancelar</Button>
             <Button type="submit" className="flex-1" disabled={savingGoal} notched={true}>{savingGoal ? 'Guardando…' : 'Crear Meta'}</Button>
           </div>
@@ -589,11 +589,11 @@ export default function FinancesPage() {
       {/* Add Money Modal */}
       <Modal open={!!addMoneyGoal} onClose={() => setAddMoneyGoal(null)} title={`Abonar a "${addMoneyGoal?.name ?? ''}"`}>
         <form onSubmit={addMoneyForm.handleSubmit(handleAddMoney)} className="space-y-4">
-          <p className="text-xs text-[#9aa4ac]">
+          <p className="text-xs text-[#d3dde3]">
             Ahorrado actual: <strong className="text-brand-400 font-mono">{formatCOP(addMoneyGoal?.currentAmount ?? 0)}</strong> de <strong className="text-[#f3f5f6] font-mono">{formatCOP(addMoneyGoal?.targetAmount ?? 0)}</strong>
           </p>
           <Input label="Monto a abonar (COP)" money placeholder="0" {...addMoneyForm.register('amount')} error={addMoneyForm.formState.errors.amount?.message} />
-          <div className="flex gap-2 pt-2">
+          <div className="modal-actions flex gap-2 pt-2">
             <Button type="button" variant="secondary" className="flex-1" onClick={() => setAddMoneyGoal(null)}>Cancelar</Button>
             <Button type="submit" className="flex-1" disabled={savingGoal} notched={true}>{savingGoal ? 'Guardando…' : 'Confirmar Abono'}</Button>
           </div>

@@ -276,12 +276,12 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
         onClick={() => setSelected({ track, day: d.day })}
         title={label}
         aria-label={label}
-        className="w-[26px] h-[26px] rounded-full flex items-center justify-center ring-2 ring-[#0a1f2f] hover:scale-110 hover:brightness-110 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+        className="w-[26px] h-[26px] rounded-full flex items-center justify-center ring-2 ring-[#1f252c] hover:scale-110 hover:brightness-110 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
         style={mixed ? { background: `conic-gradient(${stops.join(', ')})` } : { backgroundColor: parts[0].color }}
       >
         {mixed ? (
           // a dark center keeps the number readable over any mix of colors; the ring shows the proportions
-          <span className="w-[16px] h-[16px] rounded-full bg-[#0a1f2f] flex items-center justify-center text-[11px] font-bold font-mono text-white">{items.length}</span>
+          <span className="w-[16px] h-[16px] rounded-full bg-[#1f252c] flex items-center justify-center text-[11px] font-bold font-mono text-white">{items.length}</span>
         ) : (
           <span className="text-[12px] font-bold font-mono" style={{ color: inkOn(parts[0].color) }}>{items.length}</span>
         )}
@@ -311,7 +311,7 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
         <EmptyNote icon={ListChecks}>Aún no hay gastos para dibujar.</EmptyNote>
       ) : (
         <div>
-          <p className="-mt-1 mb-2 text-[11px] leading-snug text-[#6f7a83]">
+          <p className="-mt-1 mb-2 text-[11px] leading-snug text-[#cfd9e0]">
             El número es la cantidad de movimientos del día; si hay varios estados, el círculo se reparte en proporción.
           </p>
           <div className="flex">
@@ -336,7 +336,7 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
 
                 {/* month axis: only the months that have something (the others were squeezed away) */}
                 {months.filter((m) => axis.cells.some((c) => c >= m.getTime() && c < addMonths(m, 1).getTime())).map((m, i) => (
-                  <span key={m.getTime()} className="absolute top-0 text-[10px] font-semibold capitalize text-[#9aa4ac] border-l border-white/15 pl-1.5 h-4" style={{ left: x(m) }}>
+                  <span key={m.getTime()} className="absolute top-0 text-[10px] font-semibold capitalize text-[#d3dde3] border-l border-white/15 pl-1.5 h-4" style={{ left: x(m) }}>
                     {format(m, i === 0 || m.getMonth() === 0 ? 'MMMM yyyy' : 'MMMM', { locale: es })}
                   </span>
                 ))}
@@ -347,7 +347,7 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
                   const right = Math.min(axisW, x(p.end))
                   if (right <= left) return null
                   return (
-                    <span key={p.id} className="absolute top-5 h-5 rounded border border-white/10 bg-[#0e2434] px-1.5 text-[9px] font-mono leading-5 text-[#8a929a] truncate" style={{ left, width: right - left - 2 }}>
+                    <span key={p.id} className="absolute top-5 h-5 rounded border border-white/10 bg-[#1f252c] px-1.5 text-[9px] font-mono leading-5 text-[#cfd9e0] truncate" style={{ left, width: right - left - 2 }}>
                       {format(p.start, 'd MMM', { locale: es })} – {format(new Date(p.end.getTime() - DAY_MS), 'd MMM', { locale: es })}
                     </span>
                   )
@@ -366,7 +366,7 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
                     key={b.at}
                     title={`${b.days} ${b.days === 1 ? 'día' : 'días'} sin movimientos`}
                     aria-label={`${b.days} ${b.days === 1 ? 'día' : 'días'} sin movimientos`}
-                    className="absolute h-[18px] -translate-x-1/2 cursor-default bg-[#0a1f2f] px-0.5 text-[12px] font-bold leading-[18px] tracking-[-0.08em] text-[#7d8a94]"
+                    className="absolute h-[18px] -translate-x-1/2 cursor-default bg-[#1f252c] px-0.5 text-[12px] font-bold leading-[18px] tracking-[-0.08em] text-[#7d8a94]"
                     style={{ left: b.at, top: axisY - 9 }}
                   >
                     ···
@@ -379,14 +379,14 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
                         {circle(l.track, d, d[l.track])}
                       </div>
                     ))}
-                    <span className="absolute text-center text-[10px] font-mono text-[#8a929a]" style={{ left: x(d.date), width: DAY_W, top: axisY + 5 }}>{d.date.getDate()}</span>
+                    <span className="absolute text-center text-[10px] font-mono text-[#cfd9e0]" style={{ left: x(d.date), width: DAY_W, top: axisY + 5 }}>{d.date.getDate()}</span>
                   </div>
                 ))}
               </div>
             </div>
           </div>
 
-          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5 text-[10px] text-[#9aa4ac]">
+          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5 text-[10px] text-[#d3dde3]">
             {(['paid', 'auto', 'overdue', 'due-soon', 'pending', 'upcoming'] as StatusKey[]).map((k) => (
               <span key={k} className="inline-flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: STATUS_META[k].dot }} aria-hidden="true" />
@@ -408,15 +408,15 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
 
       {picked && selected && (
         <Modal open onClose={() => setSelected(null)} title={selected.track === 'fixed' ? 'Gastos fijos del día' : selected.track === 'income' ? 'Ingresos del día' : selected.track === 'household' ? 'Hogar del día' : 'Gastos adicionales del día'}>
-          <p className="text-xs text-[#9aa4ac] capitalize -mt-1">{longDay(picked.date)}</p>
+          <p className="text-xs text-[#d3dde3] capitalize -mt-1">{longDay(picked.date)}</p>
           <ul className="space-y-2">
             {picked.items.map((i) => (
-              <li key={i.id} className="flex items-start justify-between gap-3 rounded-lg border border-white/10 bg-[#0d263a] px-3 py-2.5">
+              <li key={i.id} className="flex items-start justify-between gap-3 rounded-lg border border-white/10 bg-[#282f38] px-3 py-2.5">
                 <span className="flex items-start gap-2.5 min-w-0">
                   <span className="mt-1 w-2.5 h-2.5 rounded-[3px] flex-shrink-0" style={{ backgroundColor: i.color }} aria-hidden="true" />
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold text-[#f0fae8] break-words">{i.label}</span>
-                    <span className="block text-[11px] text-[#8a929a]">{[i.sub, i.state, i.note].filter(Boolean).join(' · ')}</span>
+                    <span className="block text-[11px] text-[#cfd9e0]">{[i.sub, i.state, i.note].filter(Boolean).join(' · ')}</span>
                     <AccountChip account={salary.accounts.find((a: any) => a.id === i.accountId)} planned={i.planned} className="mt-0.5" />
                   </span>
                 </span>
@@ -429,7 +429,7 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
           </ul>
           {picked.items.length > 1 && (
             <p className="flex justify-between gap-3 border-t border-white/10 pt-2 text-xs font-mono">
-              <span className="text-[#9aa4ac]">Total del día</span>
+              <span className="text-[#d3dde3]">Total del día</span>
               <span className="font-bold text-[#f3f5f6]">{formatCOP(picked.total)}</span>
             </p>
           )}

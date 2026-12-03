@@ -63,7 +63,7 @@ export function AddGuestModal({ open, onClose, guests, onAdd, onRemove }: Props)
   return (
     <Modal open={open} onClose={() => { onClose(); reset() }} title="Invitados del hogar">
       <form onSubmit={submit} noValidate className="space-y-3">
-        <p className="text-xs text-[#9aa4ac] leading-relaxed">
+        <p className="text-xs text-[#d3dde3] leading-relaxed">
           Para alguien que comparte gastos con el hogar pero no tiene cuenta ni entra a la app — por ejemplo, alguien
           más en un viaje. Puedes registrar y abonar sus deudas por él.
         </p>
@@ -84,18 +84,18 @@ export function AddGuestModal({ open, onClose, guests, onAdd, onRemove }: Props)
       <section aria-label="Invitados de este hogar" className="space-y-2 pt-4 border-t border-white/[0.08] mt-4">
         <h3 className="font-pixel text-[9px] uppercase tracking-widest text-brand-400">Invitados actuales</h3>
         {guests.length === 0 ? (
-          <p className="text-xs text-[#8a929a]">Aún no has agregado ningún invitado.</p>
+          <p className="text-xs text-[#cfd9e0]">Aún no has agregado ningún invitado.</p>
         ) : (
           <ul className="space-y-1.5">
             {guests.map((g) => (
-              <li key={g.id} className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#0d263a] px-3 py-2">
+              <li key={g.id} className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#282f38] px-3 py-2">
                 <span className="flex-1 min-w-0 truncate text-xs text-[#e6ebef]">{g.name}</span>
                 <button
                   type="button"
                   onClick={() => remove(g)}
                   disabled={removingId === g.id}
                   aria-label={`Quitar a ${g.name}`}
-                  className="p-1.5 rounded-lg text-[#6f7a83] hover:text-red-300 hover:bg-red-500/10 transition disabled:opacity-40"
+                  className="p-1.5 rounded-lg text-[#cfd9e0] hover:text-red-300 hover:bg-red-500/10 transition disabled:opacity-40"
                 >
                   <Trash2 size={14} />
                 </button>

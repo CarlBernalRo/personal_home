@@ -370,11 +370,11 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
     <div className="space-y-3">
       {/* Month summary (kept light: the full progress lives elsewhere on the screen) */}
       {entries.length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-[11px] text-[#9aa4ac]">
-          <span className="font-pixel uppercase tracking-widest text-[9px] text-[#8a929a]">Resumen del mes</span>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-[11px] text-[#d3dde3]">
+          <span className="font-pixel uppercase tracking-widest text-[9px] text-[#cfd9e0]">Resumen del mes</span>
           <span>Total <b className="font-mono font-semibold text-[#f3f5f6]">{formatCOP(monthTotal)}</b></span>
           <span>Pagado <b className="font-mono font-semibold text-brand-300">{formatCOP(monthPaid)}</b></span>
-          <span className="text-[#8a929a]">{paidEntries.length}/{entries.length} gastos</span>
+          <span className="text-[#cfd9e0]">{paidEntries.length}/{entries.length} gastos</span>
         </div>
       )}
 
@@ -392,10 +392,10 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
                   dir === -1 ? 'justify-start' : 'flex-row-reverse justify-start',
                   hot
                     ? 'border-brand-400 bg-brand-500/25 text-white scale-[1.02] shadow-[0_0_24px_-4px_rgba(82,182,154,0.55)]'
-                    : 'border-white/20 bg-white/[0.02] text-[#9aa4ac] animate-pulse',
+                    : 'border-white/20 bg-white/[0.02] text-[#d3dde3] animate-pulse',
                 )}
               >
-                <Arrow size={16} className={hot ? 'text-brand-300' : 'text-[#8a929a]'} />
+                <Arrow size={16} className={hot ? 'text-brand-300' : 'text-[#cfd9e0]'} />
                 <span className="truncate">{monthLabel(shiftMonth(month, dir), true)}</span>
               </div>
             )
@@ -403,14 +403,14 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
         </div>
       )}
 
-      <div className="bg-[#0a1f2f] border border-white/10 notch-sm overflow-hidden">
-        <div className="grid grid-cols-7 border-b border-white/10 bg-[#0d263a]">
+      <div className="bg-[#1f252c] border border-white/10 notch-sm overflow-hidden">
+        <div className="grid grid-cols-7 border-b border-white/10 bg-[#282f38]">
           {WEEKDAYS.map((d, i) => (
             <div
               key={d}
               className={clsx(
                 'py-2 text-center font-pixel text-[9px] sm:text-[10px] uppercase tracking-[0.18em]',
-                i >= 5 ? 'text-brand-300/60' : 'text-[#8a929a]',
+                i >= 5 ? 'text-brand-300/60' : 'text-[#cfd9e0]',
               )}
             >
               {d}
@@ -458,7 +458,7 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
                           <span key={it.key} className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: itemDot(it) }} />
                         ))}
                         {items.length > DOTS_MAX && (
-                          <span className="text-[8px] leading-[6px] font-mono text-[#9aa4ac]">+{items.length - DOTS_MAX}</span>
+                          <span className="text-[8px] leading-[6px] font-mono text-[#d3dde3]">+{items.length - DOTS_MAX}</span>
                         )}
                       </span>
                     </button>
@@ -466,7 +466,7 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
                     <div className="hidden sm:flex items-center justify-between">
                       <DayNumber day={day} isToday={isToday} weekend={weekend} />
                       {items.length > 0 && (
-                        <span className="font-mono text-[9px] text-[#8a929a]">{items.length}</span>
+                        <span className="font-mono text-[9px] text-[#cfd9e0]">{items.length}</span>
                       )}
                     </div>
 
@@ -491,7 +491,7 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
                     {priced >= 2 && (
                       <div
                         title={`Total del día: ${formatCOP(total)}`}
-                        className="hidden sm:flex mt-auto items-center justify-between gap-1 border-t border-white/10 pt-0.5 text-[9px] text-[#8a929a]"
+                        className="hidden sm:flex mt-auto items-center justify-between gap-1 border-t border-white/10 pt-0.5 text-[9px] text-[#cfd9e0]"
                       >
                         <span className="font-pixel uppercase tracking-widest">Total</span>
                         <span className="font-mono font-semibold text-[#c7ccd1] truncate">{formatCOP(total)}</span>
@@ -508,7 +508,7 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
       {/* Mobile: detail of the tapped day */}
       <div className="sm:hidden">
         {pickedDate ? (
-          <div className="bg-[#0a1f2f] border border-white/10 notch-sm p-3 space-y-2">
+          <div className="bg-[#1f252c] border border-white/10 notch-sm p-3 space-y-2">
             <div className="flex items-baseline justify-between gap-2">
               <p className="text-xs font-semibold text-[#f0fae8] capitalize">{format(pickedDate, "EEEE d 'de' MMMM", { locale: es })}</p>
               {dayTotal(pickedItems) > 0 && (
@@ -517,17 +517,17 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
             </div>
             {pickedItems.length > 0
               ? <div className="flex flex-col gap-1.5">{pickedItems.map((it) => renderItem(it, false))}</div>
-              : <p className="text-[11px] text-[#8a929a]">Sin gastos este día.</p>}
-            <p className="text-[10px] text-[#8a929a]">Para cambiar la fecha usa el botón <ChevronDown size={10} className="inline -mt-0.5" /> de cada gasto.</p>
+              : <p className="text-[11px] text-[#cfd9e0]">Sin gastos este día.</p>}
+            <p className="text-[10px] text-[#cfd9e0]">Para cambiar la fecha usa el botón <ChevronDown size={10} className="inline -mt-0.5" /> de cada gasto.</p>
           </div>
         ) : (
-          <p className="px-1 text-[11px] text-[#8a929a]">Toca un día para ver su detalle.</p>
+          <p className="px-1 text-[11px] text-[#cfd9e0]">Toca un día para ver su detalle.</p>
         )}
       </div>
 
       {noDay.length > 0 && (
         <div className="space-y-1.5">
-          <p className="font-pixel uppercase tracking-widest text-[9px] text-[#8a929a]">Sin día de pago definido</p>
+          <p className="font-pixel uppercase tracking-widest text-[9px] text-[#cfd9e0]">Sin día de pago definido</p>
           <div className="flex flex-col gap-1.5 max-w-xs">
             {noDay.map((entry) => renderItem({ kind: 'fixed', key: `${entry.fe.id}|${entry.hostMonth}`, entry }, true))}
           </div>
@@ -565,8 +565,8 @@ function DayNumber({ day, isToday, weekend }: { day: number; isToday: boolean; w
       className={clsx(
         'inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full font-mono text-[11px] leading-none',
         isToday
-          ? 'bg-brand-400 text-[#0a1f2f] font-bold shadow-[0_0_10px_rgba(82,182,154,0.7)]'
-          : weekend ? 'text-brand-300/70' : 'text-[#9aa4ac]',
+          ? 'bg-brand-400 text-[#1f252c] font-bold shadow-[0_0_10px_rgba(82,182,154,0.7)]'
+          : weekend ? 'text-brand-300/70' : 'text-[#d3dde3]',
       )}
       aria-label={isToday ? `Hoy, día ${day}` : undefined}
     >
@@ -708,7 +708,7 @@ function Legend() {
   const states = ['paid', 'auto', 'due-soon', 'pending', 'overdue', 'arrears', 'upcoming'] as const
   const pill = 'inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5'
   return (
-    <div className="space-y-2 text-[10px] text-[#9aa4ac]">
+    <div className="space-y-2 text-[10px] text-[#d3dde3]">
       <div className="flex flex-wrap gap-1.5">
         {states.map((s) => (
           <span key={s} className={pill}>
@@ -726,7 +726,7 @@ function Legend() {
         <span className={clsx(pill, 'border-dashed border-slate-300/40 text-slate-200')}><Bell size={10} /> Recordatorio</span>
         <span className={clsx(pill, 'family-row text-[#dcf1eb]')}>Compartido por tu familia</span>
       </div>
-      <p className="flex items-center gap-1.5 text-[#8a929a]">
+      <p className="flex items-center gap-1.5 text-[#cfd9e0]">
         <GripVertical size={12} className="hidden sm:block" />
         <span className="hidden sm:inline">Arrastra un gasto a otro día para moverlo, o usa el botón</span>
         <span className="sm:hidden">Usa el botón</span>
@@ -769,20 +769,20 @@ function MoveMenu({ state, viewMonth, onClose, onMove }: {
     }
   }
 
-  const selectCls = 'w-full bg-[#0d263a] border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white outline-none focus:border-brand-400'
+  const selectCls = 'w-full bg-[#282f38] border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white outline-none focus:border-brand-400'
 
   const content = (
     <>
         <div>
           <p className="text-xs font-semibold text-[#f0fae8] truncate">{fe.concept}</p>
-          <p className="text-[10px] text-[#8a929a]">
+          <p className="text-[10px] text-[#cfd9e0]">
             Pago de <span className="capitalize">{monthLabel(occMonth, true)}</span> · mover a:
           </p>
         </div>
 
         <div className="grid grid-cols-[1fr_72px] gap-2">
           <label className="space-y-1">
-            <span className="text-[10px] text-[#8a929a]">Mes</span>
+            <span className="text-[10px] text-[#cfd9e0]">Mes</span>
             <select className={selectCls} value={targetMonth} onChange={(e) => setTargetMonth(e.target.value)}>
               {monthOptions.map((mo) => (
                 <option key={mo} value={mo}>{monthLabel(mo, true)}</option>
@@ -790,7 +790,7 @@ function MoveMenu({ state, viewMonth, onClose, onMove }: {
             </select>
           </label>
           <label className="space-y-1">
-            <span className="text-[10px] text-[#8a929a]">Día</span>
+            <span className="text-[10px] text-[#cfd9e0]">Día</span>
             <select className={selectCls} value={safeDay} onChange={(e) => setDay(Number(e.target.value))}>
               {Array.from({ length: daysInTarget }, (_, i) => i + 1).map((d) => (
                 <option key={d} value={d}>{d}</option>
@@ -804,7 +804,7 @@ function MoveMenu({ state, viewMonth, onClose, onMove }: {
             <button
               disabled={busy}
               onClick={() => run(null)}
-              className="flex-1 text-[11px] font-semibold px-2 py-1.5 rounded-lg bg-[#0d263a] border border-white/10 text-[#c7ccd1] hover:bg-white/10 transition disabled:opacity-50"
+              className="flex-1 text-[11px] font-semibold px-2 py-1.5 rounded-lg bg-[#282f38] border border-white/10 text-[#c7ccd1] hover:bg-white/10 transition disabled:opacity-50"
             >
               Restablecer
             </button>
@@ -834,7 +834,7 @@ function MoveMenu({ state, viewMonth, onClose, onMove }: {
       <div className="fixed inset-0 z-40" onClick={onClose} />
       <div
         role="dialog"
-        className="fixed z-50 p-3 space-y-3 bg-[#0a1f2f] border border-white/15 rounded-xl shadow-2xl"
+        className="fixed z-50 p-3 space-y-3 bg-[#1f252c] border border-white/15 rounded-xl shadow-2xl"
         style={{ top: state.top, left: state.left, width: MENU_WIDTH }}
       >
         {content}

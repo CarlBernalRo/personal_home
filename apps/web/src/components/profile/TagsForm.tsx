@@ -9,7 +9,7 @@ import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { useTags } from '@/hooks/useTags'
 import { TAG_COLORS } from '@/shared'
 
-const card = 'rounded-2xl bg-[#0a1f2f] border border-white/10 p-5 sm:p-6 space-y-4 shadow-xl'
+const card = 'rounded-2xl bg-[#1f252c] border border-white/10 p-5 sm:p-6 space-y-4 shadow-xl'
 
 function ColorRow({ value, onChange }: { value: string; onChange: (c: string) => void }) {
   return (
@@ -47,7 +47,7 @@ export function TagsForm() {
           <span className="w-10 h-10 rounded-xl bg-brand-500/15 border border-brand-400/30 flex items-center justify-center text-brand-300 flex-shrink-0"><TagIcon size={18} /></span>
           <div>
             <p className="text-sm font-bold text-[#f0fae8]">Etiquetas</p>
-            <p className="text-xs text-[#9aa4ac] mt-0.5">
+            <p className="text-xs text-[#d3dde3] mt-0.5">
               Una etiqueta marca gastos de cualquier tipo con un mismo propósito. Por ejemplo "Hogar": el arriendo (fijo), el mercado (ocasional) y una
               bombilla (adicional) quedan juntos, y en el reporte ves cuánto se lleva el hogar en total, separando lo ya pagado de lo que falta.
             </p>
@@ -67,7 +67,7 @@ export function TagsForm() {
       <div className={card}>
         <p className="font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold">Mis etiquetas ({tags.length})</p>
         {tags.length === 0 ? (
-          <p className="text-sm text-[#9aa4ac]">Aún no tienes etiquetas. También puedes crearlas al editar un gasto.</p>
+          <p className="text-sm text-[#d3dde3]">Aún no tienes etiquetas. También puedes crearlas al editar un gasto.</p>
         ) : (
           <ul className="divide-y divide-white/[0.06]">
             {tags.map((t) => (

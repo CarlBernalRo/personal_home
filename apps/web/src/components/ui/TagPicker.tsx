@@ -40,7 +40,7 @@ export function TagPicker({ value, onChange }: { value: string[]; onChange: (ids
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-[#9aa4ac] inline-flex items-center gap-1.5"><TagIcon size={12} aria-hidden="true" /> Etiquetas <span className="font-normal text-[#5f6a72]">(opcional)</span></span>
+        <span className="text-xs font-semibold text-[#d3dde3] inline-flex items-center gap-1.5"><TagIcon size={12} aria-hidden="true" /> Etiquetas <span className="font-normal text-[#cfd9e0]">(opcional)</span></span>
         <Link to="/perfil?tab=etiquetas" className="text-[10px] font-semibold text-brand-300 hover:text-brand-200">Gestionar</Link>
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
@@ -48,7 +48,7 @@ export function TagPicker({ value, onChange }: { value: string[]; onChange: (ids
           const on = value.includes(t.id)
           return (
             <button key={t.id} type="button" onClick={() => toggle(t.id)} aria-pressed={on}
-              className={clsx('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition', on ? 'text-white' : 'text-[#9aa4ac] border-white/10 hover:text-white')}
+              className={clsx('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition', on ? 'text-white' : 'text-[#d3dde3] border-white/10 hover:text-white')}
               style={on ? { borderColor: t.color, backgroundColor: t.color + '33' } : undefined}>
               {on ? <Check size={11} aria-hidden="true" /> : <span className="h-2 w-2 rounded-full" style={{ backgroundColor: t.color }} aria-hidden="true" />}
               {t.name}
@@ -69,12 +69,12 @@ export function TagPicker({ value, onChange }: { value: string[]; onChange: (ids
             <button type="button" onClick={create} className="rounded-full bg-brand-500/20 px-2 py-1 text-[11px] font-semibold text-brand-200 hover:bg-brand-500/30">Crear</button>
           </span>
         ) : (
-          <button type="button" onClick={() => setCreating(true)} className="inline-flex items-center gap-1 rounded-full border border-dashed border-white/20 px-2.5 py-1 text-[11px] font-semibold text-[#9aa4ac] hover:text-white hover:border-white/40">
+          <button type="button" onClick={() => setCreating(true)} className="inline-flex items-center gap-1 rounded-full border border-dashed border-white/20 px-2.5 py-1 text-[11px] font-semibold text-[#d3dde3] hover:text-white hover:border-white/40">
             <Plus size={11} aria-hidden="true" /> Nueva
           </button>
         )}
       </div>
-      {tags.length === 0 && !creating && <p className="text-[10px] text-[#5f6a72]">Una etiqueta agrupa gastos de distintos tipos, por ejemplo "Hogar" o "Gatos", para verlos juntos en el reporte.</p>}
+      {tags.length === 0 && !creating && <p className="text-[10px] text-[#cfd9e0]">Una etiqueta agrupa gastos de distintos tipos, por ejemplo "Hogar" o "Gatos", para verlos juntos en el reporte.</p>}
     </div>
   )
 }

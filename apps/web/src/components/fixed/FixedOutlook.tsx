@@ -26,20 +26,20 @@ export function FixedOutlook({ cash, projection }: Props) {
   ]
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#0a1f2f] p-4 sm:p-5 space-y-3 shadow-xl">
-      <div className="flex items-center gap-2 text-xs font-semibold text-[#9aa4ac]">
+    <div className="rounded-2xl border border-white/10 bg-[#1f252c] p-4 sm:p-5 space-y-3 shadow-xl">
+      <div className="flex items-center gap-2 text-xs font-semibold text-[#d3dde3]">
         <CalendarClock size={14} className="text-brand-400 flex-shrink-0" />
         <span className="min-w-0">
           <span className="max-sm:block">Hasta tu próximo sueldo<span className="hidden sm:inline"> · {longDate(nextPay.date)}</span></span>
-          <span className="max-sm:block max-sm:text-[11px] max-sm:font-normal max-sm:text-[#8a929a]">
+          <span className="max-sm:block max-sm:text-[11px] max-sm:font-normal max-sm:text-[#cfd9e0]">
             <span className="sm:hidden">{longDate(nextPay.date)} · {days === 1 ? 'mañana' : `en ${days} días`}</span>
-            <span className="hidden sm:inline text-[#5f6a72] font-normal"> ({days === 1 ? 'mañana' : `en ${days} días`})</span>
+            <span className="hidden sm:inline text-[#cfd9e0] font-normal"> ({days === 1 ? 'mañana' : `en ${days} días`})</span>
           </span>
         </span>
       </div>
 
       <div>
-        <p className="text-[10px] uppercase tracking-wider text-[#8a929a]">Llegarías con</p>
+        <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">Llegarías con</p>
         <p className={clsx('text-2xl font-bold font-mono tabular-nums', short ? 'text-red-400' : 'text-brand-300')}>
           {cop(endBalance)}
         </p>

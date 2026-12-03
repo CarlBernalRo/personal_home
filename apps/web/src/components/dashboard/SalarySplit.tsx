@@ -52,9 +52,9 @@ export function SalarySplit({ ledger, income }: Pick<DashboardData, 'ledger' | '
   return (
     <DashCard title="¿A dónde se fue el sueldo?" eyebrow="Período actual" info="Cómo se reparte tu sueldo del período: fijos, gastos adicionales, ocasionales, lo reservado y lo que te queda." icon={Wallet} tone={SERIES.left}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p className="text-xs text-[#9aa4ac]">
+        <p className="text-xs text-[#d3dde3]">
           Sobre <span className="font-mono font-semibold text-[#f0fae8]">{formatCOP(available)}</span>
-          {ledger && ledger.carryIn !== 0 && <span className="text-[#8a929a]"> (ingresos {ledger.carryIn > 0 ? '+' : '−'} arrastre {formatCOP(Math.abs(ledger.carryIn))})</span>}
+          {ledger && ledger.carryIn !== 0 && <span className="text-[#cfd9e0]"> (ingresos {ledger.carryIn > 0 ? '+' : '−'} arrastre {formatCOP(Math.abs(ledger.carryIn))})</span>}
         </p>
         {overrun > 0 && (
           <p className="flex items-center gap-1.5 text-xs font-semibold text-red-300">
@@ -98,16 +98,16 @@ export function SalarySplit({ ledger, income }: Pick<DashboardData, 'ledger' | '
           >
             <span className="w-2.5 h-2.5 rounded-[3px] flex-shrink-0" style={{ backgroundColor: p.color }} aria-hidden="true" />
             <div className="min-w-0">
-              <p className="text-[11px] text-[#9aa4ac] truncate">{p.label}</p>
+              <p className="text-[11px] text-[#d3dde3] truncate">{p.label}</p>
               <p className="text-xs font-mono font-semibold text-[#f3f5f6] truncate">
-                {formatCOP(p.value)} <span className="text-[#8a929a] font-normal">· {Math.round(pct(p.value))}%</span>
+                {formatCOP(p.value)} <span className="text-[#cfd9e0] font-normal">· {Math.round(pct(p.value))}%</span>
               </p>
             </div>
           </li>
         ))}
       </ul>
       {parts[3].value > 0 && (
-        <p className="text-[11px] text-[#8a929a]">
+        <p className="text-[11px] text-[#cfd9e0]">
           “Reservado” es lo que aún no gastas de tus presupuestos ocasionales; sigue disponible hasta que cierre el período.
         </p>
       )}

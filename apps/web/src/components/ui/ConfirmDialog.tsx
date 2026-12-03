@@ -47,7 +47,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   return (
     <ConfirmContext.Provider value={ask}>
       {children}
-      <Modal open={!!pending} onClose={() => close(false)} title={pending?.options.title ?? (danger ? 'Confirmar eliminación' : 'Confirmar')}>
+      <Modal compact open={!!pending} onClose={() => close(false)} title={pending?.options.title ?? (danger ? 'Confirmar eliminación' : 'Confirmar')}>
         <div className="space-y-5">
           <div className="flex items-start gap-3">
             <span
@@ -60,7 +60,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
             </span>
             <div className="text-sm text-[#d6dde2] leading-relaxed whitespace-pre-line min-w-0">{pending?.message}</div>
           </div>
-          <div className="flex gap-2">
+          <div className="modal-actions flex gap-2">
             <Button type="button" variant="secondary" className="flex-1" onClick={() => close(false)}>
               {pending?.options.cancelLabel ?? 'Cancelar'}
             </Button>

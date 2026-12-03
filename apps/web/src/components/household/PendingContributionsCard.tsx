@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Check, HandCoins, Loader2, X } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { AccountSelect } from '@/components/ui/AccountSelect'
+import { KindChip, PendingShell } from '@/components/pending/PendingShell'
 import { useToast } from '@/components/ui/Toast'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { confirmExpenseContribution, declineExpenseContribution } from '@/lib/firestore'
@@ -49,24 +50,31 @@ function Row({ item, accounts, onDone }: {
   }
 
   return (
-    <div className="rounded-xl border border-sky-400/30 bg-sky-500/[0.06] p-3 space-y-2.5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-[#f0fae8] truncate">{item.description}</p>
-          <p className="text-xs text-[#9aa4ac]">{item.registeredByName} dice que pusiste este dinero</p>
-        </div>
-        <p className="flex-shrink-0 font-mono text-sm font-bold text-sky-300">{formatCOP(item.amount)}</p>
-      </div>
-      <AccountSelect label="¿De qué cuenta salió?" accounts={accounts} value={accountId} onChange={setAccountId} noneLabel="Sin cuenta (solo queda registrado)" />
-      <div className="flex gap-2">
-        <Button type="button" variant="secondary" size="sm" className="flex-1" disabled={!!busy} onClick={decline}>
-          {busy === 'decline' ? <Loader2 size={13} className="animate-spin" /> : <X size={13} />} Rechazar
-        </Button>
-        <Button type="button" size="sm" notched className="flex-1" disabled={!!busy} onClick={confirm}>
-          {busy === 'confirm' ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />} Confirmar
-        </Button>
-      </div>
-    </div>
+    <PendingShell
+      ariaLabel={`Aporte por confirmar: ${item.description}`}
+      color="#38bdf8"
+      Icon={HandCoins}
+      title={item.description}
+      amount={<>{formatCOP(item.amount)}</>}
+      amountTone="text-sky-300"
+      meta={(
+        <>
+          <KindChip color="#38bdf8">Aporte a gasto compartido</KindChip>
+          <span>{item.registeredByName} dice que pusiste este dinero</span>
+        </>
+      )}
+      controls={<AccountSelect label="Sale de la cuenta" accounts={accounts} value={accountId} onChange={setAccountId} noneLabel="Sin cuenta (solo queda registrado)" />}
+      actions={(
+        <>
+          <Button type="button" variant="ghost" size="sm" disabled={!!busy} onClick={decline}>
+            {busy === 'decline' ? <Loader2 size={13} className="animate-spin" /> : <X size={13} />} Rechazar
+          </Button>
+          <Button type="button" size="sm" notched disabled={!!busy} onClick={confirm}>
+            {busy === 'confirm' ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />} Confirmar
+          </Button>
+        </>
+      )}
+    />
   )
 }
 
@@ -78,11 +86,11 @@ export function PendingContributionsCard({ items, accounts, onDone }: {
 }) {
   if (items.length === 0) return null
   return (
-    <div className="rounded-2xl border border-sky-400/30 bg-[#0a1f2f] p-4 space-y-3">
-      <p className="font-pixel text-[9px] uppercase tracking-widest text-sky-400 flex items-center gap-1.5">
-        <HandCoins size={12} /> Aportes por confirmar
-      </p>
+    <section aria-label="Aportes por confirmar" className="space-y-3">
+      <h2 className="flex items-center gap-2 font-pixel text-[9px] uppercase tracking-widest text-brand-400">
+        Aportes por confirmar <span className="font-mono normal-case tracking-normal text-[#cfd9e0]">{items.length}</span><span className="h-px flex-1 bg-white/10" />
+      </h2>
       {items.map((it) => <Row key={`${it.expenseId}_${it.memberId}`} item={it} accounts={accounts} onDone={onDone} />)}
-    </div>
+    </section>
   )
 }

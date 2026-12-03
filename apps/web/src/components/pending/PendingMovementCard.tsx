@@ -27,7 +27,7 @@ export function PendingMovementCard({ pm, onNavigate }: { pm: PendingMovement; o
       onClick={() => { navigate('/pendientes'); onNavigate?.() }}
       aria-label={`${k.label}: ${pm.concept || k.label}, ${formatCOP(pm.amount)}`}
       className={clsx(
-        'w-full flex items-start gap-3 rounded-2xl border border-white/10 border-l-4 bg-[#0d263a] p-3 text-left transition hover:bg-[#0d263a]/70',
+        'w-full flex items-start gap-3 rounded-2xl border border-white/10 border-l-4 bg-[#282f38] p-3 text-left transition hover:bg-[#282f38]/70',
         'focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400 focus-visible:outline-offset-2',
         k.border,
       )}
@@ -42,7 +42,7 @@ export function PendingMovementCard({ pm, onNavigate }: { pm: PendingMovement; o
             {k.sign}{formatCOP(pm.amount)}
           </span>
         </span>
-        <span className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[10px] text-[#8a929a]">
+        <span className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[10px] text-[#cfd9e0]">
           <span className={clsx('font-semibold uppercase tracking-wider', k.chip)}>{k.label}</span>
           <span aria-hidden="true">·</span>
           <time dateTime={createdAt.toISOString()} className="font-mono">{relativeTime(createdAt)}</time>

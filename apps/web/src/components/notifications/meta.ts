@@ -33,6 +33,9 @@ export const SEVERITY_ICON: Record<NotificationSeverity, LucideIcon> = {
   success: CheckCircle2,
 }
 
+/** The colour of each severity, as hex: the bar on the card, the tint of its icon and its chip. */
+export const SEVERITY_COLOR: Record<NotificationSeverity, string> = { critical: '#f87171', warning: '#fbbf24', info: '#38bdf8', success: '#52b69a' }
+
 // Severity is never color-only: it also has an icon and a text label (SEVERITY_LABEL)
 export const SEVERITY_STYLE: Record<NotificationSeverity, { border: string; icon: string; chip: string }> = {
   critical: { border: 'border-l-red-400', icon: 'text-red-300 bg-red-500/15 border-red-500/40', chip: 'text-red-300' },

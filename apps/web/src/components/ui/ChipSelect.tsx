@@ -47,15 +47,15 @@ export function ChipSelect({ value, onChange, options, placeholder, label, size 
         className={clsx(
           'inline-flex items-center gap-1.5 rounded-lg border transition',
           size === 'xs' ? 'px-2 py-1 text-[11px]' : 'px-3 py-1.5 text-xs',
-          current ? 'border-white/15 bg-[#0d263a] text-[#dcf1eb] hover:border-white/30' : 'border-dashed border-white/15 text-[#8a929a] hover:text-white hover:border-white/30',
+          current ? 'border-white/15 bg-[#282f38] text-[#dcf1eb] hover:border-white/30' : 'border-dashed border-white/15 text-[#cfd9e0] hover:text-white hover:border-white/30',
         )}
       >
         <span className="font-semibold">{current?.label ?? placeholder}</span>
-        <ChevronDown size={12} className={clsx('text-[#8a929a] transition-transform', open && 'rotate-180')} aria-hidden="true" />
+        <ChevronDown size={12} className={clsx('text-[#cfd9e0] transition-transform', open && 'rotate-180')} aria-hidden="true" />
       </button>
 
       {open && (
-        <div id={id} role="listbox" aria-label={label} className="absolute left-0 z-40 mt-1.5 w-48 max-h-72 overflow-y-auto rounded-xl border border-white/10 bg-[#0d263a] p-1.5 shadow-2xl">
+        <div id={id} role="listbox" aria-label={label} className="absolute left-0 z-40 mt-1.5 w-48 max-h-72 overflow-y-auto rounded-xl border border-white/10 bg-[#282f38] p-1.5 shadow-2xl">
           {[{ value: '', label: placeholder }, ...options].map((o) => {
             const on = o.value === value
             return (
@@ -65,7 +65,7 @@ export function ChipSelect({ value, onChange, options, placeholder, label, size 
                 role="option"
                 aria-selected={on}
                 onClick={() => pick(o.value)}
-                className={clsx('w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition', on ? 'bg-white/[0.07] text-white' : o.value ? 'text-[#c7ccd1] hover:bg-white/5' : 'text-[#8a929a] hover:bg-white/5')}
+                className={clsx('w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition', on ? 'bg-white/[0.07] text-white' : o.value ? 'text-[#c7ccd1] hover:bg-white/5' : 'text-[#cfd9e0] hover:bg-white/5')}
               >
                 <span className="truncate font-medium">{o.label}</span>
                 {on && <Check size={12} className="text-brand-300 flex-shrink-0" aria-hidden="true" />}

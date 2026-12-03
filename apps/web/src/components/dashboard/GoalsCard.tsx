@@ -16,7 +16,7 @@ export function GoalsCard({ goals }: Pick<DashboardData, 'goals'>) {
         <EmptyNote icon={PiggyBank}>No tienes metas de ahorro registradas todavía.</EmptyNote>
       ) : (
         <>
-          <p className="text-xs text-[#9aa4ac]">
+          <p className="text-xs text-[#d3dde3]">
             Llevas <span className="font-mono font-semibold text-[#f0fae8]">{formatCOP(saved)}</span> de <span className="font-mono">{formatCOP(target)}</span>
           </p>
           <ul className="space-y-3">
@@ -32,7 +32,7 @@ export function GoalsCard({ goals }: Pick<DashboardData, 'goals'>) {
                     <span className="font-mono text-[11px] font-bold text-[#f3f5f6] flex-shrink-0">{pct}%</span>
                   </div>
                   <ProgressBar value={pct} color={g.color ?? '#52b69a'} size="sm" glow={false} />
-                  <p className="flex justify-between gap-2 text-[11px] font-mono text-[#9aa4ac]">
+                  <p className="flex justify-between gap-2 text-[11px] font-mono text-[#d3dde3]">
                     <span className="text-[#f3f5f6] truncate">{formatCOP(g.currentAmount)}</span>
                     <span className="truncate">Meta {formatCOP(g.targetAmount)}</span>
                   </p>
@@ -40,7 +40,7 @@ export function GoalsCard({ goals }: Pick<DashboardData, 'goals'>) {
               )
             })}
           </ul>
-          {goals.length > 4 && <p className="text-[11px] text-[#8a929a]">y {goals.length - 4} más</p>}
+          {goals.length > 4 && <p className="text-[11px] text-[#cfd9e0]">y {goals.length - 4} más</p>}
         </>
       )}
     </DashCard>

@@ -79,16 +79,16 @@ export function FamilyTransferModal({ open, onClose, family, salary }: Props) {
   return (
     <Modal open={open} onClose={onClose} title="Transferir a un familiar">
       <form onSubmit={submit} className="space-y-4">
-        <p className="text-xs text-[#9aa4ac]">Se descuenta de tu cuenta y a la otra persona le llega como un ingreso por confirmar, con el mismo comprobante. Solo uno lo registra.</p>
+        <p className="text-xs text-[#d3dde3]">Se descuenta de tu cuenta y a la otra persona le llega como un ingreso por confirmar, con el mismo comprobante. Solo uno lo registra.</p>
         <div className="space-y-1.5">
-          <p className="text-xs font-semibold text-[#9aa4ac]">¿A quién?</p>
+          <p className="text-xs font-semibold text-[#d3dde3]">¿A quién?</p>
           <div className="flex flex-wrap gap-2">
             {others.map((u) => (
               <button key={u} type="button" onClick={() => { setTo(u); setError(null) }} aria-pressed={to === u}
-                className={clsx('inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition', to === u ? 'border-brand-400 bg-brand-500/15 text-white' : 'border-white/10 bg-[#0d263a] text-[#c7ccd1] hover:text-white')}>
+                className={clsx('inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition', to === u ? 'border-brand-400 bg-brand-500/15 text-white' : 'border-white/10 bg-[#282f38] text-[#c7ccd1] hover:text-white')}>
                 <Avatar name={family.memberNames[u] ?? '?'} photoURL={family.memberPhotos[u]} size={24} />
                 {family.memberNames[u] ?? 'Integrante'}
-                {family.relations[u] && <span className="text-[10px] font-normal text-[#8a929a]">{family.relations[u]}</span>}
+                {family.relations[u] && <span className="text-[10px] font-normal text-[#cfd9e0]">{family.relations[u]}</span>}
               </button>
             ))}
           </div>
@@ -100,7 +100,7 @@ export function FamilyTransferModal({ open, onClose, family, salary }: Props) {
         <ObservationField value={notes} onChange={setNotes} />
         <AttachmentPicker file={file} onChange={setFile} />
         {error && <p className="text-xs text-red-400">{error}</p>}
-        <div className="flex gap-2 pt-2">
+        <div className="modal-actions flex gap-2 pt-2">
           <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>Cancelar</Button>
           <Button type="submit" className="flex-1" disabled={saving} notched>{saving ? 'Registrando…' : 'Registrar transferencia'}</Button>
         </div>

@@ -76,7 +76,7 @@ export default function NotificationsPage() {
   return (
     <div className="flex flex-col gap-5 fade-in text-[#f3f5f6] lg:flex-row lg:h-full lg:min-h-0">
       <CurvedScrollContainer
-        className={clsx('lg:w-[32%] lg:min-w-[300px] lg:max-w-[420px] lg:flex-shrink-0 lg:min-h-0 rounded-3xl border border-white/10 bg-[#0a1f2f]/50', leftCollapsed && 'lg:hidden')}
+        className={clsx('lg:w-[32%] lg:min-w-[300px] lg:max-w-[420px] lg:flex-shrink-0 lg:min-h-0 rounded-3xl border border-white/10 bg-[#191e24]/85', leftCollapsed && 'lg:hidden')}
         contentClassName="max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 lg:py-4 lg:!pl-4 lg:!pr-6"
         corners="both"
         borderRadius={24}
@@ -90,12 +90,12 @@ export default function NotificationsPage() {
             <span className="font-pixel text-[8px] text-brand-400 uppercase tracking-widest">Avisos</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight">Notificaciones</h1>
-          <p className="text-xs text-[#8a929a] mt-1" aria-live="polite">
+          <p className="text-xs text-[#cfd9e0] mt-1" aria-live="polite">
             {view === 'history' ? `${history.length} en el historial` : unread > 0 ? `${unread} sin leer` : 'Estás al día'}
           </p>
         </div>
 
-        <div role="tablist" aria-label="Vista" className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#0d263a] border border-white/10">
+        <div role="tablist" aria-label="Vista" className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#282f38] border border-white/10">
           {([['active', 'Activas'], ['history', 'Historial']] as const).map(([id, label]) => (
             <button
               key={id}
@@ -103,13 +103,42 @@ export default function NotificationsPage() {
               role="tab"
               aria-selected={view === id}
               onClick={() => setView(id)}
-              className={clsx('rounded-lg py-1.5 text-xs font-bold transition', view === id ? 'bg-brand-500/20 text-brand-300' : 'text-[#9aa4ac] hover:text-white')}
+              className={clsx('rounded-lg py-1.5 text-xs font-bold transition', view === id ? 'bg-brand-500/20 text-brand-300' : 'text-[#d3dde3] hover:text-white')}
             >{label}</button>
           ))}
         </div>
 
-        <nav aria-label="Filtrar por zona" className="grid grid-cols-2 gap-2 lg:grid-cols-1">
-          {FILTERS.map(({ id, label }) => {
+        <div className="space-y-3 rounded-2xl border border-white/10 bg-[#282f38] p-4">
+          {view === 'active' ? (
+            <>
+              <div className="flex items-end gap-2">
+                <span className="font-mono text-4xl font-bold leading-none tabular-nums text-[#f3f5f6]">{unread}</span>
+                <span className="pb-0.5 text-sm text-[#d3dde3]">sin leer</span>
+              </div>
+              <Button type="button" size="sm" notched className="w-full" disabled={unread === 0} onClick={handleMarkAll}>
+                <CheckCheck size={14} /> Marcar todo como leído
+              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="ghost" size="sm" disabled={notifications.length === 0} onClick={handleClear}>
+                  <Trash2 size={14} /> Limpiar
+                </Button>
+                {hiddenCount > 0 && (
+                  <Button type="button" variant="ghost" size="sm" onClick={restoreHidden}>
+                    <Undo2 size={14} /> Restaurar {hiddenCount} descartada{hiddenCount > 1 ? 's' : ''}
+                  </Button>
+                )}
+              </div>
+            </>
+          ) : (
+            <div className="flex items-end gap-2">
+              <span className="font-mono text-4xl font-bold leading-none tabular-nums text-[#f3f5f6]">{history.length}</span>
+              <span className="pb-0.5 text-sm text-[#d3dde3]">en el historial</span>
+            </div>
+          )}
+        </div>
+
+        <nav aria-label="Filtrar por zona" className="flex flex-wrap gap-1.5">
+          {FILTERS.filter(({ id }) => id === 'all' || filter === id || source.some((n) => n.zone === id)).map(({ id, label }) => {
             const count = view === 'history' ? 0 : id === 'all' ? unread : unreadByZone[id]
             const Icon = id === 'all' ? Bell : ZONE_ICON[id]
             const active = filter === id
@@ -120,17 +149,14 @@ export default function NotificationsPage() {
                 onClick={() => setFilter(id)}
                 aria-pressed={active}
                 className={clsx(
-                  'flex items-center gap-2.5 px-3 py-2.5 notch-sm border text-sm text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400',
-                  id === 'all' && 'col-span-2 lg:col-span-1',
-                  active
-                    ? 'bg-brand-500/15 border-brand-500/40 text-brand-300 font-bold'
-                    : 'bg-[#0d263a] border-white/[0.06] text-[#c7ccd1] hover:text-white hover:bg-white/5',
+                  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400',
+                  active ? 'border-white/40 bg-white/10 text-white' : 'border-white/10 bg-[#282f38] text-[#d3dde3] hover:text-white',
                 )}
               >
-                <Icon size={15} className={active ? 'text-brand-400' : 'text-[#8a929a]'} aria-hidden="true" />
-                <span className="flex-1 min-w-0 truncate">{label}</span>
+                <Icon size={12} aria-hidden="true" />
+                {label}
                 {count > 0 && (
-                  <span className="min-w-[20px] px-1.5 rounded-full bg-red-500 text-white text-[10px] font-bold font-mono text-center leading-5" aria-label={`${count} sin leer`}>
+                  <span className="min-w-[18px] rounded-full bg-red-500 px-1 text-center font-mono text-[10px] font-bold leading-[18px] text-white" aria-label={`${count} sin leer`}>
                     {count > 99 ? '99+' : count}
                   </span>
                 )}
@@ -138,22 +164,6 @@ export default function NotificationsPage() {
             )
           })}
         </nav>
-
-        {view === 'active' && (
-        <div className="flex flex-col gap-2">
-          <Button type="button" variant="secondary" size="sm" disabled={unread === 0} onClick={handleMarkAll}>
-            <CheckCheck size={14} /> Marcar todo como leído
-          </Button>
-          <Button type="button" variant="ghost" size="sm" disabled={notifications.length === 0} onClick={handleClear}>
-            <Trash2 size={14} /> Limpiar
-          </Button>
-          {hiddenCount > 0 && (
-            <Button type="button" variant="secondary" size="sm" onClick={restoreHidden}>
-              <Undo2 size={14} /> Restaurar {hiddenCount} descartada{hiddenCount > 1 ? 's' : ''}
-            </Button>
-          )}
-        </div>
-        )}
       </CurvedScrollContainer>
 
       <CurvedScrollContainer
@@ -168,17 +178,17 @@ export default function NotificationsPage() {
         {loading && notifications.length === 0 ? (
           <SkeletonList count={4} />
         ) : visible.length === 0 ? (
-          <div className="notch bg-[#0a1f2f] border border-white/10 text-center py-12 px-6">
-            <BellOff size={34} className="mx-auto text-[#6f7a83] mb-3" aria-hidden="true" />
+          <div className="notch bg-[#1f252c] border border-white/10 text-center py-12 px-6">
+            <BellOff size={34} className="mx-auto text-[#cfd9e0] mb-3" aria-hidden="true" />
             <p className="text-sm font-bold text-[#f0fae8]">
               {view === 'history' ? 'Aún no hay historial' : filter === 'all' ? 'Todo en orden' : `Sin avisos de ${ZONE_LABEL[filter]}`}
             </p>
-            <p className="text-xs text-[#8a929a] mt-1 max-w-sm mx-auto">{EMPTY_TEXT[filter]}</p>
+            <p className="text-xs text-[#cfd9e0] mt-1 max-w-sm mx-auto">{EMPTY_TEXT[filter]}</p>
           </div>
         ) : (
           GROUPS.filter((g) => grouped[g].length > 0).map((g) => (
-            <section key={g} aria-label={g} className="space-y-2">
-              <h2 className="font-pixel text-[9px] uppercase tracking-widest text-brand-400">{g}</h2>
+            <section key={g} aria-label={g} className="space-y-3">
+              <h2 className="flex items-center gap-2 font-pixel text-[9px] uppercase tracking-widest text-brand-400">{g} <span className="font-mono normal-case tracking-normal text-[#cfd9e0]">{grouped[g].length}</span><span className="h-px flex-1 bg-white/10" /></h2>
               {grouped[g].map((n) => <NotificationCard key={n.key} n={n} historical={view === 'history'} />)}
             </section>
           ))

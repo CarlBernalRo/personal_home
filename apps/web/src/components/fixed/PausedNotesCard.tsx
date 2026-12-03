@@ -33,9 +33,9 @@ export function PausedNotesCard({ expenses, onManage }: Props) {
   if (paused.length === 0 && noted.length === 0) return null
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#0a1f2f] p-4 sm:p-5 space-y-3 shadow-xl">
+    <div className="rounded-2xl border border-white/10 bg-[#1f252c] p-4 sm:p-5 space-y-3 shadow-xl">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-[#9aa4ac]">Pausados y anotaciones</p>
+        <p className="text-xs font-semibold text-[#d3dde3]">Pausados y anotaciones</p>
         <button type="button" onClick={onManage} className="text-[11px] font-semibold text-brand-300 hover:text-brand-200 transition">
           Administrar
         </button>
@@ -45,10 +45,10 @@ export function PausedNotesCard({ expenses, onManage }: Props) {
         <div className="space-y-1.5">
           {paused.map(({ e, range, now }) => (
             <div key={e.id} className="flex items-start gap-2 text-xs">
-              <PauseCircle size={14} className={now ? 'text-amber-300 mt-0.5 flex-shrink-0' : 'text-[#8a929a] mt-0.5 flex-shrink-0'} />
+              <PauseCircle size={14} className={now ? 'text-amber-300 mt-0.5 flex-shrink-0' : 'text-[#cfd9e0] mt-0.5 flex-shrink-0'} />
               <div className="min-w-0">
                 <p className="text-[#f0fae8] truncate">{e.concept}</p>
-                <p className="text-[#8a929a]">
+                <p className="text-[#cfd9e0]">
                   {now ? 'Pausado' : 'Se pausa'} desde {monthName(range.from)}
                   {range.until ? ` hasta ${monthName(range.until)}` : ' (sin fecha de fin)'}
                 </p>
@@ -65,7 +65,7 @@ export function PausedNotesCard({ expenses, onManage }: Props) {
               <NotebookText size={14} className="text-brand-400 mt-0.5 flex-shrink-0" />
               <div className="min-w-0">
                 <p className="text-[#f0fae8] truncate">{e.concept}</p>
-                <p className="text-[#9aa4ac] whitespace-pre-line line-clamp-3">{e.notes.trim()}</p>
+                <p className="text-[#d3dde3] whitespace-pre-line line-clamp-3">{e.notes.trim()}</p>
               </div>
             </div>
           ))}

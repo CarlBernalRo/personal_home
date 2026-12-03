@@ -9,7 +9,7 @@ export function Card({ className, children, notched = true, ...props }: CardProp
   return (
     <div
       className={clsx(
-        'bg-[#0a1f2f] border border-brand-500/20 p-5 sm:p-6 shadow-sm transition-all',
+        'bg-[#1f252c] border border-brand-500/20 p-5 sm:p-6 shadow-sm transition-all',
         notched ? 'notch' : 'rounded-2xl',
         className
       )}

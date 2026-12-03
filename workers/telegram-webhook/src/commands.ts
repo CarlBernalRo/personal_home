@@ -82,7 +82,8 @@ async function proximos(db: Db, uid: string, today: Date) {
  * from the registered debts and payments alone, so the expenses don't need to be read here.
  */
 export async function households(db: Db, uid: string) {
-  const list = await db.query('households', [{ field: 'members', op: 'ARRAY_CONTAINS', value: uid }])
+  // an inactive household (put away from the app) is out of every list, notice and flow of the bot
+  const list = (await db.query('households', [{ field: 'members', op: 'ARRAY_CONTAINS', value: uid }])).filter((h) => !h.archivedAt)
   return Promise.all(list.map(async (h) => {
     const raw = await db.query('householdDebts', [{ field: 'householdId', op: 'EQUAL', value: h.id }])
     const members: string[] = h.members ?? []

@@ -35,7 +35,6 @@ import { HouseholdExpenseModal } from '@/components/household/HouseholdExpenseMo
 import { HouseholdLoanModal } from '@/components/household/HouseholdLoanModal'
 import { HouseholdPicker } from '@/components/household/HouseholdPicker'
 import { PersonCard, Tip } from '@/components/household/PersonCard'
-import { HouseholdTimeline } from '@/components/household/HouseholdTimeline'
 import { HouseholdMovements } from '@/components/household/HouseholdMovements'
 import { planPairCrossing, type Path } from '@/components/household/paths'
 import { HouseholdDebtDetail } from '@/components/household/HouseholdDebtDetail'
@@ -53,7 +52,7 @@ import { buildLedger, nestByDebt, groupByExpense, statusOf, toDate, type LedgerR
 import { MovementTimeline, type Movement } from '@/components/finance/MovementTimeline'
 import { AppIcon, EmptyMark } from '@/components/ui/AppIcon'
 
-type HogarSection = 'movimientos' | 'personas' | 'gastos' | 'pagos' | 'mapa'
+type HogarSection = 'movimientos' | 'personas' | 'pagos' | 'mapa'
 
 const householdSchema = z.object({ name: z.string().min(1, 'Ingresa un nombre') })
 const joinSchema      = z.object({ code: z.string().min(6).max(6) })
@@ -61,7 +60,7 @@ const joinSchema      = z.object({ code: z.string().min(6).max(6) })
 type HHForm   = z.infer<typeof householdSchema>
 type JoinForm = z.infer<typeof joinSchema>
 
-const framed = 'rounded-3xl border border-white/10 bg-[#0a1f2f]/50'
+const framed = 'rounded-3xl border border-white/10 bg-[#191e24]/85'
 const scrollProps = {
   contentClassName: 'max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 lg:py-4 lg:!pl-4 lg:!pr-6',
   corners: 'both' as const,
@@ -115,7 +114,7 @@ export default function HouseholdPage() {
   const [showPast, setShowPast] = useState(false)
   /** The history has two views: the shared expenses created, and the payments made. */
   // Movimientos (the paths to settle and the book of every movement) is what a household opens on
-  const [historyTab, setHistoryTab] = useState<'movimientos' | 'gastos' | 'pagos' | 'mapa'>('movimientos')
+  const [historyTab, setHistoryTab] = useState<'movimientos' | 'pagos' | 'mapa'>('movimientos')
   /** On phones only one section shows at a time (movements, people, shared expenses, payments or the map). */
   const sections = useMobileSections<HogarSection>('movimientos')
   const mobileView = sections.active
@@ -728,7 +727,6 @@ export default function HouseholdPage() {
     || (uid.includes('@') ? uid.split('@')[0].replace(/\d+/g, '').replace(/^./, (c: string) => c.toUpperCase()) : 'Integrante')
   const nameOf = (uid?: string | null): string => !uid ? 'la otra persona' : uid === user?.uid ? myName : firstNameOf(uid)
   const photoOf = (uid: string): string | null => uid === user?.uid ? (user?.photoURL ?? null) : (memberPhotos[uid] ?? null)
-  const partnerName = partnerUid ? nameOf(partnerUid) : 'Pareja'
   const myPhoto = user?.photoURL ?? null
 
   // What I still have to pay in this household (0 when I'm even or owed), all-time
@@ -786,17 +784,25 @@ export default function HouseholdPage() {
   /** Removes a whole payment (every abono it was split into): the money goes back to the account and the debts are owed again. */
   async function handleDeletePayment(pay: any) {
     const kids = (pay.children ?? []) as any[]
-    const ids = kids.map((k) => k.debt?.id as string | undefined).filter((x): x is string => !!x)
+    return deletePayment({
+      ids: kids.map((k) => k.debt?.id as string | undefined).filter((x): x is string => !!x),
+      registrant: kids[0]?.debt?.registeredBy as string | undefined,
+      touchesAccount: kids.some((k) => k.debt?.accountId),
+      received: kids.some((k) => k.debt?.receiptStatus === 'confirmed'),
+      amount: Math.abs(pay.delta),
+    })
+  }
+  /** The same, from a payment of the book. */
+  const handleDeleteBookPayment = (m: { abonoIds?: string[]; registrants?: string[]; accountId?: string; receipt?: string; amount: number }) =>
+    deletePayment({ ids: m.abonoIds ?? [], registrant: m.registrants?.[0], touchesAccount: !!m.accountId, received: m.receipt === 'confirmed', amount: m.amount })
+  async function deletePayment({ ids, registrant, touchesAccount, received, amount }: { ids: string[]; registrant?: string; touchesAccount: boolean; received: boolean; amount: number }) {
     if (ids.length === 0 || !activeId) return
-    const registrant = kids[0]?.debt?.registeredBy as string | undefined
     const mine = registrant === user?.uid
-    const touchesAccount = kids.some((k) => k.debt?.accountId)
-    const received = kids.some((k) => k.debt?.receiptStatus === 'confirmed')
     const note = mine
       ? ' El dinero regresa a tu cuenta.'
       : touchesAccount && registrant ? ` Lo registró ${nameOf(registrant)}: se le avisará para que revise su cuenta.` : ''
     if (!(await ask(
-      `¿Eliminar este pago de ${formatCOP(Math.abs(pay.delta))}? Las deudas que pagaba vuelven a quedar pendientes.${note}${received ? ' Quien lo recibió ya lo había confirmado: su ingreso no se revierte solo.' : ''}`,
+      `¿Eliminar este pago de ${formatCOP(amount)}? Las deudas que pagaba vuelven a quedar pendientes.${note}${received ? ' Quien lo recibió ya lo había confirmado: su ingreso no se revierte solo.' : ''}`,
       { title: 'Eliminar pago' },
     ))) return
     try {
@@ -840,8 +846,7 @@ export default function HouseholdPage() {
   // two views of the same history: what was created (shared expenses, loans, debts) and what was paid (payments, crossings)
   const isPaid = (r: { kind: string }) => r.kind === 'abono' || r.kind === 'cruce'
   const tabRows = allRows.filter((r) => (historyTab === 'pagos' ? isPaid(r) : !isPaid(r)))
-  const gastosCount = allRows.filter((r) => !isPaid(r)).length
-  const pagosCount = allRows.length - gastosCount
+  const pagosCount = allRows.filter((r) => isPaid(r)).length
   const olderCount = tabRows.filter((r) => r.date.getTime() < startMs).length
   const monthRows = showPast ? tabRows : tabRows.filter((r) => r.date.getTime() >= startMs)
 
@@ -881,7 +886,6 @@ export default function HouseholdPage() {
     }
   })
   const carryIn: number | null = null
-  const carryOwed = 0
 
   // the same settlement the report shows (what really has to move once debts and credits are set against each other)
   const settlement = useMemo(
@@ -995,7 +999,7 @@ export default function HouseholdPage() {
     <div style={vt ? ({ viewTransitionName: `vt-household-${activeId}` } as React.CSSProperties) : undefined}>
       <button
         onClick={() => withTransition(() => setActiveId(null))}
-        className="flex items-center gap-1.5 text-xs font-semibold text-[#9aa4ac] hover:text-white transition mb-2"
+        className="flex items-center gap-1.5 text-xs font-semibold text-[#d3dde3] hover:text-white transition mb-2"
       >
         <ArrowLeft size={13} /> Hogares
       </button>
@@ -1010,7 +1014,7 @@ export default function HouseholdPage() {
         <span className="font-pixel text-[8px] text-brand-400 uppercase tracking-widest">Hogar</span>
       </div>
       <h1 className="text-2xl font-bold tracking-tight break-words">{household.name as string}</h1>
-      <p className="hidden lg:block text-xs text-[#9aa4ac] mt-1">Cuentas compartidas: gastos que se dividen, abonos y cruces entre ustedes.</p>
+      <p className="hidden lg:block text-xs text-[#d3dde3] mt-1">Cuentas compartidas: gastos que se dividen, abonos y cruces entre ustedes.</p>
     </div>
   )
 
@@ -1020,7 +1024,7 @@ export default function HouseholdPage() {
       <button
         type="button"
         onClick={() => setOpenReport(true)}
-        className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#0d263a] px-3 py-2 text-xs font-semibold text-[#c7ccd1] transition hover:bg-white/10 hover:text-white"
+        className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#282f38] px-3 py-2 text-xs font-semibold text-[#c7ccd1] transition hover:bg-white/10 hover:text-white"
         title="Cuánto debe cada persona"
         aria-label="Reporte"
       >
@@ -1103,7 +1107,6 @@ export default function HouseholdPage() {
             sections={[
               { id: 'movimientos', label: 'Movimientos', Icon: ListTree },
               { id: 'personas', label: 'Personas', Icon: Users, badge: people.length },
-              { id: 'gastos', label: 'Gastos', Icon: ShoppingBag, badge: gastosCount },
               { id: 'pagos', label: 'Pagos', Icon: Coins, badge: pagosCount },
               { id: 'mapa', label: 'Mapa', Icon: Network },
             ]}
@@ -1125,13 +1128,13 @@ export default function HouseholdPage() {
                 <PendingContributionsCard items={myPendingContributions} accounts={accounts} onDone={() => { reloadDebts(); loadAccounts() }} />
 
                 {people.length <= 1 && (
-                  <div className="rounded-xl border border-white/10 bg-[#0d263a] p-3">
+                  <div className="rounded-xl border border-white/10 bg-[#282f38] p-3">
                     <p className="text-sm text-[#f0fae8]">Ningún co-titular unido aún.</p>
                     <p className="text-xs text-brand-300 font-mono mt-1">Código: {household.inviteCode as string}</p>
                   </div>
                 )}
 
-                <div className="notch bg-[#0a1f2f] border border-white/10 shadow-xl divide-y divide-white/10 overflow-clip">
+                <div className="notch bg-[#1f252c] border border-white/10 shadow-xl divide-y divide-white/10 overflow-clip">
                   <PersonCard
                     bare
                     name={myName}
@@ -1243,12 +1246,12 @@ export default function HouseholdPage() {
                         </p>
                         <p className="text-2xl font-bold font-mono tabular-nums text-brand-300">{formatCOP(totalGen)}</p>
                       </div>
-                      <span className="text-xs font-mono text-[#8a929a]">{monthRows.length} {monthRows.length === 1 ? 'movimiento' : 'movimientos'}</span>
+                      <span className="text-xs font-mono text-[#cfd9e0]">{allRows.length} {allRows.length === 1 ? 'movimiento' : 'movimientos'}</span>
                     </div>
                     {totalGen > 0 && (
                       <div className="space-y-1.5">
                         <div className="flex flex-wrap items-center justify-between gap-x-3 text-[11px]">
-                          <span className="text-[#9aa4ac] flex items-center gap-1.5">
+                          <span className="text-[#d3dde3] flex items-center gap-1.5">
                             {formatCOP(covered)} cubierto ({progress}%)
                             <Tip text={nettedHousehold ? 'De todo lo generado: lo ya pagado, cruzado o compensado (lo que alguien debe se descuenta de lo que le deben).' : 'De todo lo generado: lo ya pagado o cruzado.'} />
                           </span>
@@ -1265,7 +1268,7 @@ export default function HouseholdPage() {
                   </div>
 
                   <div className="max-lg:hidden flex-shrink-0 flex items-center gap-1.5 border-b border-white/10 px-5 py-2" role="tablist" aria-label="Vista del historial">
-                    {([['movimientos', 'Movimientos', null], ['gastos', 'Gastos compartidos', gastosCount], ['pagos', 'Pagos', pagosCount], ['mapa', 'Mapa de pagos', null]] as const).map(([id, label, n]) => (
+                    {([['movimientos', 'Movimientos', null], ['pagos', 'Pagos', pagosCount], ['mapa', 'Mapa de pagos', null]] as const).map(([id, label, n]) => (
                       <button
                         key={id}
                         type="button"
@@ -1274,7 +1277,7 @@ export default function HouseholdPage() {
                         onClick={() => setHistoryTab(id)}
                         className={clsx(
                           'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition',
-                          historyTab === id ? 'bg-brand-500/20 text-brand-300 border border-brand-500/40' : 'text-[#9aa4ac] border border-transparent hover:bg-white/5 hover:text-[#f3f5f6]',
+                          historyTab === id ? 'bg-brand-500/20 text-brand-300 border border-brand-500/40' : 'text-[#d3dde3] border border-transparent hover:bg-white/5 hover:text-[#f3f5f6]',
                         )}
                       >
                         {label}
@@ -1299,7 +1302,15 @@ export default function HouseholdPage() {
                           photoOf={photoOf}
                           colorOf={colorOf}
                           onRun={runPath}
-                          onSelectDebt={(d) => withTransition(() => setSelectedDebt(d))}
+                          onEditExpense={handleEditExpense}
+                          onDeleteExpense={handleDeleteExpense}
+                          onDeletePayment={handleDeleteBookPayment}
+                          onDeleteDebt={handleDelete}
+                          accountName={(id) => accounts.find((a) => a.id === id)?.name ?? null}
+                          onConfirmReceipt={(m) => setReceiptToConfirm({
+                            householdId: activeId, paymentId: m.paymentId, amount: m.amount, fromName: nameOf(m.from),
+                            lines: m.lines.map((l) => ({ concept: l.concept ?? 'Abono', amount: l.amount })), date: m.date.toISOString(),
+                          })}
                         />
                       )
                     ) : historyTab === 'mapa' ? (
@@ -1309,10 +1320,10 @@ export default function HouseholdPage() {
                     ) : monthRows.length === 0 && !carryIn ? (
                       <div className="text-center py-12 px-6">
                         <EmptyMark name="housing" />
-                        <p className="text-sm font-bold text-[#f0fae8]">{historyTab === 'pagos' ? 'Aún no hay pagos' : 'Aún no hay gastos compartidos'}</p>
-                        <p className="text-xs text-[#8a929a] mt-1">{historyTab === 'pagos' ? 'Los abonos y cruces aparecerán aquí.' : 'Presiona "Gasto compartido" para registrar uno.'}</p>
+                        <p className="text-sm font-bold text-[#f0fae8]">Aún no hay pagos</p>
+                        <p className="text-xs text-[#cfd9e0] mt-1">Los abonos y cruces aparecerán aquí.</p>
                       </div>
-                    ) : historyTab === 'pagos' ? (
+                    ) : (
                       <>
                         <MovementTimeline
                           items={paymentMovements}
@@ -1327,36 +1338,6 @@ export default function HouseholdPage() {
                           </div>
                         )}
                       </>
-                    ) : (
-                      <HouseholdTimeline
-                        rows={monthRows}
-                        carryIn={carryIn}
-                        carryOwed={carryOwed}
-                        olderCount={olderCount}
-                        showingOlder={showPast}
-                        onToggleOlder={() => setShowPast((v) => !v)}
-                        onDeleteExpense={handleDeleteExpense}
-                        onEditExpense={handleEditExpense}
-                        onDeletePayment={handleDeletePayment}
-                        multi={multi}
-                        myName={myName}
-                        partnerName={partnerName}
-                        nameOf={nameOf}
-                        accountName={(id) => accounts.find((a) => a.id === id)?.name ?? null}
-                        myUid={user?.uid}
-                        onConfirmReceipt={(pay) => {
-                          const kids = pay.children ?? []
-                          setReceiptToConfirm({
-                            householdId: activeId, paymentId: kids[0]?.debt?.paymentId, amount: Math.abs(pay.delta), fromName: nameOf(pay.debtor),
-                            lines: kids.map((k) => ({ concept: (k.target?.concept as string) ?? (k.debt?.concept as string), amount: Math.abs(k.delta) })),
-                            date: pay.date.toISOString(),
-                          })
-                        }}
-                        photoOf={photoOf}
-                        colorOf={colorOf}
-                        showToday
-                        onSelectDebt={(d) => withTransition(() => setSelectedDebt(d))}
-                      />
                     )}
                   </CurvedScrollContainer>
                 </>
@@ -1370,7 +1351,7 @@ export default function HouseholdPage() {
       <Modal open={openCreate} onClose={() => setOpenCreate(false)} title="Crear hogar">
         <form onSubmit={hhForm.handleSubmit(onCreateHousehold)} className="space-y-4">
           <Input label="Nombre del hogar" placeholder="ej. Mi casa, Apartamento, Familia…" {...hhForm.register('name')} error={hhForm.formState.errors.name?.message} />
-          <div className="flex gap-2">
+          <div className="modal-actions flex gap-2">
             <Button type="button" variant="secondary" className="flex-1" onClick={() => setOpenCreate(false)}>Cancelar</Button>
             <Button type="submit" notched className="flex-1" disabled={saving}>{saving ? 'Creando…' : 'Crear'}</Button>
           </div>
@@ -1380,7 +1361,7 @@ export default function HouseholdPage() {
       <Modal open={openJoin} onClose={() => setOpenJoin(false)} title="Unirme a un hogar">
         <form onSubmit={joinForm.handleSubmit(onJoinHousehold)} className="space-y-4">
           <Input label="Código de invitación" placeholder="ABC123" maxLength={6} className="uppercase" {...joinForm.register('code')} error={joinForm.formState.errors.code?.message} />
-          <div className="flex gap-2">
+          <div className="modal-actions flex gap-2">
             <Button type="button" variant="secondary" className="flex-1" onClick={() => setOpenJoin(false)}>Cancelar</Button>
             <Button type="submit" notched className="flex-1" disabled={saving}>{saving ? 'Uniéndome…' : 'Unirme'}</Button>
           </div>

@@ -56,3 +56,14 @@ describe('the household book', () => {
     expect(s.a === 'ale' ? [s.aOwes, s.bOwes] : [s.bOwes, s.aOwes]).toEqual([0, 130])
   })
 })
+
+import { openDebtGroups } from './movements'
+
+describe('open debts by direction', () => {
+  it('lists only what is still owed, per direction, with where each debt comes from', () => {
+    const g = openDebtGroups({ expenses, debts, members })
+    expect(g.map((x) => [x.from, x.to, x.total])).toEqual([['carlos', 'ale', 110], ['ale', 'carlos', 80]])
+    expect(g[0].items[0]).toMatchObject({ title: 'Mortal Kombat 11', owed: 110, original: 140, origin: 'expense', movementId: 'e:e1' })
+    expect(g[1].items.map((i) => i.title)).toEqual(['Buzos de navidad'])
+  })
+})

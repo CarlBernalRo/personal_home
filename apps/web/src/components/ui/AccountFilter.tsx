@@ -44,12 +44,12 @@ export function AccountFilter(props: SingleProps | MultiProps) {
   ]
   return (
     <div className={clsx('flex flex-wrap items-center gap-1.5', className)} role="group" aria-label="Filtrar por cuenta">
-      <span className="text-[10px] uppercase tracking-wider text-[#8a929a] mr-1">{multi ? 'Cuentas' : 'Cuenta'}</span>
+      <span className="text-[10px] uppercase tracking-wider text-[#cfd9e0] mr-1">{multi ? 'Cuentas' : 'Cuenta'}</span>
       <button
         type="button"
         onClick={clear}
         aria-pressed={picked.length === 0}
-        className={clsx('rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition', picked.length === 0 ? 'border-white/40 bg-white/10 text-white' : 'border-white/10 bg-[#0d263a] text-[#9aa4ac] hover:text-white')}
+        className={clsx('rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition', picked.length === 0 ? 'border-white/40 bg-white/10 text-white' : 'border-white/10 bg-[#282f38] text-[#d3dde3] hover:text-white')}
       >
         Todas
       </button>
@@ -61,14 +61,14 @@ export function AccountFilter(props: SingleProps | MultiProps) {
           aria-pressed={isOn(a.id)}
           className={clsx(
             'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition',
-            isOn(a.id) ? 'border-white/40 bg-white/10 text-white' : 'border-white/10 bg-[#0d263a] text-[#9aa4ac] hover:text-white',
+            isOn(a.id) ? 'border-white/40 bg-white/10 text-white' : 'border-white/10 bg-[#282f38] text-[#d3dde3] hover:text-white',
           )}
         >
           <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: a.color ?? '#52b69a' }} aria-hidden="true" />
           {a.name}
         </button>
       ))}
-      {multi && picked.length > 1 && <span className="text-[10px] text-[#8a929a] ml-1">{picked.length} seleccionadas</span>}
+      {multi && picked.length > 1 && <span className="text-[10px] text-[#cfd9e0] ml-1">{picked.length} seleccionadas</span>}
     </div>
   )
 }

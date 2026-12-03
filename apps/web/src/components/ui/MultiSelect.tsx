@@ -57,17 +57,17 @@ export function MultiSelect({ label, options, value, onChange, allLabel = 'Todos
         aria-controls={id}
         className={clsx(
           'inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs transition',
-          picked.length > 0 ? 'border-brand-400/60 bg-brand-500/10 text-white' : 'border-white/10 bg-[#0d263a] text-[#c7ccd1] hover:text-white hover:border-white/25',
+          picked.length > 0 ? 'border-brand-400/60 bg-brand-500/10 text-white' : 'border-white/10 bg-[#282f38] text-[#c7ccd1] hover:text-white hover:border-white/25',
         )}
       >
-        <span className="text-[10px] uppercase tracking-wider text-[#8a929a]">{label}</span>
+        <span className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">{label}</span>
         {picked.length === 1 && (picked[0].icon ?? (picked[0].color && <span className="w-2 h-2 rounded-full" style={{ backgroundColor: picked[0].color }} aria-hidden="true" />))}
         <span className="font-semibold max-w-[10rem] truncate">{summary}</span>
-        <ChevronDown size={13} className={clsx('text-[#8a929a] transition-transform', open && 'rotate-180')} aria-hidden="true" />
+        <ChevronDown size={13} className={clsx('text-[#cfd9e0] transition-transform', open && 'rotate-180')} aria-hidden="true" />
       </button>
 
       {open && (
-        <div id={id} role="listbox" aria-multiselectable="true" aria-label={label} className="absolute left-0 z-40 mt-1.5 w-64 max-h-80 overflow-y-auto rounded-xl border border-white/10 bg-[#0d263a] p-1.5 shadow-2xl">
+        <div id={id} role="listbox" aria-multiselectable="true" aria-label={label} className="absolute left-0 z-40 mt-1.5 w-64 max-h-80 overflow-y-auto rounded-xl border border-white/10 bg-[#282f38] p-1.5 shadow-2xl">
           {options.map((o) => {
             const on = value.includes(o.value)
             return (
@@ -84,7 +84,7 @@ export function MultiSelect({ label, options, value, onChange, allLabel = 'Todos
                 </span>
                 {o.icon ?? (o.color && <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: o.color }} aria-hidden="true" />)}
                 <span className="flex-1 truncate font-medium">{o.label}</span>
-                {o.count !== undefined && <span className="font-mono text-[10px] text-[#8a929a]">{o.count}</span>}
+                {o.count !== undefined && <span className="font-mono text-[10px] text-[#cfd9e0]">{o.count}</span>}
               </button>
             )
           })}

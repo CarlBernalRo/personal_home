@@ -67,12 +67,12 @@ export function ReminderFormModal({ open, onClose, editing, family }: { open: bo
   return (
     <Modal open={open} onClose={onClose} title={editing ? 'Editar recordatorio' : 'Nuevo recordatorio'}>
       <form onSubmit={submit} className="space-y-4">
-        <p className="text-xs text-[#9aa4ac]">Algo que hacer en una fecha, sin dinero de por medio. Te avisamos ese día en la campana y en Telegram.</p>
+        <p className="text-xs text-[#d3dde3]">Algo que hacer en una fecha, sin dinero de por medio. Te avisamos ese día en la campana y en Telegram.</p>
         <Input label="¿Qué hay que recordar?" placeholder="ej. Desparasitar a los gatos" value={title} onChange={(e) => { setTitle(e.target.value); setError(null) }} />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Input label="Fecha" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           <div className="space-y-1.5">
-            <span className="text-xs font-semibold text-[#9aa4ac] block">Se repite</span>
+            <span className="text-xs font-semibold text-[#d3dde3] block">Se repite</span>
             <ChipSelect size="sm" label="Se repite" placeholder="No se repite" value={every === '0' ? '' : every} onChange={(v) => setEvery(v || '0')}
               options={REMINDER_REPEATS.filter((r) => r.value > 0).map((r) => ({ value: String(r.value), label: r.label }))} />
           </div>
@@ -80,11 +80,11 @@ export function ReminderFormModal({ open, onClose, editing, family }: { open: bo
         <ObservationField value={notes} onChange={setNotes} />
         {others.length > 0 && (
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold text-[#9aa4ac]">¿A quién más le interesa? <span className="font-normal text-[#5f6a72]">(lo ven y pueden marcarlo hecho)</span></p>
+            <p className="text-xs font-semibold text-[#d3dde3]">¿A quién más le interesa? <span className="font-normal text-[#cfd9e0]">(lo ven y pueden marcarlo hecho)</span></p>
             <div className="flex flex-wrap gap-2">
               {others.map((u) => (
                 <button key={u} type="button" onClick={() => toggle(u)} aria-pressed={sharedWith.includes(u)}
-                  className={clsx('inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition', sharedWith.includes(u) ? 'family-row text-white' : 'border-white/10 bg-[#0d263a] text-[#c7ccd1] hover:text-white')}>
+                  className={clsx('inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition', sharedWith.includes(u) ? 'family-row text-white' : 'border-white/10 bg-[#282f38] text-[#c7ccd1] hover:text-white')}>
                   <Avatar name={family!.memberNames[u] ?? '?'} photoURL={family!.memberPhotos[u]} size={20} />
                   {family!.memberNames[u] ?? 'Integrante'}
                   {sharedWith.includes(u) && <Check size={12} />}
@@ -94,7 +94,7 @@ export function ReminderFormModal({ open, onClose, editing, family }: { open: bo
           </div>
         )}
         {error && <p className="text-xs text-red-400">{error}</p>}
-        <div className="flex gap-2 pt-2">
+        <div className="modal-actions flex gap-2 pt-2">
           <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>Cancelar</Button>
           <Button type="submit" className="flex-1" disabled={saving} notched>{saving ? 'Guardando…' : editing ? 'Guardar cambios' : 'Crear recordatorio'}</Button>
         </div>
@@ -114,7 +114,7 @@ export function ReminderDetailModal({ item, onClose, onEdit, family }: { item: {
   const mine = r.userId === user.uid
   const done = r.done[date]
   const repeat = REMINDER_REPEATS.find((x) => x.value === r.every)?.label ?? 'No se repite'
-  const viewers = r.sharedWith.map((u) => (u === user.uid ? 'Tú' : family?.memberNames[u] ?? 'Integrante'))
+  const viewers = r.sharedWith.map((u) => family?.memberNames[u] ?? 'Integrante')
 
   async function toggleDone() {
     try {
@@ -141,14 +141,14 @@ export function ReminderDetailModal({ item, onClose, onEdit, family }: { item: {
           </div>
         </div>
         <p className="text-sm font-mono first-letter:uppercase">{format(fromDayKey(date), "EEEE d 'de' MMMM yyyy", { locale: es })}</p>
-        <p className="text-xs text-[#9aa4ac]">Se repite: <span className="font-semibold text-[#f3f5f6]">{repeat}</span></p>
+        <p className="text-xs text-[#d3dde3]">Se repite: <span className="font-semibold text-[#f3f5f6]">{repeat}</span></p>
         {!mine && (
-          <p className="text-xs text-[#9aa4ac] inline-flex items-center gap-2">De: <Avatar name={r.ownerName} photoURL={r.ownerPhoto} size={18} /> <span className="font-semibold text-[#f3f5f6]">{r.ownerName}</span></p>
+          <p className="text-xs text-[#d3dde3] inline-flex items-center gap-2">De: <Avatar name={r.ownerName} photoURL={r.ownerPhoto} size={18} /> <span className="font-semibold text-[#f3f5f6]">{r.ownerName}</span></p>
         )}
-        {viewers.length > 0 && <p className="text-xs text-[#9aa4ac]">Compartido con: <span className="font-semibold text-[#f3f5f6]">{viewers.join(', ')}</span></p>}
-        {done && <p className="text-xs text-[#9aa4ac]">Lo marcó hecho {done.by === user.uid ? 'tú' : done.name} el {format(new Date(done.at), "d 'de' MMMM", { locale: es })}.</p>}
+        {viewers.length > 0 && <p className="text-xs text-[#d3dde3]">Compartido con: <span className="font-semibold text-[#f3f5f6]">{viewers.join(', ')}</span></p>}
+        {done && <p className="text-xs text-[#d3dde3]">Lo marcó hecho {done.by === user.uid ? 'tú' : done.name} el {format(new Date(done.at), "d 'de' MMMM", { locale: es })}.</p>}
         {r.notes && <NoteSheet title="Notas" icon={<Bell size={12} />}>{r.notes}</NoteSheet>}
-        <div className="flex gap-2 pt-2">
+        <div className="modal-actions flex gap-2 pt-2">
           <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>Cerrar</Button>
           <Button type="button" className="flex-1" notched onClick={toggleDone}>
             {done ? <><RotateCcw size={14} /> Marcar pendiente</> : <><Check size={14} /> Marcar hecho</>}

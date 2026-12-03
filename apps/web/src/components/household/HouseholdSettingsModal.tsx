@@ -37,10 +37,10 @@ export function HouseholdSettingsModal({ open, onClose, name, onNameChange, savi
             <Button variant="danger" notched className="w-full" onClick={onDelete} disabled={saving}>
               <Trash2 size={15} /> Eliminar hogar y todos los registros
             </Button>
-            <p className="text-[10px] text-[#8a929a]">Esta acción no se puede deshacer.</p>
+            <p className="text-[10px] text-[#cfd9e0]">Esta acción no se puede deshacer.</p>
           </div>
         ) : (
-          <p className="border-t border-white/10 pt-4 text-[11px] text-[#8a929a]">Solo quien creó el hogar puede eliminarlo.</p>
+          <p className="border-t border-white/10 pt-4 text-[11px] text-[#cfd9e0]">Solo quien creó el hogar puede eliminarlo.</p>
         )}
       </div>
     </Modal>

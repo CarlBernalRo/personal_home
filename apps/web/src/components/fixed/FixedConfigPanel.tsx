@@ -250,7 +250,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
     ) : item.accountId ? (
       <span className="text-red-300">Cuenta eliminada</span>
     ) : (
-      <span className="text-[#5f6a72]">Se elige al pagar</span>
+      <span className="text-[#cfd9e0]">Se elige al pagar</span>
     )
   }
 
@@ -374,10 +374,10 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-[#9aa4ac]">
+        <p className="text-xs text-[#d3dde3]">
           {fixedOnly.length} fijos{programados.length > 0 ? ` · ${programados.length} programado${programados.length === 1 ? '' : 's'}` : ''} · {hasSpread ? 'equivalente mensual' : 'estimado mensual'}{' '}
           <span className="font-mono font-bold text-[#f0fae8]">{formatCOP(Math.round(total))}</span>
-          {hasSpread && <span className="text-[#8a929a]"> (los que se pagan cada varios meses se prorratean)</span>}
+          {hasSpread && <span className="text-[#cfd9e0]"> (los que se pagan cada varios meses se prorratean)</span>}
           {ocasionales.length > 0 && (
             <>
               {' '}· {ocasionales.length} ocasionales · aprox. por período{' '}
@@ -385,7 +385,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
             </>
           )}
         </p>
-        <div className="flex gap-2">
+        <div className="modal-actions flex gap-2">
           <Button size="sm" notched onClick={openCreate}>
             <Plus size={15} /> Nuevo gasto fijo
           </Button>
@@ -396,10 +396,10 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
       </div>
 
       {fixedOnly.length + programados.length === 0 && ocasionales.length === 0 ? (
-        <div className="notch bg-[#0a1f2f] border border-white/10 text-center py-10 px-6">
+        <div className="notch bg-[#1f252c] border border-white/10 text-center py-10 px-6">
           <EmptyMark name="list" />
           <p className="text-sm font-bold text-[#f0fae8]">Sin gastos configurados</p>
-          <p className="text-xs text-[#8a929a] mt-1">Crea un gasto fijo u ocasional para empezar.</p>
+          <p className="text-xs text-[#cfd9e0] mt-1">Crea un gasto fijo u ocasional para empezar.</p>
         </div>
       ) : (
         <div className="space-y-6">
@@ -408,7 +408,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
             <p className="text-xs font-semibold text-red-200">
               {selected.length} {selected.length === 1 ? 'seleccionado' : 'seleccionados'}
             </p>
-            <div className="flex gap-2">
+            <div className="modal-actions flex gap-2">
               <Button size="sm" variant="secondary" onClick={() => setSelected([])}>Cancelar</Button>
               <Button size="sm" variant="secondary" notched onClick={() => handleArchiveSelected(expenses, ocasionales)}>
                 <Archive size={14} /> Archivar seleccionados
@@ -419,7 +419,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
 
         {/* ── Fijos ──────────────────────────────────────────────────────── */}
         <div className="space-y-2.5">
-          <div className="flex items-stretch rounded-xl border border-white/10 bg-[#0d263a] overflow-hidden">
+          <div className="flex items-stretch rounded-xl border border-white/10 bg-[#282f38] overflow-hidden">
             <button
               type="button"
               onClick={() => setOpenFixed((v) => !v)}
@@ -428,13 +428,13 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
             >
               <span className="font-pixel text-[10px] uppercase tracking-widest text-brand-400">Gastos fijos</span>
               <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] text-[#c7ccd1]">{fixedOnly.length}</span>
-              <span className="ml-auto flex items-center gap-1.5 text-[10px] font-semibold text-[#6f7a83] group-hover:text-brand-300">
+              <span className="ml-auto flex items-center gap-1.5 text-[10px] font-semibold text-[#cfd9e0] group-hover:text-brand-300">
                 {openFixed ? 'Ocultar' : 'Ver configuración'}
                 <ChevronDown size={15} className={clsx('transition-transform', openFixed && 'rotate-180')} aria-hidden="true" />
               </span>
             </button>
             {openFixed && fixedOnly.length > 1 && (
-              <label className="relative flex flex-shrink-0 items-center gap-1.5 border-l border-white/10 px-3 text-[10px] font-semibold text-[#9aa4ac] cursor-pointer transition hover:bg-white/5 hover:text-brand-300">
+              <label className="relative flex flex-shrink-0 items-center gap-1.5 border-l border-white/10 px-3 text-[10px] font-semibold text-[#d3dde3] cursor-pointer transition hover:bg-white/5 hover:text-brand-300">
                 <ArrowUpDown size={12} aria-hidden="true" />
                 {SORT_OPTIONS.find((o) => o.value === fixedSort)?.label}
                 <select
@@ -450,10 +450,10 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
           </div>
 
           {openFixed && (fixedOnly.length === 0 ? (
-            <p className="text-xs text-[#8a929a] notch-sm bg-[#0a1f2f] border border-white/10 px-4 py-3">Sin gastos fijos configurados.</p>
+            <p className="text-xs text-[#cfd9e0] notch-sm bg-[#1f252c] border border-white/10 px-4 py-3">Sin gastos fijos configurados.</p>
           ) : (
             <>
-              <label className="flex items-center gap-2 px-1 text-[10px] font-semibold text-[#8a929a] cursor-pointer select-none">
+              <label className="flex items-center gap-2 px-1 text-[10px] font-semibold text-[#cfd9e0] cursor-pointer select-none">
                 <input
                   type="checkbox"
                   aria-label="Seleccionar todos los fijos"
@@ -472,7 +472,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
                   .map((fe) => {
                     const cat = FIXED_EXPENSE_CATEGORIES.find((c) => c.id === fe.category)
                     return (
-                      <div key={fe.id} className={clsx('flex items-start gap-3 notch-sm border border-white/10 bg-[#0a1f2f] p-3 transition hover:border-white/20', switchOff(fe) && 'opacity-60')}>
+                      <div key={fe.id} className={clsx('flex items-start gap-3 notch-sm border border-white/10 bg-[#1f252c] p-3 transition hover:border-white/20', switchOff(fe) && 'opacity-60')}>
                         <input type="checkbox" aria-label={`Seleccionar ${fe.concept}`} checked={selected.includes(`fixed|${fe.id}`)} onChange={() => toggleRow(`fixed|${fe.id}`)} className="mt-1 flex-shrink-0 cursor-pointer" />
                         <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center notch-sm border border-brand-500/25 bg-brand-500/10 text-brand-300" aria-hidden="true">
                           <AppIcon name={cat?.icon} size={16} />
@@ -482,7 +482,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
                             <p className="font-semibold text-sm text-[#f0fae8] break-words">{fe.concept}</p>
                             <p className="flex-shrink-0 font-mono text-sm font-bold tabular-nums text-[#f0fae8]">{formatCOP(fe.estimatedAmount)}</p>
                           </div>
-                          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-[#9aa4ac]">
+                          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-[#d3dde3]">
                             <span className="inline-flex items-center gap-1">{cat?.label}</span>
                             <span aria-hidden="true">·</span>
                             <span>Día {fe.paymentDay ?? '—'}</span>
@@ -502,16 +502,16 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
                               </>
                             )}
                           </div>
-                          {fe.notes && <p className="mt-1 text-[10px] text-[#8a929a] break-words">{fe.notes}</p>}
+                          {fe.notes && <p className="mt-1 text-[10px] text-[#cfd9e0] break-words">{fe.notes}</p>}
                           {tagsOf(fe.tagIds, allTags).length > 0 && <div className="mt-1 flex flex-wrap gap-1">{tagsOf(fe.tagIds, allTags).map((t) => <TagChip key={t.id} tag={t} />)}</div>}
                         </div>
                         <div className="flex flex-shrink-0 flex-col items-end gap-1.5">
                           {statusSwitch('fixed', fe)}
                           <div className="flex gap-1">
-                            <button onClick={() => openEdit(fe)} title="Editar" className="p-1.5 rounded-lg text-[#8a929a] hover:text-white hover:bg-white/10 transition">
+                            <button onClick={() => openEdit(fe)} title="Editar" className="p-1.5 rounded-lg text-[#cfd9e0] hover:text-white hover:bg-white/10 transition">
                               <Pencil size={14} />
                             </button>
-                            <button onClick={() => handleArchive(fe)} title="Archivar" aria-label={`Archivar ${fe.concept}`} className="p-1.5 rounded-lg text-[#8a929a] hover:text-amber-300 hover:bg-amber-500/10 transition">
+                            <button onClick={() => handleArchive(fe)} title="Archivar" aria-label={`Archivar ${fe.concept}`} className="p-1.5 rounded-lg text-[#cfd9e0] hover:text-amber-300 hover:bg-amber-500/10 transition">
                               <Archive size={14} />
                             </button>
                           </div>
@@ -526,7 +526,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
 
         {/* ── Programados ────────────────────────────────────────────────── */}
         <div className="space-y-2.5">
-          <div className="flex items-stretch rounded-xl border border-white/10 bg-[#0d263a] overflow-hidden">
+          <div className="flex items-stretch rounded-xl border border-white/10 bg-[#282f38] overflow-hidden">
             <button
               type="button"
               onClick={() => setOpenProgramados((v) => !v)}
@@ -535,13 +535,13 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
             >
               <span className="font-pixel text-[10px] uppercase tracking-widest text-brand-400">Gastos programados</span>
               <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] text-[#c7ccd1]">{programados.length}</span>
-              <span className="ml-auto flex items-center gap-1.5 text-[10px] font-semibold text-[#6f7a83] group-hover:text-brand-300">
+              <span className="ml-auto flex items-center gap-1.5 text-[10px] font-semibold text-[#cfd9e0] group-hover:text-brand-300">
                 {openProgramados ? 'Ocultar' : 'Ver configuración'}
                 <ChevronDown size={15} className={clsx('transition-transform', openProgramados && 'rotate-180')} aria-hidden="true" />
               </span>
             </button>
             {openProgramados && programados.length > 1 && (
-              <label className="relative flex flex-shrink-0 items-center gap-1.5 border-l border-white/10 px-3 text-[10px] font-semibold text-[#9aa4ac] cursor-pointer transition hover:bg-white/5 hover:text-brand-300">
+              <label className="relative flex flex-shrink-0 items-center gap-1.5 border-l border-white/10 px-3 text-[10px] font-semibold text-[#d3dde3] cursor-pointer transition hover:bg-white/5 hover:text-brand-300">
                 <ArrowUpDown size={12} aria-hidden="true" />
                 {SORT_OPTIONS.find((o) => o.value === programadosSort)?.label}
                 <select
@@ -557,10 +557,10 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
           </div>
 
           {openProgramados && (programados.length === 0 ? (
-            <p className="text-xs text-[#8a929a] notch-sm bg-[#0a1f2f] border border-white/10 px-4 py-3">Sin gastos programados. Usa "Registrar → Programar un pago" para un pago único, como una matrícula o una cuota anual.</p>
+            <p className="text-xs text-[#cfd9e0] notch-sm bg-[#1f252c] border border-white/10 px-4 py-3">Sin gastos programados. Usa "Registrar → Programar un pago" para un pago único, como una matrícula o una cuota anual.</p>
           ) : (
             <>
-              <label className="flex items-center gap-2 px-1 text-[10px] font-semibold text-[#8a929a] cursor-pointer select-none">
+              <label className="flex items-center gap-2 px-1 text-[10px] font-semibold text-[#cfd9e0] cursor-pointer select-none">
                 <input
                   type="checkbox"
                   aria-label="Seleccionar todos los programados"
@@ -579,7 +579,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
                   .map((fe) => {
                     const cat = FIXED_EXPENSE_CATEGORIES.find((c) => c.id === fe.category)
                     return (
-                      <div key={fe.id} className="flex items-start gap-3 notch-sm border border-white/10 bg-[#0a1f2f] p-3 transition hover:border-white/20">
+                      <div key={fe.id} className="flex items-start gap-3 notch-sm border border-white/10 bg-[#1f252c] p-3 transition hover:border-white/20">
                         <input type="checkbox" aria-label={`Seleccionar ${fe.concept}`} checked={selected.includes(`fixed|${fe.id}`)} onChange={() => toggleRow(`fixed|${fe.id}`)} className="mt-1 flex-shrink-0 cursor-pointer" />
                         <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center notch-sm border border-violet-400/25 bg-violet-400/10 text-violet-300" aria-hidden="true">
                           <AppIcon name={cat?.icon} size={16} />
@@ -589,7 +589,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
                             <p className="font-semibold text-sm text-[#f0fae8] break-words">{fe.concept}</p>
                             <p className="flex-shrink-0 font-mono text-sm font-bold tabular-nums text-[#f0fae8]">{formatCOP(fe.estimatedAmount)}</p>
                           </div>
-                          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-[#9aa4ac]">
+                          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-[#d3dde3]">
                             <span>{cat?.label}</span>
                             <span aria-hidden="true">·</span>
                             <span className="text-violet-200">Programado · {format(scheduledDate(fe), "d 'de' MMM yyyy", { locale: es })}</span>
@@ -597,15 +597,15 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
                             <span aria-hidden="true">·</span>
                             {accountChip(fe)}
                           </div>
-                          {fe.notes && <p className="mt-1 text-[10px] text-[#8a929a] break-words">{fe.notes}</p>}
+                          {fe.notes && <p className="mt-1 text-[10px] text-[#cfd9e0] break-words">{fe.notes}</p>}
                           {tagsOf(fe.tagIds, allTags).length > 0 && <div className="mt-1 flex flex-wrap gap-1">{tagsOf(fe.tagIds, allTags).map((t) => <TagChip key={t.id} tag={t} />)}</div>}
                         </div>
                         <div className="flex flex-shrink-0 flex-col items-end gap-1.5">
                           <div className="flex gap-1">
-                            <button onClick={() => openEdit(fe)} title="Editar" className="p-1.5 rounded-lg text-[#8a929a] hover:text-white hover:bg-white/10 transition">
+                            <button onClick={() => openEdit(fe)} title="Editar" className="p-1.5 rounded-lg text-[#cfd9e0] hover:text-white hover:bg-white/10 transition">
                               <Pencil size={14} />
                             </button>
-                            <button onClick={() => handleArchive(fe)} title="Archivar" aria-label={`Archivar ${fe.concept}`} className="p-1.5 rounded-lg text-[#8a929a] hover:text-amber-300 hover:bg-amber-500/10 transition">
+                            <button onClick={() => handleArchive(fe)} title="Archivar" aria-label={`Archivar ${fe.concept}`} className="p-1.5 rounded-lg text-[#cfd9e0] hover:text-amber-300 hover:bg-amber-500/10 transition">
                               <Archive size={14} />
                             </button>
                           </div>
@@ -620,7 +620,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
 
         {/* ── Ocasionales ────────────────────────────────────────────────── */}
         <div className="space-y-2.5">
-          <div className="flex items-stretch rounded-xl border border-white/10 bg-[#0d263a] overflow-hidden">
+          <div className="flex items-stretch rounded-xl border border-white/10 bg-[#282f38] overflow-hidden">
             <button
               type="button"
               onClick={() => setOpenOcasional((v) => !v)}
@@ -629,13 +629,13 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
             >
               <span className="font-pixel text-[10px] uppercase tracking-widest text-brand-400">Gastos ocasionales</span>
               <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] text-[#c7ccd1]">{ocasionales.length}</span>
-              <span className="ml-auto flex items-center gap-1.5 text-[10px] font-semibold text-[#6f7a83] group-hover:text-brand-300">
+              <span className="ml-auto flex items-center gap-1.5 text-[10px] font-semibold text-[#cfd9e0] group-hover:text-brand-300">
                 {openOcasional ? 'Ocultar' : 'Ver configuración'}
                 <ChevronDown size={15} className={clsx('transition-transform', openOcasional && 'rotate-180')} aria-hidden="true" />
               </span>
             </button>
             {openOcasional && ocasionales.length > 1 && (
-              <label className="relative flex flex-shrink-0 items-center gap-1.5 border-l border-white/10 px-3 text-[10px] font-semibold text-[#9aa4ac] cursor-pointer transition hover:bg-white/5 hover:text-brand-300">
+              <label className="relative flex flex-shrink-0 items-center gap-1.5 border-l border-white/10 px-3 text-[10px] font-semibold text-[#d3dde3] cursor-pointer transition hover:bg-white/5 hover:text-brand-300">
                 <ArrowUpDown size={12} aria-hidden="true" />
                 {SORT_OPTIONS.find((o) => o.value === ocasionalSort)?.label}
                 <select
@@ -651,10 +651,10 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
           </div>
 
           {openOcasional && (ocasionales.length === 0 ? (
-            <p className="text-xs text-[#8a929a] notch-sm bg-[#0a1f2f] border border-white/10 px-4 py-3">Sin gastos ocasionales configurados.</p>
+            <p className="text-xs text-[#cfd9e0] notch-sm bg-[#1f252c] border border-white/10 px-4 py-3">Sin gastos ocasionales configurados.</p>
           ) : (
             <>
-              <label className="flex items-center gap-2 px-1 text-[10px] font-semibold text-[#8a929a] cursor-pointer select-none">
+              <label className="flex items-center gap-2 px-1 text-[10px] font-semibold text-[#cfd9e0] cursor-pointer select-none">
                 <input
                   type="checkbox"
                   aria-label="Seleccionar todos los ocasionales"
@@ -673,7 +673,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
                   .map((b) => {
                     const cat = PERSONAL_CATEGORIES.find((c) => c.id === b.category)
                     return (
-                      <div key={b.id} className={clsx('flex items-start gap-3 notch-sm border border-white/10 bg-[#0a1f2f] p-3 transition hover:border-white/20', switchOff(b) && 'opacity-60')}>
+                      <div key={b.id} className={clsx('flex items-start gap-3 notch-sm border border-white/10 bg-[#1f252c] p-3 transition hover:border-white/20', switchOff(b) && 'opacity-60')}>
                         <input type="checkbox" aria-label={`Seleccionar ${b.concept}`} checked={selected.includes(`oc|${b.id}`)} onChange={() => toggleRow(`oc|${b.id}`)} className="mt-1 flex-shrink-0 cursor-pointer" />
                         <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center notch-sm border border-amber-400/25 bg-amber-400/10 text-amber-300" aria-hidden="true">
                           <AppIcon name={cat?.icon} size={16} />
@@ -685,7 +685,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
                               {b.source === 'household-debt' ? formatCOP(owedNowOf(b)) : `~${formatCOP(b.amount)}`}
                             </p>
                           </div>
-                          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-[#9aa4ac]">
+                          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-[#d3dde3]">
                             <span>{cat?.label}</span>
                             <span aria-hidden="true">·</span>
                             <span>Día {b.paymentDay ?? '—'}</span>
@@ -694,16 +694,16 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
                             <span aria-hidden="true">·</span>
                             {accountChip(b)}
                           </div>
-                          {b.notes && <p className="mt-1 text-[10px] text-[#8a929a] break-words">{b.notes}</p>}
+                          {b.notes && <p className="mt-1 text-[10px] text-[#cfd9e0] break-words">{b.notes}</p>}
                           {tagsOf(b.tagIds, allTags).length > 0 && <div className="mt-1 flex flex-wrap gap-1">{tagsOf(b.tagIds, allTags).map((t) => <TagChip key={t.id} tag={t} />)}</div>}
                         </div>
                         <div className="flex flex-shrink-0 flex-col items-end gap-1.5">
                           {statusSwitch('ocasional', b)}
                           <div className="flex gap-1">
-                            <button onClick={() => setOcasional({ editing: b })} title="Editar" className="p-1.5 rounded-lg text-[#8a929a] hover:text-white hover:bg-white/10 transition">
+                            <button onClick={() => setOcasional({ editing: b })} title="Editar" className="p-1.5 rounded-lg text-[#cfd9e0] hover:text-white hover:bg-white/10 transition">
                               <Pencil size={14} />
                             </button>
-                            <button onClick={() => handleArchiveBudget(b)} title="Archivar" aria-label={`Archivar ${b.concept}`} className="p-1.5 rounded-lg text-[#8a929a] hover:text-amber-300 hover:bg-amber-500/10 transition">
+                            <button onClick={() => handleArchiveBudget(b)} title="Archivar" aria-label={`Archivar ${b.concept}`} className="p-1.5 rounded-lg text-[#cfd9e0] hover:text-amber-300 hover:bg-amber-500/10 transition">
                               <Archive size={14} />
                             </button>
                           </div>
@@ -725,13 +725,13 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
             type="button"
             onClick={() => setOpenArchived((v) => !v)}
             aria-expanded={openArchived}
-            className="group flex w-full items-center gap-2.5 rounded-xl border border-white/10 bg-[#0d263a] px-4 py-3 text-left transition hover:bg-white/5"
+            className="group flex w-full items-center gap-2.5 rounded-xl border border-white/10 bg-[#282f38] px-4 py-3 text-left transition hover:bg-white/5"
           >
-            <Archive size={13} className="text-[#8a929a]" aria-hidden="true" />
-            <span className="font-pixel text-[10px] uppercase tracking-widest text-[#9aa4ac]">Archivados</span>
+            <Archive size={13} className="text-[#cfd9e0]" aria-hidden="true" />
+            <span className="font-pixel text-[10px] uppercase tracking-widest text-[#d3dde3]">Archivados</span>
             <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] text-[#c7ccd1]">{archivedCount}</span>
             {orphans.length > 0 && <span className="rounded-full border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-200">historial por recuperar</span>}
-            <span className="ml-auto flex items-center gap-1.5 text-[10px] font-semibold text-[#6f7a83] group-hover:text-brand-300">
+            <span className="ml-auto flex items-center gap-1.5 text-[10px] font-semibold text-[#cfd9e0] group-hover:text-brand-300">
               {openArchived ? 'Ocultar' : 'Ver'}
               <ChevronDown size={15} className={clsx('transition-transform', openArchived && 'rotate-180')} aria-hidden="true" />
             </span>
@@ -739,7 +739,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
 
           {openArchived && (
             <div className="space-y-2">
-              <p className="px-1 text-[11px] leading-snug text-[#8a929a]">No generan pendientes ni avisos. Lo que pagaste en ellos sigue en tu historial, tus reportes y tus cuentas.</p>
+              <p className="px-1 text-[11px] leading-snug text-[#cfd9e0]">No generan pendientes ni avisos. Lo que pagaste en ellos sigue en tu historial, tus reportes y tus cuentas.</p>
 
               {orphans.map((o) => (
                 <div key={o.id} className="flex flex-wrap items-center gap-3 notch-sm border border-amber-400/30 bg-amber-500/[0.06] p-3">
@@ -757,18 +757,18 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
                 const cat = FIXED_EXPENSE_CATEGORIES.find((c) => c.id === fe.category)
                 const hasPayments = paidIds.has(fe.id)
                 return (
-                  <div key={fe.id} className="flex flex-wrap items-center gap-3 notch-sm border border-white/10 bg-[#0a1f2f] p-3 opacity-90">
-                    <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center notch-sm border border-white/10 bg-white/5 text-[#9aa4ac]" aria-hidden="true">
+                  <div key={fe.id} className="flex flex-wrap items-center gap-3 notch-sm border border-white/10 bg-[#1f252c] p-3 opacity-90">
+                    <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center notch-sm border border-white/10 bg-white/5 text-[#d3dde3]" aria-hidden="true">
                       <AppIcon name={cat?.icon} size={16} />
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-[#f0fae8] break-words">{fe.concept}</p>
-                      <p className="text-[10px] text-[#9aa4ac]">{fe.oneTime ? 'Programado' : 'Fijo'} · {formatCOP(fe.estimatedAmount)} · {hasPayments ? 'con pagos en tu historial' : 'sin pagos'}</p>
+                      <p className="text-[10px] text-[#d3dde3]">{fe.oneTime ? 'Programado' : 'Fijo'} · {formatCOP(fe.estimatedAmount)} · {hasPayments ? 'con pagos en tu historial' : 'sin pagos'}</p>
                     </div>
                     <div className="flex gap-1.5">
                       <Button size="sm" variant="secondary" onClick={() => handleUnarchive(fe)}><ArchiveRestore size={14} /> Reactivar</Button>
                       {!hasPayments && (
-                        <button onClick={() => handleDeleteForGood(fe)} title="Eliminar definitivamente" aria-label={`Eliminar ${fe.concept} definitivamente`} className="p-1.5 rounded-lg text-[#8a929a] hover:text-red-400 hover:bg-red-500/10 transition">
+                        <button onClick={() => handleDeleteForGood(fe)} title="Eliminar definitivamente" aria-label={`Eliminar ${fe.concept} definitivamente`} className="p-1.5 rounded-lg text-[#cfd9e0] hover:text-red-400 hover:bg-red-500/10 transition">
                           <Trash2 size={14} />
                         </button>
                       )}
@@ -778,13 +778,13 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
               })}
 
               {archivedBudgets.map((b) => (
-                <div key={b.id} className="flex flex-wrap items-center gap-3 notch-sm border border-white/10 bg-[#0a1f2f] p-3 opacity-90">
-                  <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center notch-sm border border-white/10 bg-white/5 text-[#9aa4ac]" aria-hidden="true">
+                <div key={b.id} className="flex flex-wrap items-center gap-3 notch-sm border border-white/10 bg-[#1f252c] p-3 opacity-90">
+                  <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center notch-sm border border-white/10 bg-white/5 text-[#d3dde3]" aria-hidden="true">
                     <AppIcon name={PERSONAL_CATEGORIES.find((c) => c.id === b.category)?.icon} size={16} />
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-[#f0fae8] break-words">{b.concept}</p>
-                    <p className="text-[10px] text-[#9aa4ac]">Ocasional · ~{formatCOP(b.amount)} por período</p>
+                    <p className="text-[10px] text-[#d3dde3]">Ocasional · ~{formatCOP(b.amount)} por período</p>
                   </div>
                   <Button size="sm" variant="secondary" onClick={() => salary.unarchiveBudget(b.id).then(() => showToast(`"${b.concept}" está activo otra vez`, 'success')).catch(() => showToast('No se pudo reactivar', 'error'))}>
                     <ArchiveRestore size={14} /> Reactivar
@@ -815,7 +815,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
 
           {/* Cuánto */}
           <div className="space-y-4 pt-1 border-t border-white/10">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[#6f7a83] -mb-1 pt-3">Cuánto</p>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#cfd9e0] -mb-1 pt-3">Cuánto</p>
             <Input label="Monto estimado (COP)" money placeholder="0" {...form.register('estimatedAmount')} error={errors.estimatedAmount?.message} />
             <label className="flex items-center gap-3 text-xs text-[#c7ccd1] cursor-pointer select-none">
               <input type="checkbox" className="cursor-pointer" {...form.register('isVariable')} />
@@ -825,7 +825,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
 
           {/* Cuándo */}
           <div className="space-y-4 pt-1 border-t border-white/10">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[#6f7a83] -mb-1 pt-3">Cuándo</p>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#cfd9e0] -mb-1 pt-3">Cuándo</p>
             <Input label="Día de pago del mes (1-31, opcional)" type="number" placeholder="ej. 5" {...form.register('paymentDay')} error={errors.paymentDay?.message as string | undefined} />
             <Select
               label="Frecuencia de pago"
@@ -839,7 +839,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
                 {...form.register('startMonth')}
                 error={errors.startMonth?.message}
               />
-              <p className="text-[10px] text-[#8a929a]">
+              <p className="text-[10px] text-[#cfd9e0]">
                 {everyMonths > 1 && !editing
                   ? 'Pon el mes de la primera factura que todavía falta pagar. Si ya pagaste la de este mes, elige el mes de la siguiente.'
                   : 'Los meses desde este y hasta hoy que no estén pagados cuentan como pendientes: si ya pagaste, empieza en el mes que sigue.'}
@@ -848,19 +848,19 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
             {editing && everyMonths > 1 && (
               <div className="space-y-1">
                 <Input label="Mes de una de sus facturas" type="month" {...form.register('cycleStart')} />
-                <p className="text-[10px] text-[#8a929a]">Las demás caen cada {everyMonths} meses a partir de ese mes. El cambio de frecuencia aplica desde el mes actual; los meses anteriores conservan la que tenían.</p>
+                <p className="text-[10px] text-[#cfd9e0]">Las demás caen cada {everyMonths} meses a partir de ese mes. El cambio de frecuencia aplica desde el mes actual; los meses anteriores conservan la que tenían.</p>
               </div>
             )}
           </div>
 
           {/* Cómo se paga */}
           <div className="space-y-4 pt-1 border-t border-white/10">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[#6f7a83] -mb-1 pt-3">Cómo se paga</p>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#cfd9e0] -mb-1 pt-3">Cómo se paga</p>
             <label className="flex items-center gap-3 text-xs text-[#c7ccd1] cursor-pointer select-none">
               <input type="checkbox" className="cursor-pointer" {...form.register('autoDebit')} />
               <span>
                 Se debita automáticamente de mi cuenta
-                <span className="block text-[10px] text-[#8a929a]">Llegado el día de pago se marca como pagado solo.</span>
+                <span className="block text-[10px] text-[#cfd9e0]">Llegado el día de pago se marca como pagado solo.</span>
               </span>
             </label>
             {salary.accounts.length > 0 && (
@@ -873,16 +873,16 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
                   ]}
                   {...form.register('accountId')}
                 />
-                <p className="text-[10px] text-[#8a929a]">Se ofrece al registrar el pago, y de ahí sale el dinero cuando es un débito automático (si no eliges una, de la Cuenta default).</p>
+                <p className="text-[10px] text-[#cfd9e0]">Se ofrece al registrar el pago, y de ahí sale el dinero cuando es un débito automático (si no eliges una, de la Cuenta default).</p>
               </div>
             )}
           </div>
 
           {/* Compartir con un hogar — always shown, so it is clear why it can't be used when it can't */}
           <div className="pt-1 border-t border-white/10">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[#6f7a83] pt-3">Compartir con un hogar</p>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#cfd9e0] pt-3">Compartir con un hogar</p>
             {sharable.length === 0 ? (
-              <p className="mt-1.5 text-[11px] leading-snug text-[#8a929a]">
+              <p className="mt-1.5 text-[11px] leading-snug text-[#cfd9e0]">
                 {myHouseholds.length === 0
                   ? 'No perteneces a ningún hogar. Crea uno en Hogar (puedes agregar a alguien como invitado) y podrás repartir aquí este gasto cada vez que lo pagues.'
                   : 'Tus hogares están archivados o solo te tienen a ti. Agrega a alguien en Hogar (puede ser un invitado) y podrás repartir aquí este gasto cada vez que lo pagues.'}
@@ -896,10 +896,10 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
                   options={[{ value: '', label: 'No compartir' }, ...sharable.map((h) => ({ value: h.id, label: h.name }))]}
                 />
                 {link && linkHousehold && (
-                  <div className="space-y-2.5 rounded-xl border border-white/10 bg-[#0d263a] p-3">
-                    <p className="text-[11px] leading-snug text-[#9aa4ac]">Cada vez que pagues este gasto se registra solo en «{linkHousehold.name}», pagado por ti, y los demás quedan debiendo su parte.</p>
+                  <div className="space-y-2.5 rounded-xl border border-white/10 bg-[#282f38] p-3">
+                    <p className="text-[11px] leading-snug text-[#d3dde3]">Cada vez que pagues este gasto se registra solo en «{linkHousehold.name}», pagado por ti, y los demás quedan debiendo su parte.</p>
                     <div className="space-y-1.5">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-[#8a929a]">¿Entre quiénes se divide?</p>
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-[#cfd9e0]">¿Entre quiénes se divide?</p>
                       {linkHousehold.members.map((m) => {
                         const on = link.shares.some((s) => s.memberId === m)
                         const share = link.shares.find((s) => s.memberId === m)
@@ -907,7 +907,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
                           <div key={m} className="flex items-center gap-2">
                             <label className="flex min-w-0 flex-1 items-center gap-2 text-xs text-[#dcf1eb] cursor-pointer">
                               <input type="checkbox" checked={on} onChange={() => toggleShare(m)} />
-                              <span className="truncate">{m === userId ? 'Tú' : (linkHousehold.memberNames[m] ?? 'Integrante')}</span>
+                              <span className="truncate">{linkHousehold.memberNames[m] ?? (m === userId ? 'Yo' : 'Integrante')}</span>
                             </label>
                             {on && link.splitMode === 'percentage' && (
                               <span className="flex items-center gap-1">
@@ -916,19 +916,19 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
                                   value={share?.percentage ?? 0}
                                   onChange={(e) => setPercentage(m, Number(e.target.value) || 0)}
                                   aria-label={`Porcentaje de ${m === userId ? 'ti' : (linkHousehold.memberNames[m] ?? 'integrante')}`}
-                                  className="w-16 rounded-lg border border-white/10 bg-[#0a1f2f] px-2 py-1 text-right text-xs text-white outline-none focus:border-brand-500"
+                                  className="w-16 rounded-lg border border-white/10 bg-[#1f252c] px-2 py-1 text-right text-xs text-white outline-none focus:border-brand-500"
                                 />
-                                <span className="text-xs text-[#8a929a]">%</span>
+                                <span className="text-xs text-[#cfd9e0]">%</span>
                               </span>
                             )}
                           </div>
                         )
                       })}
                     </div>
-                    <div className="flex gap-1 rounded-lg bg-[#0a1f2f] p-1 text-xs" role="group" aria-label="Cómo se divide">
+                    <div className="flex gap-1 rounded-lg bg-[#1f252c] p-1 text-xs" role="group" aria-label="Cómo se divide">
                       {(['equal', 'percentage'] as const).map((mode) => (
                         <button key={mode} type="button" onClick={() => setLink({ ...link, splitMode: mode })} aria-pressed={link.splitMode === mode}
-                          className={clsx('flex-1 rounded-md px-2 py-1.5 font-semibold transition', link.splitMode === mode ? 'bg-brand-500/20 text-brand-300' : 'text-[#8a929a] hover:text-white')}>
+                          className={clsx('flex-1 rounded-md px-2 py-1.5 font-semibold transition', link.splitMode === mode ? 'bg-brand-500/20 text-brand-300' : 'text-[#cfd9e0] hover:text-white')}>
                           {mode === 'equal' ? 'Partes iguales' : 'Porcentaje'}
                         </button>
                       ))}
@@ -951,7 +951,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
             </div>
           </div>
 
-          <div className="flex gap-2 pt-2">
+          <div className="modal-actions flex gap-2 pt-2">
             <Button type="button" variant="secondary" className="flex-1" onClick={() => setModalOpen(false)}>Cancelar</Button>
             <Button type="submit" className="flex-1" disabled={saving} notched>{saving ? 'Guardando…' : 'Guardar'}</Button>
           </div>

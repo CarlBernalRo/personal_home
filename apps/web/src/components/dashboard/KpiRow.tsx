@@ -29,9 +29,9 @@ interface TileProps {
 
 function Tile({ label, value, hint, icon: Icon, tone, valueClass, warn, info, wide, extra }: TileProps) {
   return (
-    <div className={clsx('notch-sm bg-[#0a1f2f] border border-white/10 p-3 sm:p-4 min-w-0', wide && 'col-span-2 lg:col-span-1')}>
+    <div className={clsx('notch-sm bg-[#1f252c] border border-white/10 p-3 sm:p-4 min-w-0', wide && 'col-span-2 lg:col-span-1')}>
       <div className="flex items-center justify-between gap-2 mb-2">
-        <span className="text-xs font-semibold text-[#9aa4ac] truncate">{label}</span>
+        <span className="text-xs font-semibold text-[#d3dde3] truncate">{label}</span>
         <IconTip text={info} className="inline-flex flex-shrink-0 cursor-help focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400">
           <div
             className="w-7 h-7 notch-sm flex items-center justify-center"
@@ -42,7 +42,7 @@ function Tile({ label, value, hint, icon: Icon, tone, valueClass, warn, info, wi
         </IconTip>
       </div>
       <p className={clsx('text-lg sm:text-2xl font-bold font-mono tracking-tight truncate', valueClass ?? 'text-[#f0fae8]')} title={value}>{value}</p>
-      <p className="mt-0.5 text-[11px] text-[#8a929a] flex items-center gap-1 min-w-0">
+      <p className="mt-0.5 text-[11px] text-[#cfd9e0] flex items-center gap-1 min-w-0">
         {warn && <TriangleAlert size={11} className="text-red-300 flex-shrink-0" aria-hidden="true" />}
         <span className="truncate">{hint}</span>
       </p>
@@ -63,14 +63,14 @@ export function KpiRow({ outlook, ledger, income, salary, compact = false }: Pic
 
   if (!outlook && !ledger) {
     return (
-      <div className="notch bg-[#0a1f2f] border border-brand-500/30 p-5 flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">
+      <div className="notch bg-[#1f252c] border border-brand-500/30 p-5 flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 notch-sm bg-brand-500/15 border border-brand-500/30 text-brand-400 flex items-center justify-center flex-shrink-0" aria-hidden="true">
             <Coins size={18} />
           </div>
           <div className="min-w-0">
             <p className="text-sm font-bold text-[#f0fae8]">Aún no hay un sueldo confirmado</p>
-            <p className="text-xs text-[#9aa4ac]">Confírmalo arriba o configura tus fechas de pago para ver tu resumen del período.</p>
+            <p className="text-xs text-[#d3dde3]">Confírmalo arriba o configura tus fechas de pago para ver tu resumen del período.</p>
           </div>
         </div>
         <Link

@@ -64,21 +64,25 @@ export function AttachmentButton({ attachmentId, label = 'Ver comprobante', comp
     <Modal open={open} onClose={() => setOpen(false)} title="Comprobante">
       {state === 'loading' || state === 'idle' ? (
         <div className="space-y-3" role="status" aria-label="Cargando el comprobante">
-          <div className="flex aspect-[3/4] max-h-[55vh] w-full animate-pulse items-center justify-center rounded-xl border border-white/10 bg-[#0d263a]">
+          <div className="flex aspect-[3/4] max-h-[55vh] w-full animate-pulse items-center justify-center rounded-xl border border-white/10 bg-[#282f38]">
             <Loader2 size={22} className="animate-spin text-brand-400" />
           </div>
-          <p className="text-center text-xs text-[#8a929a]">Cargando el comprobante…</p>
+          <p className="text-center text-xs text-[#cfd9e0]">Cargando el comprobante…</p>
         </div>
       ) : state === 'missing' ? (
-        <div className="flex flex-col items-center gap-3 px-2 py-6 text-center">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full border border-white/10 bg-[#0d263a] text-[#6f7a83]"><ImageOff size={24} /></span>
-          <div className="space-y-1">
-            <p className="text-sm font-bold text-[#f0fae8]">No encontramos el comprobante</p>
-            <p className="mx-auto max-w-xs text-xs leading-relaxed text-[#8a929a]">
-              La imagen ya no está guardada: se borra cuando se descarta el movimiento en Pendientes, o si el registro se eliminó.
-            </p>
+        <div className="space-y-3">
+          <div className="flex flex-col items-center gap-3 px-2 py-6 text-center">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full border border-white/10 bg-[#282f38] text-[#cfd9e0]"><ImageOff size={24} /></span>
+            <div className="space-y-1">
+              <p className="text-sm font-bold text-[#f0fae8]">No encontramos el comprobante</p>
+              <p className="mx-auto max-w-xs text-xs leading-relaxed text-[#cfd9e0]">
+                La imagen ya no está guardada: se borra cuando se descarta el movimiento en Pendientes, o si el registro se eliminó.
+              </p>
+            </div>
           </div>
-          <Button type="button" variant="secondary" size="sm" onClick={() => setOpen(false)}>Cerrar</Button>
+          <div className="modal-actions flex gap-2 pt-2">
+            <Button type="button" variant="secondary" className="flex-1" onClick={() => setOpen(false)}>Cerrar</Button>
+          </div>
         </div>
       ) : (
         <div className="space-y-3">
@@ -87,11 +91,11 @@ export function AttachmentButton({ attachmentId, label = 'Ver comprobante', comp
               ? <img src={`data:${file!.mime};base64,${file!.data}`} alt="Comprobante" className="mx-auto max-h-[60vh] w-auto max-w-full" />
               : <div className="flex flex-col items-center gap-2 px-4 py-8 text-center"><FileText size={36} className="text-brand-300" /><p className="break-all text-sm font-semibold text-[#f0fae8]">{downloadName}</p></div>}
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="flex items-center gap-1.5 text-[11px] text-[#8a929a]"><Send size={11} className="text-sky-300" /> {kb(file!.data)} KB</p>
+          <div className="modal-actions flex flex-wrap items-center justify-between gap-2">
+            <p className="flex items-center gap-1.5 text-[11px] text-[#cfd9e0]"><Send size={11} className="text-sky-300" /> {kb(file!.data)} KB</p>
             <div className="flex items-center gap-2">
               <a href={href || undefined} target="_blank" rel="noreferrer" aria-disabled={!href}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#0d263a] px-2.5 py-1.5 text-xs font-semibold text-[#c7ccd1] transition hover:text-white">
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#282f38] px-2.5 py-1.5 text-xs font-semibold text-[#c7ccd1] transition hover:text-white">
                 <ExternalLink size={13} /> Abrir
               </a>
               <a href={href || undefined} download={downloadName} aria-disabled={!href}

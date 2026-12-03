@@ -79,7 +79,7 @@ export function VariableBudgetsCard({ salary }: { salary: SalaryState }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-semibold text-[#9aa4ac]">
+        <div className="flex items-center gap-2 text-xs font-semibold text-[#d3dde3]">
           <Fuel size={14} className="text-amber-300" />
           Gastos ocasionales · sin fecha ni valor fijo
         </div>
@@ -126,9 +126,9 @@ export function VariableBudgetsCard({ salary }: { salary: SalaryState }) {
             const over = spent > b.amount
             const pct = b.amount ? (spent / b.amount) * 100 : 0
             return (
-              <div key={b.id} className={clsx('rounded-xl border bg-[#0d263a] p-3 space-y-2', over ? 'border-red-500/40' : 'border-amber-500/30')}>
+              <div key={b.id} className={clsx('rounded-xl border bg-[#282f38] p-3 space-y-2', over ? 'border-red-500/40' : 'border-amber-500/30')}>
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-semibold text-[#f0fae8] truncate">{b.concept}{b.paymentDay ? <span className="text-[10px] font-normal text-[#8a929a]"> · día {b.paymentDay}</span> : null}</p>
+                  <p className="text-sm font-semibold text-[#f0fae8] truncate">{b.concept}{b.paymentDay ? <span className="text-[10px] font-normal text-[#cfd9e0]"> · día {b.paymentDay}</span> : null}</p>
                   <div className="flex items-center gap-1.5 flex-shrink-0">
                     <button
                       type="button"
@@ -154,9 +154,9 @@ export function VariableBudgetsCard({ salary }: { salary: SalaryState }) {
                   <div className="border-t border-white/10 pt-2 space-y-1">
                     {mine.map((s) => (
                       <div key={s.id} className="flex items-center justify-between gap-2 text-[11px]">
-                        <span className="min-w-0 text-[#9aa4ac]">
+                        <span className="min-w-0 text-[#d3dde3]">
                           {shortDate(s.date)}
-                          {s.notes && <span className="block break-words text-[10px] italic text-[#8a929a]">{s.notes}</span>}
+                          {s.notes && <span className="block break-words text-[10px] italic text-[#cfd9e0]">{s.notes}</span>}
                         </span>
                         <span className="flex items-center gap-1.5">
                           <span className="font-mono text-[#f0fae8]">−{formatCOP(s.amount)}</span>
@@ -165,7 +165,7 @@ export function VariableBudgetsCard({ salary }: { salary: SalaryState }) {
                             onClick={async () => {
                               if (await ask('¿Eliminar este gasto registrado?', { title: 'Eliminar gasto' })) removeSpend(s.id).catch(() => showToast('No se pudo eliminar', 'error'))
                             }}
-                            className="p-0.5 text-[#8a929a] hover:text-red-400 transition"
+                            className="p-0.5 text-[#cfd9e0] hover:text-red-400 transition"
                             aria-label="Eliminar gasto"
                           >
                             <Trash2 size={11} />
@@ -190,7 +190,7 @@ export function VariableBudgetsCard({ salary }: { salary: SalaryState }) {
           <ObservationField value={spend.notes} onChange={(notes) => setSpend({ ...spend, notes })} />
           <AttachmentPicker file={file} onChange={setFile} />
           {error && <p className="text-xs text-red-400">{error}</p>}
-          <div className="flex gap-2 pt-2">
+          <div className="modal-actions flex gap-2 pt-2">
             <Button type="button" variant="secondary" className="flex-1" onClick={() => setSpendFor(null)}>Cancelar</Button>
             <Button type="submit" className="flex-1" disabled={saving} notched>{saving ? 'Guardando…' : 'Registrar gasto'}</Button>
           </div>

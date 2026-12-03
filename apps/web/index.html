@@ -8,9 +8,68 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+    <style>
+    /* Loading screen: the same markup is in #root (before any JS) and in the React app (while the session is checked) */
+    html, body { background: #14181d; margin: 0; }
+    .boot { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #14181d; color: #f0fae8; font-family: 'Inter', system-ui, sans-serif; }
+    .boot-glow { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .55; pointer-events: none; }
+    .boot-glow-a { width: 460px; height: 460px; left: 50%; top: 38%; margin: -230px 0 0 -300px; background: radial-gradient(circle, rgba(52,160,164,.38), transparent 68%); animation: boot-drift-a 9s ease-in-out infinite alternate; }
+    .boot-glow-b { width: 420px; height: 420px; left: 50%; top: 52%; margin: -210px 0 0 -90px; background: radial-gradient(circle, rgba(30,96,145,.42), transparent 68%); animation: boot-drift-b 11s ease-in-out infinite alternate; }
+    .boot-core { position: relative; display: flex; flex-direction: column; align-items: center; gap: 14px; animation: boot-in .6s cubic-bezier(.16,1,.3,1) both; }
+    .boot-logo { position: relative; width: 132px; height: 132px; display: flex; align-items: center; justify-content: center; }
+    .boot-ring { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-linecap: round; }
+    .boot-ring circle { stroke-width: 2.2; }
+    .boot-ring-a { animation: boot-spin 2.6s linear infinite; }
+    .boot-ring-a circle { stroke: #52b69a; stroke-dasharray: 96 250; filter: drop-shadow(0 0 5px rgba(82,182,154,.7)); }
+    .boot-ring-b { animation: boot-spin 4.2s linear infinite reverse; }
+    .boot-ring-b circle { stroke: #1fb4e2; stroke-width: 1.6; stroke-dasharray: 34 262; opacity: .75; }
+    .boot-mark { width: 70px; height: 70px; filter: drop-shadow(0 0 16px rgba(82,182,154,.5)); animation: boot-float 2.4s ease-in-out infinite alternate; }
+    .boot-bar { transform-box: fill-box; transform-origin: 50% 100%; animation: boot-rise 1.5s ease-in-out infinite; }
+    .boot-bar.b2 { animation-delay: .18s; }
+    .boot-bar.b3 { animation-delay: .36s; }
+    .boot-name { margin: 6px 0 0; font-family: 'Silkscreen', 'Inter', system-ui, sans-serif; font-size: 15px; letter-spacing: .22em; text-transform: uppercase; color: #52b69a; }
+    .boot-msgs { position: relative; margin: 0; height: 18px; width: 240px; text-align: center; font-size: 13px; color: #d3dde3; }
+    .boot-msgs span { position: absolute; inset: 0; opacity: 0; animation: boot-msg 6s ease-in-out infinite; }
+    .boot-msgs span:nth-child(2) { animation-delay: 2s; }
+    .boot-msgs span:nth-child(3) { animation-delay: 4s; }
+    .boot-track { position: relative; display: block; width: 190px; height: 3px; border-radius: 3px; overflow: hidden; background: rgba(255,255,255,.09); }
+    .boot-fill { position: absolute; top: 0; bottom: 0; width: 42%; border-radius: 3px; background: linear-gradient(90deg, transparent, #52b69a, #d9ed92); animation: boot-slide 1.35s ease-in-out infinite; }
+    @keyframes boot-in { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+    @keyframes boot-spin { to { transform: rotate(360deg); } }
+    @keyframes boot-float { from { transform: translateY(3px); } to { transform: translateY(-4px); } }
+    @keyframes boot-rise { 0%, 100% { transform: scaleY(.25); } 45%, 60% { transform: scaleY(1); } }
+    @keyframes boot-msg { 0% { opacity: 0; transform: translateY(5px); } 8%, 30% { opacity: 1; transform: none; } 38%, 100% { opacity: 0; transform: translateY(-5px); } }
+    @keyframes boot-slide { from { transform: translateX(-110%); } to { transform: translateX(260%); } }
+    @keyframes boot-drift-a { from { transform: translate(-30px, -10px); } to { transform: translate(50px, 30px); } }
+    @keyframes boot-drift-b { from { transform: translate(40px, 20px); } to { transform: translate(-40px, -30px); } }
+    @media (prefers-reduced-motion: reduce) {
+      .boot *, .boot { animation-duration: 0.001s !important; animation-iteration-count: 1 !important; }
+      .boot-msgs span:first-child { opacity: 1; }
+    }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+    <div class="boot" role="status" aria-live="polite" aria-label="Cargando Gastos Hogar">
+      <span class="boot-glow boot-glow-a"></span><span class="boot-glow boot-glow-b"></span>
+      <div class="boot-core">
+        <div class="boot-logo">
+          <svg class="boot-ring boot-ring-a" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55" /></svg>
+          <svg class="boot-ring boot-ring-b" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="47" /></svg>
+          <svg class="boot-mark" viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M12 0H64V52L52 64H0V12Z" fill="#52b69a" />
+            <path d="M32 11 55 30H48V53H16V30H9Z" fill="#1f252c" />
+            <rect class="boot-bar b1" x="22" y="40" width="6" height="8" rx="1.5" fill="#d9ed92" />
+            <rect class="boot-bar b2" x="29" y="34" width="6" height="14" rx="1.5" fill="#d9ed92" />
+            <rect class="boot-bar b3" x="36" y="28" width="6" height="20" rx="1.5" fill="#d9ed92" />
+          </svg>
+        </div>
+        <p class="boot-name">Gastos Hogar</p>
+        <p class="boot-msgs" aria-hidden="true"><span>Abriendo tu sesión…</span><span>Trayendo tus cuentas…</span><span>Poniendo todo en orden…</span></p>
+        <span class="boot-track" aria-hidden="true"><span class="boot-fill"></span></span>
+      </div>
+    </div>
+  </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

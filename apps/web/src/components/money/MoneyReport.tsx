@@ -88,10 +88,10 @@ function spendsOf(salary: SalaryState, expenses: any[], paymentIndex: Map<string
 
 /** Up / down / same against the previous period, in words and with an arrow (never color alone). */
 function Change({ now, before, invert = false }: { now: number; before: number; invert?: boolean }) {
-  if (before <= 0) return <span className="text-[11px] text-[#8a929a]">sin datos del período anterior</span>
+  if (before <= 0) return <span className="text-[11px] text-[#cfd9e0]">sin datos del período anterior</span>
   const diff = now - before
   const p = Math.round((Math.abs(diff) / before) * 100)
-  if (p < 3) return <span className="inline-flex items-center gap-1 text-[11px] text-[#9aa4ac]"><Minus size={12} aria-hidden="true" /> igual que el período anterior</span>
+  if (p < 3) return <span className="inline-flex items-center gap-1 text-[11px] text-[#d3dde3]"><Minus size={12} aria-hidden="true" /> igual que el período anterior</span>
   const up = diff > 0
   const bad = invert ? !up : up
   const Icon = up ? ArrowUpRight : ArrowDownRight
@@ -102,7 +102,7 @@ function Change({ now, before, invert = false }: { now: number; before: number; 
   )
 }
 
-const card = 'rounded-2xl border border-white/10 bg-[#0a1f2f] p-4 sm:p-5 space-y-3 shadow-xl'
+const card = 'rounded-2xl border border-white/10 bg-[#1f252c] p-4 sm:p-5 space-y-3 shadow-xl'
 const eyebrow = 'font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold'
 
 /**
@@ -217,21 +217,21 @@ export function MoneyReport({ salary, expenses, paymentIndex, abonos, month }: P
         <p className={clsx(eyebrow, 'inline-flex items-center gap-1.5')}><SlidersHorizontal size={12} aria-hidden="true" /> Construir mi reporte</p>
         {customized && <button type="button" onClick={reset} className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-300 hover:text-brand-200"><RotateCcw size={11} aria-hidden="true" /> Incluir todo otra vez</button>}
       </div>
-      <p className="text-[11px] text-[#8a929a] -mt-1">Elige qué gastos entran al reporte. Todo lo de abajo, incluida la comparación con el período anterior, se calcula solo con lo elegido.</p>
+      <p className="text-[11px] text-[#cfd9e0] -mt-1">Elige qué gastos entran al reporte. Todo lo de abajo, incluida la comparación con el período anterior, se calcula solo con lo elegido.</p>
       <div className="flex flex-wrap items-center gap-2">
         <MultiSelect label="Tipos" allLabel="Todos" value={kindSel} onChange={setKindSel}
           options={(Object.keys(TYPE_COLOR) as Kind[]).map((k) => ({ value: k, label: KIND_META[k].label, color: TYPE_COLOR[k], count: nowAll.spends.filter((x) => x.kind === k).length }))} />
         {catOptions.length > 0 && <MultiSelect label="Categorías" allLabel="Todas" value={catSel} onChange={setCatSel} options={catOptions} />}
         {allTags.length > 0 && <MultiSelect label="Etiquetas" allLabel="Todas" value={tagSel} onChange={setTagSel} options={tagOptions} />}
         <button type="button" onClick={() => setPickOpen((o) => !o)} aria-expanded={pickOpen}
-          className={clsx('inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition', removedCount > 0 ? 'border-brand-400/60 bg-brand-500/10 text-white' : 'border-white/10 bg-[#0d263a] text-[#c7ccd1] hover:text-white')}>
+          className={clsx('inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition', removedCount > 0 ? 'border-brand-400/60 bg-brand-500/10 text-white' : 'border-white/10 bg-[#282f38] text-[#c7ccd1] hover:text-white')}>
           <ListChecks size={13} aria-hidden="true" /> Elegir gastos uno por uno{removedCount > 0 ? ` · ${removedCount} quitados` : ''}
           <ChevronDown size={12} className={clsx('transition-transform', pickOpen && 'rotate-180')} aria-hidden="true" />
         </button>
       </div>
       {pickOpen && (
-        <div className="rounded-xl border border-white/10 bg-[#0d263a] p-2 space-y-1">
-          <div className="flex items-center justify-between px-1.5 pb-1 text-[11px] text-[#8a929a]">
+        <div className="rounded-xl border border-white/10 bg-[#282f38] p-2 space-y-1">
+          <div className="flex items-center justify-between px-1.5 pb-1 text-[11px] text-[#cfd9e0]">
             <span>{pickable.filter((x) => !excluded.includes(x.id)).length} de {pickable.length} incluidos</span>
             <span className="flex gap-3">
               <button type="button" className="font-semibold text-brand-300 hover:text-brand-200" onClick={() => setExcluded((e) => e.filter((id) => !pickable.some((x) => x.id === id)))}>Marcar todos</button>
@@ -243,11 +243,11 @@ export function MoneyReport({ salary, expenses, paymentIndex, abonos, month }: P
               const on = !excluded.includes(x.id)
               return (
                 <li key={x.id}>
-                  <label className={clsx('flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-xs cursor-pointer transition hover:bg-white/5', on ? 'text-[#f0fae8]' : 'text-[#5f6a72]')}>
+                  <label className={clsx('flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-xs cursor-pointer transition hover:bg-white/5', on ? 'text-[#f0fae8]' : 'text-[#cfd9e0]')}>
                     <input type="checkbox" checked={on} onChange={() => toggleOne(x.id)} />
                     <span className="h-2 w-2 flex-shrink-0 rounded-full" style={{ backgroundColor: TYPE_COLOR[x.kind] }} aria-hidden="true" />
                     <span className={clsx('min-w-0 flex-1 truncate', !on && 'line-through')}>{x.concept}</span>
-                    <span className="hidden sm:inline text-[10px] text-[#8a929a]">{categoryLabel(x.category)} · {format(x.date, 'd MMM', { locale: es })}</span>
+                    <span className="hidden sm:inline text-[10px] text-[#cfd9e0]">{categoryLabel(x.category)} · {format(x.date, 'd MMM', { locale: es })}</span>
                     <span className="font-mono tabular-nums">{formatCOP(x.amount)}</span>
                   </label>
                 </li>
@@ -266,9 +266,9 @@ export function MoneyReport({ salary, expenses, paymentIndex, abonos, month }: P
     return (
       <div className="space-y-4">
         {nowAll.spends.length > 0 && builder}
-        <div className="notch bg-[#0a1f2f] border border-white/10 text-center py-12 px-6">
+        <div className="notch bg-[#1f252c] border border-white/10 text-center py-12 px-6">
           <p className="text-sm font-bold text-[#f0fae8]">{nowAll.spends.length > 0 ? 'Con lo que elegiste no queda ningún gasto' : 'Aún no hay gastos en este período'}</p>
-          <p className="text-xs text-[#8a929a] mt-1">{nowAll.spends.length > 0 ? 'Incluye algún tipo, categoría o gasto en "Construir mi reporte".' : 'Cuando pagues fijos o registres gastos, aquí verás en qué se va tu dinero.'}</p>
+          <p className="text-xs text-[#cfd9e0] mt-1">{nowAll.spends.length > 0 ? 'Incluye algún tipo, categoría o gasto en "Construir mi reporte".' : 'Cuando pagues fijos o registres gastos, aquí verás en qué se va tu dinero.'}</p>
         </div>
       </div>
     )
@@ -282,16 +282,16 @@ export function MoneyReport({ salary, expenses, paymentIndex, abonos, month }: P
         <p className={eyebrow}>Del {periodText}</p>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-xs text-[#9aa4ac]">Gastaste</p>
+            <p className="text-xs text-[#d3dde3]">Gastaste</p>
             <p className="text-3xl font-bold font-mono tabular-nums text-[#f0fae8]">{formatCOP(total)}</p>
             <Change now={total} before={prevTotal} />
             {tagSel.length > 0 && pendingTotal > 0 && (
-              <p className="mt-1 text-[11px] text-[#9aa4ac]">Además faltan <span className="font-mono font-semibold text-[#dcf1eb]">{formatCOP(pendingTotal)}</span> por pagar con {tagSel.length === 1 ? 'esa etiqueta' : 'esas etiquetas'} (no se suman aquí).</p>
+              <p className="mt-1 text-[11px] text-[#d3dde3]">Además faltan <span className="font-mono font-semibold text-[#dcf1eb]">{formatCOP(pendingTotal)}</span> por pagar con {tagSel.length === 1 ? 'esa etiqueta' : 'esas etiquetas'} (no se suman aquí).</p>
             )}
           </div>
           {now.income > 0 && (
             <div className="text-right">
-              <p className="text-xs text-[#9aa4ac]">de lo que entró</p>
+              <p className="text-xs text-[#d3dde3]">de lo que entró</p>
               <p className="text-lg font-bold font-mono tabular-nums text-[#dcf1eb]">{formatCOP(now.income)}</p>
               <p className={clsx('text-[11px] font-semibold', total > now.income ? 'text-red-300' : 'text-brand-300')}>
                 {total > now.income ? `te pasaste ${formatCOP(total - now.income)}` : `quedan ${formatCOP(now.income - total)} (${100 - pct(total, now.income)}%)`}
@@ -304,7 +304,7 @@ export function MoneyReport({ salary, expenses, paymentIndex, abonos, month }: P
             <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/[0.06]" role="img" aria-label={`Gastaste el ${pct(total, now.income)}% de lo que entró`}>
               <div className={clsx('h-full rounded-full', total > now.income ? 'bg-red-400' : 'bg-brand-400')} style={{ width: `${Math.min(100, pct(total, now.income))}%` }} />
             </div>
-            <p className="text-[11px] text-[#8a929a]">Gastaste el {pct(total, now.income)}% de lo que entró. Cuenta lo que salió de tus cuentas: lo pagado en efectivo sin cuenta no se suma.</p>
+            <p className="text-[11px] text-[#cfd9e0]">Gastaste el {pct(total, now.income)}% de lo que entró. Cuenta lo que salió de tus cuentas: lo pagado en efectivo sin cuenta no se suma.</p>
           </div>
         )}
       </section>
@@ -323,13 +323,13 @@ export function MoneyReport({ salary, expenses, paymentIndex, abonos, month }: P
       {tagRows.length > 0 && (
         <section className={card} aria-label="Por etiqueta">
           <p className={clsx(eyebrow, 'inline-flex items-center gap-1.5')}><TagIcon size={12} aria-hidden="true" /> Por etiqueta</p>
-          <p className="text-[11px] text-[#8a929a] -mt-1">
+          <p className="text-[11px] text-[#cfd9e0] -mt-1">
             <span className="font-semibold text-[#c7ccd1]">Pagado</span> es plata que ya salió y pesa en lo gastado.
             {' '}<span className="font-semibold text-[#c7ccd1]">Pendiente</span> es lo que falta pagar con esa etiqueta en el período (fijos sin pagar y lo que queda de los estimados de ocasionales): no se suma a lo gastado.
           </p>
-          <div className="flex flex-wrap gap-3 text-[10px] text-[#9aa4ac]" aria-hidden="true">
-            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-[3px] bg-[#9aa4ac]" /> Pagado</span>
-            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-[3px]" style={{ background: 'repeating-linear-gradient(45deg, #9aa4ac 0 2px, transparent 2px 5px)', outline: '1px solid #9aa4ac66' }} /> Pendiente</span>
+          <div className="flex flex-wrap gap-3 text-[10px] text-[#d3dde3]" aria-hidden="true">
+            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-[3px] bg-[#d3dde3]" /> Pagado</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-[3px]" style={{ background: 'repeating-linear-gradient(45deg, #d3dde3 0 2px, transparent 2px 5px)', outline: '1px solid #a9b3bb66' }} /> Pendiente</span>
           </div>
           <ul className="space-y-3.5">
             {tagRows.map((r) => (
@@ -339,18 +339,18 @@ export function MoneyReport({ salary, expenses, paymentIndex, abonos, month }: P
                   <span className="text-xs text-[#c7ccd1]">
                     <span className="font-mono font-bold text-[#f0fae8]">{formatCOP(r.paid)}</span> pagado
                     {r.pending > 0 && <> · <span className="font-mono text-[#dcf1eb]">{formatCOP(r.pending)}</span> pendiente</>}
-                    {total > 0 && r.paid > 0 && <span className="text-[#8a929a]"> · {pct(r.paid, total)}% de lo gastado</span>}
+                    {total > 0 && r.paid > 0 && <span className="text-[#cfd9e0]"> · {pct(r.paid, total)}% de lo gastado</span>}
                   </span>
                 </div>
                 <div className="mt-1.5 flex h-2.5 w-full gap-[2px] overflow-hidden rounded-[4px] bg-white/[0.05]" role="img" aria-label={`${r.tag.name}: pagado ${formatCOP(r.paid)}, pendiente ${formatCOP(r.pending)}`}>
                   {r.paid > 0 && <div className="h-full rounded-[4px]" title={`Pagado: ${formatCOP(r.paid)}`} style={{ width: `${(r.paid / tagMax) * 100}%`, backgroundColor: r.tag.color }} />}
                   {r.pending > 0 && <div className="h-full rounded-[4px]" title={`Pendiente: ${formatCOP(r.pending)}`} style={{ width: `${(r.pending / tagMax) * 100}%`, background: `repeating-linear-gradient(45deg, ${r.tag.color} 0 2px, transparent 2px 5px)`, outline: `1px solid ${r.tag.color}88`, outlineOffset: '-1px' }} />}
                 </div>
-                <p className="mt-1 text-[11px] text-[#8a929a]">
+                <p className="mt-1 text-[11px] text-[#cfd9e0]">
                   {r.byKind.map((k) => `${KIND_META[k.k].label.toLowerCase()} ${formatCOP(k.value)}`).join(' · ') || 'sin pagos todavía'}
                 </p>
                 {r.pendingItems.length > 0 && (
-                  <p className="text-[11px] text-[#9aa4ac]">
+                  <p className="text-[11px] text-[#d3dde3]">
                     Falta: {r.pendingItems.map((p) => `${p.concept} (${formatCOP(p.amount)}${p.estimate ? ' aprox.' : ''})`).join(' · ')}
                   </p>
                 )}
@@ -378,10 +378,10 @@ export function MoneyReport({ salary, expenses, paymentIndex, abonos, month }: P
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <p className="text-sm font-semibold text-[#f0fae8]">{M.label} <span className="font-mono text-xs text-[#9aa4ac]">· {pct(x.value, total)}%</span></p>
+                    <p className="text-sm font-semibold text-[#f0fae8]">{M.label} <span className="font-mono text-xs text-[#d3dde3]">· {pct(x.value, total)}%</span></p>
                     <p className="font-mono text-sm font-bold tabular-nums text-[#f0fae8]">{formatCOP(x.value)}</p>
                   </div>
-                  <p className="text-[11px] text-[#8a929a]">{x.count} {x.count === 1 ? 'pago' : 'pagos'} · es {M.what}.</p>
+                  <p className="text-[11px] text-[#cfd9e0]">{x.count} {x.count === 1 ? 'pago' : 'pagos'} · es {M.what}.</p>
                   <Change now={x.value} before={x.before} />
                 </div>
               </li>
@@ -394,13 +394,13 @@ export function MoneyReport({ salary, expenses, paymentIndex, abonos, month }: P
         {/* What weighs the most */}
         <section className={card} aria-label="Lo que más pesa">
           <p className={eyebrow}>¿En qué se te fue más?</p>
-          <p className="text-[11px] text-[#8a929a] -mt-1">Por categoría, sumando fijos, adicionales y ocasionales.</p>
+          <p className="text-[11px] text-[#cfd9e0] -mt-1">Por categoría, sumando fijos, adicionales y ocasionales.</p>
           <ul className="space-y-2.5">
             {topCats.map(([label, value]) => (
               <li key={label} title={`${label}: ${formatCOP(value)} (${pct(value, total)}%)`}>
                 <div className="flex items-baseline justify-between gap-3 text-xs">
                   <span className="truncate font-semibold text-[#dcf1eb]">{label}</span>
-                  <span className="whitespace-nowrap font-mono text-[#c7ccd1]">{formatCOP(value)} <span className="text-[#8a929a]">· {pct(value, total)}%</span></span>
+                  <span className="whitespace-nowrap font-mono text-[#c7ccd1]">{formatCOP(value)} <span className="text-[#cfd9e0]">· {pct(value, total)}%</span></span>
                 </div>
                 <div className="mt-1 h-2 w-full rounded-[4px] bg-white/[0.05]">
                   <div className="h-full rounded-[4px]" style={{ width: `${Math.max(2, (value / maxCat) * 100)}%`, backgroundColor: BAR }} />
@@ -408,7 +408,7 @@ export function MoneyReport({ salary, expenses, paymentIndex, abonos, month }: P
               </li>
             ))}
             {restCats > 0 && (
-              <li className="flex items-baseline justify-between gap-3 text-xs text-[#9aa4ac]">
+              <li className="flex items-baseline justify-between gap-3 text-xs text-[#d3dde3]">
                 <span>Otras {cats.length - topCats.length} categorías</span>
                 <span className="font-mono">{formatCOP(restCats)} · {pct(restCats, total)}%</span>
               </li>
@@ -425,7 +425,7 @@ export function MoneyReport({ salary, expenses, paymentIndex, abonos, month }: P
                 <span className="h-2.5 w-2.5 flex-shrink-0 rounded-full" style={{ backgroundColor: TYPE_COLOR[x.kind] }} aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-[#f0fae8]">{x.concept}</p>
-                  <p className="text-[11px] text-[#8a929a]">{KIND_META[x.kind].label} · {categoryLabel(x.category)} · {format(x.date, "d 'de' MMM", { locale: es })}</p>
+                  <p className="text-[11px] text-[#cfd9e0]">{KIND_META[x.kind].label} · {categoryLabel(x.category)} · {format(x.date, "d 'de' MMM", { locale: es })}</p>
                 </div>
                 <p className="font-mono text-sm font-bold tabular-nums text-[#f0fae8]">{formatCOP(x.amount)}</p>
               </li>
@@ -445,13 +445,13 @@ export function MoneyReport({ salary, expenses, paymentIndex, abonos, month }: P
               { label: 'Promedio por día', value: formatCOP(Math.round(perDay)) },
               { label: 'Día de más gasto', value: worstDay ? `${format(new Date(`${worstDay[0]}T12:00:00`), "d MMM", { locale: es })} · ${formatCOP(worstDay[1])}` : '—' },
             ].map((k) => (
-              <div key={k.label} className="rounded-xl border border-white/10 bg-[#0d263a] p-3">
-                <p className="text-[10px] uppercase tracking-wider text-[#8a929a]">{k.label}</p>
+              <div key={k.label} className="rounded-xl border border-white/10 bg-[#282f38] p-3">
+                <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">{k.label}</p>
                 <p className="mt-0.5 text-sm font-bold font-mono text-[#f0fae8]">{k.value}</p>
               </div>
             ))}
           </div>
-          <p className="text-xs text-[#9aa4ac]">
+          <p className="text-xs text-[#d3dde3]">
             En promedio se van {formatCOP(Math.round(perDay))} al día en gastos no planeados
             {topAddCat ? `, sobre todo en "${topAddCat[0]}" (${formatCOP(topAddCat[1])})` : ''}.
             {' '}<Change now={additionalTotal} before={prevAdditional} />

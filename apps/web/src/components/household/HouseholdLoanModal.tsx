@@ -120,7 +120,7 @@ export function HouseholdLoanModal({ open, onClose, householdId, members, guestI
   return (
     <Modal open={open} onClose={onClose} title="Registrar préstamo">
       <form onSubmit={onSave} className="space-y-4">
-        <p className="text-xs text-[#9aa4ac]">
+        <p className="text-xs text-[#d3dde3]">
           Para dinero que uno le prestó al otro. Queda como una deuda de quien lo recibió: se puede abonar, cruzar con otras deudas y avisa cuando se acerque la fecha acordada.
         </p>
 
@@ -142,7 +142,7 @@ export function HouseholdLoanModal({ open, onClose, householdId, members, guestI
 
         {/* How it is paid back */}
         <div className="space-y-2">
-          <p className="text-xs font-semibold text-[#9aa4ac]">¿Cómo se va a pagar?</p>
+          <p className="text-xs font-semibold text-[#d3dde3]">¿Cómo se va a pagar?</p>
           <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Forma de pago">
             {PLANS.map((p) => (
               <button
@@ -151,10 +151,10 @@ export function HouseholdLoanModal({ open, onClose, householdId, members, guestI
                 role="radio"
                 aria-checked={plan === p.id}
                 onClick={() => { setPlan(p.id); setError(null) }}
-                className={clsx('text-left rounded-xl border px-2.5 py-2 transition', plan === p.id ? 'border-brand-400/70 bg-brand-500/10' : 'border-white/10 bg-[#0d263a]/50 hover:border-white/25')}
+                className={clsx('text-left rounded-xl border px-2.5 py-2 transition', plan === p.id ? 'border-brand-400/70 bg-brand-500/10' : 'border-white/10 bg-[#282f38]/50 hover:border-white/25')}
               >
                 <span className="block text-xs font-semibold text-[#f0fae8]">{p.label}</span>
-                <span className="block text-[10px] text-[#8a929a] leading-snug mt-0.5">{p.hint}</span>
+                <span className="block text-[10px] text-[#cfd9e0] leading-snug mt-0.5">{p.hint}</span>
               </button>
             ))}
           </div>
@@ -174,18 +174,18 @@ export function HouseholdLoanModal({ open, onClose, householdId, members, guestI
 
         {/* The schedule that will be created */}
         {installments.length > 1 && (
-          <div className="rounded-xl border border-white/10 bg-[#0d263a] p-3 space-y-1.5">
-            <p className="text-[10px] uppercase tracking-wider text-[#8a929a]">Plan de pagos</p>
+          <div className="rounded-xl border border-white/10 bg-[#282f38] p-3 space-y-1.5">
+            <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">Plan de pagos</p>
             <ul className="space-y-1 max-h-40 overflow-y-auto pr-1">
               {installments.map((p) => (
                 <li key={p.number} className="flex items-center justify-between gap-3 text-xs font-mono">
-                  <span className="text-[#9aa4ac]">Cuota {p.number}/{p.of}{p.dueDate ? ` · ${format(p.dueDate, "d 'de' MMM yyyy", { locale: es })}` : ''}</span>
+                  <span className="text-[#d3dde3]">Cuota {p.number}/{p.of}{p.dueDate ? ` · ${format(p.dueDate, "d 'de' MMM yyyy", { locale: es })}` : ''}</span>
                   <span className="font-bold text-[#f0fae8]">{formatCOP(p.amount)}</span>
                 </li>
               ))}
             </ul>
             <p className="flex justify-between gap-3 border-t border-white/10 pt-1.5 text-xs font-mono">
-              <span className="text-[#9aa4ac]">Total</span>
+              <span className="text-[#d3dde3]">Total</span>
               <span className="font-bold text-amber-300">{formatCOP(installments.reduce((s, p) => s + p.amount, 0))}</span>
             </p>
           </div>
@@ -193,7 +193,7 @@ export function HouseholdLoanModal({ open, onClose, householdId, members, guestI
 
         <Input label="Notas" placeholder="Opcional" value={notes} onChange={(e) => setNotes(e.target.value)} />
         {error && <p className="text-xs text-red-400">{error}</p>}
-        <div className="flex gap-2 pt-2">
+        <div className="modal-actions flex gap-2 pt-2">
           <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>Cancelar</Button>
           <Button type="submit" className="flex-1" disabled={saving} notched>{saving ? 'Guardando…' : 'Registrar préstamo'}</Button>
         </div>

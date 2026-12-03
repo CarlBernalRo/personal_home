@@ -60,7 +60,7 @@ export function IncomeFormModal({ open, onClose, salary }: { open: boolean; onCl
         <Input label="Fecha" type="date" {...form.register('date')} />
         <AccountSelect label="¿A qué cuenta llegó?" accounts={salary.accounts} value={account} onChange={setAccount} noneLabel="Sin sumar a una cuenta" />
         <AttachmentPicker file={file} onChange={setFile} />
-        <div className="flex gap-2 pt-2">
+        <div className="modal-actions flex gap-2 pt-2">
           <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>Cancelar</Button>
           <Button type="submit" className="flex-1" disabled={saving} notched>{saving ? 'Guardando…' : 'Guardar ingreso'}</Button>
         </div>

@@ -7,10 +7,10 @@
   --brand-light: #52b69a;
   --brand-dark: #168aad;
   --brand-neon: #d9ed92;
-  --bg: #051018;
-  --surface: #0a1f2f;
-  --surface-2: #0d263a;
-  --surface-3: #133e5f;
+  --bg: #14181d;
+  --surface: #1f252c;
+  --surface-2: #282f38;
+  --surface-3: #323b46;
   --text: #f0fae8;
   --text-2: #dcf1eb;
   --text-3: #97d4c3;
@@ -26,15 +26,15 @@
   body {
     font-family: 'Inter', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
-    background-color: #051018;
+    background-color: #14181d;
     color: #f0fae8;
     overflow-x: hidden;
     overscroll-behavior-y: none;
     /* Subtle, atmospheric ambient gradients that keep dark mode deep and crisp */
     background-image:
-      radial-gradient(ellipse 70% 45% at 50% -10%, rgba(52, 160, 164, 0.08) 0%, rgba(22, 138, 173, 0.03) 40%, transparent 70%),
-      radial-gradient(ellipse 60% 40% at 85% 90%, rgba(30, 96, 145, 0.10) 0%, transparent 65%),
-      radial-gradient(ellipse 50% 35% at 15% 40%, rgba(82, 182, 154, 0.04) 0%, transparent 60%);
+      radial-gradient(ellipse 70% 45% at 50% -10%, rgba(82, 182, 154, 0.03) 0%, rgba(22, 138, 173, 0.01) 40%, transparent 70%),
+      radial-gradient(ellipse 60% 40% at 85% 90%, rgba(82, 182, 154, 0.025) 0%, transparent 65%),
+      radial-gradient(ellipse 50% 35% at 15% 40%, rgba(56, 189, 248, 0.02) 0%, transparent 60%);
     background-attachment: fixed;
   }
 }
@@ -60,13 +60,34 @@
 }
 @media (prefers-reduced-motion: reduce) { .modal-backdrop { animation: none; } }
 
-/* Phones: dialogs rise from the bottom like a sheet; from sm up the card keeps its scale-in */
+/* Below the desktop width, dialogs rise from the bottom like a sheet */
 .sheet-in { animation: sheetIn 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
-@media (min-width: 640px) { .sheet-in { animation: scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1); } }
 @keyframes sheetIn {
   from { transform: translateY(100%); }
   to   { transform: translateY(0); }
 }
+/* Dialogs: the action row (Cancelar / Siguiente / Guardar…) stays in the footer. With little content it sits at the
+   bottom of the dialog; with a lot, it stays in view while the form scrolls under it. */
+.modal-body { display: flex; flex-direction: column; --mpl: 1.5rem; --mpr: 1.25rem; --mpb: calc(1rem + env(safe-area-inset-bottom)); }
+.modal-body.modal-body-sheet { --mpl: 1rem; --mpr: 1rem; }
+/* what holds the row grows to the height of the dialog, so the row can go to the bottom of it */
+.modal-body :has(.modal-actions) { display: flex; flex-direction: column; flex: 1 0 auto; }
+.modal-body .modal-actions {
+  position: sticky; bottom: 0; z-index: 10; margin-top: auto !important;
+  margin-left: calc(var(--mpl) * -1); margin-right: calc(var(--mpr) * -1); margin-bottom: calc(var(--mpb) * -1);
+  padding: 0.75rem var(--mpr) var(--mpb) var(--mpl);
+  background: #1f252c; border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+/* the space that the row's margin used to give the last field */
+.modal-body :has(> .modal-actions) > :nth-last-child(2) { margin-bottom: 1rem; }
+
+/* Desktop: dialogs are a panel on the right half of the screen and slide in from the right */
+.panel-in { animation: panelIn 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes panelIn {
+  from { transform: translateX(100%); }
+  to   { transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) { .panel-in { animation: none; } }
 
 /* Phones: a field smaller than 16px makes iOS zoom the page when it is focused, and it stays zoomed after the
    keyboard closes (the screen "stuck at half"). 16px keeps the page exactly as it was. */
@@ -109,15 +130,15 @@
 }
 
 .radial-glow {
-  background-color: #051018;
+  background-color: #14181d;
   background-image:
-    radial-gradient(ellipse 70% 40% at 50% -10%, rgba(52, 160, 164, 0.07) 0%, rgba(22, 138, 173, 0.03) 40%, transparent 75%),
-    radial-gradient(circle 650px at 85% 90%, rgba(30, 96, 145, 0.09) 0%, transparent 70%),
-    radial-gradient(circle 500px at 15% 45%, rgba(82, 182, 154, 0.04) 0%, transparent 60%);
+    radial-gradient(ellipse 70% 40% at 50% -10%, rgba(82, 182, 154, 0.14) 0%, rgba(22, 138, 173, 0.03) 40%, transparent 75%),
+    radial-gradient(circle 650px at 85% 90%, rgba(82, 182, 154, 0.025) 0%, transparent 70%),
+    radial-gradient(circle 500px at 15% 45%, rgba(56, 189, 248, 0.02) 0%, transparent 60%);
 }
 
 .radial-glow-purple {
-  background: radial-gradient(circle at 50% -10%, rgba(52, 160, 164, 0.12) 0%, rgba(22, 138, 173, 0.06) 40%, transparent 70%);
+  background: radial-gradient(circle at 50% -10%, rgba(82, 182, 154, 0.2) 0%, rgba(22, 138, 173, 0.06) 40%, transparent 70%);
 }
 
 /* ── Retro-futuristic cut-corner notch geometry ── */
@@ -185,7 +206,7 @@ input[type="checkbox"] {
   height: 16px;
   transform: rotate(45deg);
   border: 1.5px solid rgba(82, 182, 154, 0.45) !important;
-  background-color: #0a1f2f !important;
+  background-color: #1f252c !important;
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   display: inline-flex !important;
@@ -216,7 +237,7 @@ input[type="checkbox"]:checked::after {
   display: block;
   width: 4px;
   height: 7px;
-  border: solid #051018;
+  border: solid #14181d;
   border-width: 0 2px 2px 0;
   transform: rotate(-45deg) translate(-0.5px, -0.5px);
 }
@@ -242,7 +263,7 @@ input[type="checkbox"].checkbox-purple:checked::after {
   display: block;
   width: 4px;
   height: 7px;
-  border: solid #051018;
+  border: solid #14181d;
   border-width: 0 2px 2px 0;
   transform: rotate(-45deg) translate(-0.5px, -0.5px);
 }
@@ -339,14 +360,14 @@ a:not(.sidebar-nav-item):hover svg:not(.animate-spin):not([data-static]):not(.si
 @media (hover: hover) {
 .sidebar-nav-item:not(.is-collapsed):not(.is-mobile-nav):hover {
   transform: translateX(3px);
-  background: rgba(52, 160, 164, 0.08) !important;
+  background: rgba(82, 182, 154, 0.09) !important;
   border-color: rgba(52, 160, 164, 0.30) !important;
   box-shadow: 0 4px 14px -2px rgba(5, 16, 24, 0.6);
 }
 
 .sidebar-nav-item.is-collapsed:hover {
   transform: scale(1.05);
-  background: rgba(52, 160, 164, 0.08) !important;
+  background: rgba(82, 182, 154, 0.09) !important;
   border-color: rgba(52, 160, 164, 0.30) !important;
 }
 
@@ -377,15 +398,15 @@ a:not(.sidebar-nav-item):hover svg:not(.animate-spin):not([data-static]):not(.si
 
 /* ── Global Dark Mode Theme Overrides (Palette: Teal / Ocean / Yale Blue) ── */
 body { color: #f0fae8; }
-.bg-white { background-color: #0a1f2f !important; }
-.bg-gray-50 { background-color: #0d263a !important; }
+.bg-white { background-color: #1f252c !important; }
+.bg-gray-50 { background-color: #282f38 !important; }
 .bg-gray-50\/60 { background-color: rgba(13, 38, 58, 0.6) !important; }
 .bg-gray-50\/80 { background-color: rgba(13, 38, 58, 0.8) !important; }
-.bg-gray-100 { background-color: #102d44 !important; }
-.bg-gray-200 { background-color: #133e5f !important; }
+.bg-gray-100 { background-color: #282f38 !important; }
+.bg-gray-200 { background-color: #323b46 !important; }
 .bg-gray-900 { background-color: var(--brand) !important; }
 
-.border-gray-50 { border-color: rgba(52, 160, 164, 0.08) !important; }
+.border-gray-50 { border-color: rgba(82, 182, 154, 0.09) !important; }
 .border-gray-100 { border-color: rgba(52, 160, 164, 0.15) !important; }
 .border-gray-200 { border-color: rgba(52, 160, 164, 0.25) !important; }
 .border-gray-300 { border-color: rgba(82, 182, 154, 0.35) !important; }
@@ -405,10 +426,10 @@ body { color: #f0fae8; }
 .hover\:bg-gray-50:hover,
 .hover\:bg-gray-50\/60:hover,
 .hover\:bg-gray-50\/80:hover {
-  background-color: rgba(52, 160, 164, 0.08) !important;
+  background-color: rgba(82, 182, 154, 0.09) !important;
 }
 .hover\:bg-gray-100:hover {
-  background-color: rgba(52, 160, 164, 0.12) !important;
+  background-color: rgba(82, 182, 154, 0.2) !important;
 }
 .hover\:bg-gray-200:hover {
   background-color: rgba(52, 160, 164, 0.18) !important;
@@ -441,7 +462,7 @@ body { color: #f0fae8; }
   transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
 }
 .interactive-hover:hover {
-  background-color: rgba(52, 160, 164, 0.08) !important;
+  background-color: rgba(82, 182, 154, 0.09) !important;
   border-color: rgba(52, 160, 164, 0.35) !important;
   box-shadow: 0 4px 20px -2px rgba(5, 16, 24, 0.7);
 }
@@ -477,7 +498,7 @@ body { color: #f0fae8; }
 .text-red-500,
 .text-red-600 { color: #f87171 !important; }
 
-.bg-brand-50 { background-color: rgba(52, 160, 164, 0.12) !important; }
+.bg-brand-50 { background-color: rgba(82, 182, 154, 0.2) !important; }
 .hover\:bg-brand-50:hover { background-color: rgba(52, 160, 164, 0.18) !important; }
 .hover\:bg-brand-100:hover { background-color: rgba(52, 160, 164, 0.24) !important; }
 .text-brand-600 { color: #52b69a !important; }
@@ -486,7 +507,7 @@ body { color: #f0fae8; }
 input:not([type="checkbox"]):not([type="radio"]),
 select,
 textarea {
-  background-color: #0d263a !important;
+  background-color: #282f38 !important;
   border-color: rgba(52, 160, 164, 0.25) !important;
   color: #f0fae8 !important;
 }
@@ -528,7 +549,7 @@ textarea:focus {
 
 /* Shimmer Skeleton */
 .skeleton {
-  background: linear-gradient(90deg, #0a1f2f 25%, #133e5f 50%, #0a1f2f 75%);
+  background: linear-gradient(90deg, #1f252c 25%, #323b46 50%, #1f252c 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
 }
@@ -544,7 +565,7 @@ textarea:focus {
 }
 
 ::-webkit-scrollbar-track {
-  background: #051018;
+  background: #14181d;
   border-radius: 9999px;
 }
 
@@ -567,7 +588,7 @@ textarea:focus {
 @supports not selector(::-webkit-scrollbar) {
   * {
     scrollbar-width: thin;
-    scrollbar-color: #34a0a4 #051018;
+    scrollbar-color: #34a0a4 #14181d;
   }
 }
 
@@ -650,7 +671,7 @@ textarea:focus {
   --family-gradient: linear-gradient(110deg, #d9ed92, #76c893, #34a0a4, #168aad, #76c893, #d9ed92);
   border: 1px solid transparent;
   background:
-    linear-gradient(#0d263a, #0d263a) padding-box,
+    linear-gradient(#282f38, #282f38) padding-box,
     var(--family-gradient) border-box;
   background-size: 100% 100%, 250% 100%;
   background-position: 0 0, 0% 50%;

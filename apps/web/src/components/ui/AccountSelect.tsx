@@ -37,11 +37,11 @@ export function AccountSelect({ label, accounts, value, onChange, noneLabel = 'S
         ]}
       />
       {acc && parent && outflow > 0 && !hideBalance ? (
-        <p className="text-[11px] text-[#8a929a]">Sale del dinero de {parent.name} (le quedarán {cop(parent.balance - outflow)}) y queda anotado aparte en {acc.name}.</p>
+        <p className="text-[11px] text-[#cfd9e0]">Sale del dinero de {parent.name} (le quedarán {cop(parent.balance - outflow)}) y queda anotado aparte en {acc.name}.</p>
       ) : acc && outflow > 0 && !hideBalance && (
         acc.balance < outflow
           ? <p className="text-[11px] text-red-300">Esta cuenta tiene {cop(acc.balance)} y el pago es de {cop(outflow)}: quedaría en negativo.</p>
-          : <p className="text-[11px] text-[#8a929a]">Le quedarán {cop(acc.balance - outflow)}.</p>
+          : <p className="text-[11px] text-[#cfd9e0]">Le quedarán {cop(acc.balance - outflow)}.</p>
       )}
     </div>
   )

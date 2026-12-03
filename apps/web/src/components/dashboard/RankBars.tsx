@@ -25,7 +25,7 @@ export function RankBars({ items, label }: { items: RankItem[]; label: string })
                 <span className="truncate">{i.label}</span>
               </span>
               <span className="flex-shrink-0 font-mono font-semibold text-[#f3f5f6]">
-                {formatCOP(i.value)} <span className="font-normal text-[#8a929a]">· {pct}%</span>
+                {formatCOP(i.value)} <span className="font-normal text-[#cfd9e0]">· {pct}%</span>
               </span>
             </div>
             <div className="mt-1 h-1.5 w-full rounded-full bg-white/[0.06]" aria-hidden="true">
