@@ -149,7 +149,7 @@ export function TelegramForm() {
       ) : linked ? (
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-400/25 bg-emerald-400/[0.06] p-3">
-            <p className="flex items-center gap-2 text-sm font-semibold text-emerald-200"><ShieldCheck size={15} /> Telegram vinculado</p>
+            <p className="flex items-center gap-2 text-sm font-semibold text-emerald-500"><ShieldCheck size={15} /> Telegram vinculado</p>
             <button type="button" disabled={busy} onClick={unlink} className="flex items-center gap-1.5 text-xs font-semibold text-red-300 hover:text-red-200 disabled:opacity-50">
               <Unlink size={13} /> Desvincular
             </button>

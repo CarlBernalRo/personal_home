@@ -230,7 +230,7 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
         {block('Lo que debes', 'Cada deuda con la compra de la que viene. Con "Ver en la cronología" ves cómo se llegó a ella.', owe, 'text-amber-300/80')}
         {block('Lo que te deben', 'Lo que otros te deben y de qué compra viene.', owed, 'text-sky-300/80')}
         {block('Entre otros del hogar', 'Deudas entre los demás integrantes.', rest, 'text-[#d3dde3]')}
-        {owe.length === 0 && owed.length === 0 && <p className="rounded-xl border border-emerald-400/20 bg-emerald-500/[0.06] p-3 text-xs text-emerald-200">Tú estás al día: no debes ni te deben nada.</p>}
+        {owe.length === 0 && owed.length === 0 && <p className="rounded-xl border border-emerald-400/20 bg-emerald-500/[0.06] p-3 text-xs text-emerald-500">Tú estás al día: no debes ni te deben nada.</p>}
       </div>
     )
   }
@@ -513,7 +513,7 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
           <p className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 p-3 text-sm font-semibold text-emerald-300">✅ No hay nada por saldar en este hogar.</p>
         )}
         {mine.length === 0 && others.length > 0 && (
-          <p className="rounded-xl border border-emerald-400/20 bg-emerald-500/[0.06] p-3 text-xs text-emerald-200">Estás al día. Abajo están los caminos de los demás.</p>
+          <p className="rounded-xl border border-emerald-400/20 bg-emerald-500/[0.06] p-3 text-xs text-emerald-500">Estás al día. Abajo están los caminos de los demás.</p>
         )}
         <div className="space-y-2">{mine.map(pathCard)}</div>
         {others.length > 0 && (

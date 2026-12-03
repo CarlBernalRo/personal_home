@@ -9,6 +9,10 @@ export interface HouseholdReceivable {
   from: string
   name: string
   amount: number
+  /** For drawing it like the household screen does: the debtor's photo and colour, and the user's colour there. */
+  photo?: string | null
+  color?: string
+  myColor?: string
 }
 
 export interface HouseholdStanding {

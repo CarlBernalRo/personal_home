@@ -168,16 +168,18 @@ export default function MoneyPage() {
     const t = params.get('tipo') as FlowKind | null
     return t && FLOW_KINDS.some((k) => k.id === t) ? [t] : []
   })
-  const [statusFilter, setStatusFilter] = useState<StatusKey | null>(null)
+  const [statusFilter, setStatusFilter] = useState<StatusKey[]>([])
+  const wantStatus = (k: StatusKey) => statusFilter.length === 0 || statusFilter.includes(k)
+  const toggleStatus = (k: StatusKey) => setStatusFilter((cur) => (cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k]))
   const [accountFilter, setAccountFilter] = useState<string[]>(() => (params.get('cuenta') ? [params.get('cuenta')!] : []))
   const [categories, setCategories] = useState<string[]>([])
   // whose movements: 'me' and/or family members (empty = everybody)
   const [people, setPeople] = useState<string[]>([])
   const wantPerson = (who: string) => people.length === 0 || people.includes(who)
   const toggleCategory = (c: string) => setCategories((prev) => (prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]))
-  const clearFilters = () => { setKinds([]); setStatusFilter(null); setAccountFilter([]); setCategories([]); setPeople([]) }
+  const clearFilters = () => { setKinds([]); setStatusFilter([]); setAccountFilter([]); setCategories([]); setPeople([]) }
   // the state of the fixed expenses belongs to the period it was picked in
-  useEffect(() => { setStatusFilter(null) }, [month])
+  useEffect(() => { setStatusFilter([]) }, [month])
   // a filter that came in the URL is applied once; the URL is then cleaned so a reload starts fresh
   useEffect(() => {
     if (!params.get('tipo') && !params.get('cuenta')) return
@@ -353,21 +355,21 @@ export default function MoneyPage() {
   const entries: TimelineEntry[] = [...rows
     .filter(() => wantPerson('me'))
     .filter(() => wantKind('fixed') && categories.length === 0)
-    .filter((r) => !statusFilter || statusGroup(entryStatusKey(r)) === statusFilter)
+    .filter((r) => wantStatus(statusGroup(entryStatusKey(r))))
     .filter((r) => byAccount(entryAccountId(r))),
     // a family member's: only the kind and state filters apply (accounts and categories are mine)
     ...sharedEntries
       .filter((e) => wantPerson(e.owner!.uid) && wantKind('fixed') && categories.length === 0 && accountFilter.length === 0)
-      .filter((e) => !statusFilter || statusGroup(entryStatusKey(e)) === statusFilter),
+      .filter((e) => wantStatus(statusGroup(entryStatusKey(e)))),
   ]
   const items = allItems
     .filter((i) => wantPerson(i.owner?.uid ?? 'me'))
-    .filter(() => !statusFilter)
+    .filter(() => statusFilter.length === 0)
     .filter((i) => wantKind(i.kind))
     .filter((i) => i.kind === 'reminder' ? accountFilter.length === 0 : byAccount(i.accountId, i.toAccountId))
     .filter((i) => categories.length === 0 || (!!i.category && categories.includes(i.category)))
-  const filtering = kinds.length > 0 || !!statusFilter || accountFilter.length > 0 || categories.length > 0 || people.length > 0
-  const showBudgets = !statusFilter && accountFilter.length === 0 && categories.length === 0 && wantKind('occasional') && wantPerson('me')
+  const filtering = kinds.length > 0 || statusFilter.length > 0 || accountFilter.length > 0 || categories.length > 0 || people.length > 0
+  const showBudgets = statusFilter.length === 0 && accountFilter.length === 0 && categories.length === 0 && wantKind('occasional') && wantPerson('me')
 
   // ── Period summary ──────────────────────────────────────────────────────────
   const sumOf = (k: FlowKind) => allItems.filter((i) => i.kind === k && !i.history && !i.cash).reduce((s, i) => s + Math.abs(i.amount), 0)
@@ -550,15 +552,15 @@ export default function MoneyPage() {
                 Pagado <span className="font-mono font-bold text-brand-300">{formatCOP(fixedPaid)}</span>
                 {fixedOwed > 0 && <> · falta <span className="font-mono font-bold text-[#f0fae8]">{formatCOP(fixedOwed)}</span></>}
               </p>
-              <SegmentedBar label="Estado de los gastos fijos del período" parts={progressParts} total={progressTotal} activeKey={statusFilter} onSelect={(k) => { if (statusFilter !== k) sections.open('movimientos'); setStatusFilter((cur) => (cur === k ? null : (k as StatusKey))) }} />
+              <SegmentedBar label="Estado de los gastos fijos del período" parts={progressParts} total={progressTotal} activeKey={statusFilter.length === 1 ? statusFilter[0] : null} onSelect={(k) => { if (!statusFilter.includes(k as StatusKey)) sections.open('movimientos'); toggleStatus(k as StatusKey) }} />
               <ul className="flex flex-wrap gap-x-2 gap-y-1.5">
                 {progressParts.map((p) => (
                   <li key={p.key}>
                     <button
                       type="button"
-                      onClick={() => { if (statusFilter !== p.key) sections.open('movimientos'); setStatusFilter((cur) => (cur === p.key ? null : p.key)) }}
-                      aria-pressed={statusFilter === p.key}
-                      className={clsx('flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] transition', statusFilter === p.key ? 'border-white/40 bg-white/10' : 'border-transparent hover:bg-white/5', p.count === 0 && statusFilter !== p.key && 'opacity-40')}
+                      onClick={() => { if (!statusFilter.includes(p.key)) sections.open('movimientos'); toggleStatus(p.key) }}
+                      aria-pressed={statusFilter.includes(p.key)}
+                      className={clsx('flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] transition', statusFilter.includes(p.key) ? 'border-white/40 bg-white/10' : 'border-transparent hover:bg-white/5', p.count === 0 && !statusFilter.includes(p.key) && 'opacity-40')}
                     >
                       <span className="w-2.5 h-2.5 rounded-[3px] flex-shrink-0" style={{ backgroundColor: p.color }} aria-hidden="true" />
                       <span className="text-[#c7ccd1]">{p.label}</span>
@@ -721,12 +723,13 @@ export default function MoneyPage() {
                 {categoryOptions.length > 0 && (
                   <MultiSelect label="Categoría" allLabel="Todas" value={categories} onChange={setCategories} options={categoryOptions} />
                 )}
-                {statusFilter && (
-                  <button type="button" onClick={() => setStatusFilter(null)} className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/5" style={{ borderColor: STATUS_META[statusFilter].dot }} title="Quitar este filtro">
-                    <span className="w-2 h-2 rounded-[3px]" style={{ backgroundColor: STATUS_META[statusFilter].dot }} aria-hidden="true" />
-                    Fijos {STATUS_META[statusFilter].label.toLowerCase()} <X size={11} aria-hidden="true" />
-                  </button>
-                )}
+                <MultiSelect
+                  label="Estado"
+                  allLabel="Todos"
+                  value={statusFilter}
+                  onChange={(v) => setStatusFilter(v as StatusKey[])}
+                  options={progressParts.map((p) => ({ value: p.key, label: p.label, color: p.color, count: p.count }))}
+                />
                 {filtering && (
                   <button type="button" onClick={clearFilters} className="ml-auto inline-flex items-center gap-1 text-[11px] font-semibold text-brand-300 hover:text-brand-200 transition">
                     <X size={11} aria-hidden="true" /> Quitar filtros

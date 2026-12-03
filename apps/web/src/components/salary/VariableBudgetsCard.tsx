@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { Trash2, Fuel } from 'lucide-react'
+import { Trash2, Fuel, Plus } from 'lucide-react'
 import { clsx } from 'clsx'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -79,14 +79,13 @@ export function VariableBudgetsCard({ salary }: { salary: SalaryState }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-semibold text-[#d3dde3]">
-          <Fuel size={14} className="text-amber-300" />
-          Gastos ocasionales · sin fecha ni valor fijo
-        </div>
+        <p className="text-xs font-semibold text-[#f3f5f6]">
+          Gastos ocasionales <span className="font-normal text-[#cfd9e0]">· sin fecha ni valor fijo</span>
+        </p>
       </div>
 
       {active.length === 0 ? null : (
-        <div className="space-y-2.5">
+        <div className="space-y-1.5">
           {active.map((b) => {
             if (b.source === 'household-debt') {
               const paid = inRange.filter((s) => s.budgetId === b.id).reduce((sum, s) => sum + s.amount, 0)
@@ -115,6 +114,9 @@ export function VariableBudgetsCard({ salary }: { salary: SalaryState }) {
                     household: names[r.householdId] ?? 'Hogar',
                     name: r.name,
                     amount: r.amount,
+                    photo: r.photo ?? null,
+                    color: r.color,
+                    myColor: r.myColor,
                   }))}
                   meta={`Abonado este período ${formatCOP(paid)}`}
                   note={b.notes}
@@ -126,32 +128,42 @@ export function VariableBudgetsCard({ salary }: { salary: SalaryState }) {
             const over = spent > b.amount
             const pct = b.amount ? (spent / b.amount) * 100 : 0
             return (
-              <div key={b.id} className={clsx('rounded-xl border bg-[#282f38] p-3 space-y-2', over ? 'border-red-500/40' : 'border-amber-500/30')}>
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-semibold text-[#f0fae8] truncate">{b.concept}{b.paymentDay ? <span className="text-[10px] font-normal text-[#cfd9e0]"> · día {b.paymentDay}</span> : null}</p>
-                  <div className="flex items-center gap-1.5 flex-shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => openSpend(b)}
-                      className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-brand-600 hover:bg-brand-500 text-white border border-brand-400/40 transition"
-                    >
-                      Registrar
-                    </button>
-                  </div>
+              <div key={b.id} className={clsx('rounded-xl border border-dashed px-3 py-3 bg-gradient-to-br via-[#282f38] to-[#282f38]', over ? 'border-red-400/60 from-red-500/[0.12] shadow-[0_0_28px_-14px_rgba(239,68,68,0.7)]' : 'border-amber-400/50 from-amber-500/[0.12] shadow-[0_0_28px_-14px_rgba(245,158,11,0.7)]')}>
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg border border-amber-400/50 bg-amber-500/20 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.35)]" aria-hidden="true">
+                    <Fuel size={14} />
+                  </span>
+                  <p className="min-w-0 flex-1 truncate text-sm font-semibold text-[#f3f5f6]">
+                    {b.concept}{b.paymentDay ? <span className="text-[11px] font-normal text-[#cfd9e0]"> · día {b.paymentDay}</span> : null}
+                  </p>
+                  <span className="flex-shrink-0 font-mono text-xs text-[#d3dde3]">
+                    <span className={clsx('font-bold', over ? 'text-red-300' : 'text-[#f3f5f6]')}>{formatCOP(spent)}</span> / {formatCOP(b.amount)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => openSpend(b)}
+                    aria-label={`Registrar gasto de ${b.concept}`}
+                    className="inline-flex flex-shrink-0 items-center gap-1 rounded-lg border border-amber-400/60 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-300 transition hover:bg-amber-500/25"
+                  >
+                    <Plus size={12} aria-hidden="true" /> <span className="hidden sm:inline">Registrar</span>
+                  </button>
                 </div>
 
-                <ProgressBar value={pct} color={over ? '#ef4444' : '#f59e0b'} size="sm" />
-                <div className="flex justify-between text-[11px] font-mono">
-                  <span className="text-[#c7ccd1]">
-                    Gastado <span className={clsx('font-bold', over ? 'text-red-300' : 'text-[#f0fae8]')}>{formatCOP(spent)}</span> de {formatCOP(b.amount)}
-                  </span>
-                  <span className={over ? 'text-red-300' : 'text-amber-200'}>
-                    {over ? `Excedido ${formatCOP(spent - b.amount)}` : `Reservado ${formatCOP(b.amount - spent)}`}
-                  </span>
+                <div className="mt-2.5 space-y-1 sm:pl-[38px]">
+                  {/* how much of the estimate is gone, in a bright bar with its percentage */}
+                  <div className="flex items-center gap-2">
+                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label={`${b.concept}: ${Math.round(pct)}% gastado`}>
+                      <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.min(100, Math.max(pct, pct > 0 ? 3 : 0))}%`, background: over ? 'linear-gradient(90deg,#f87171,#ef4444)' : 'linear-gradient(90deg,#f59e0b,#fde047)', boxShadow: pct > 0 ? `0 0 10px ${over ? 'rgba(239,68,68,.6)' : 'rgba(245,158,11,.6)'}` : undefined }} />
+                    </div>
+                    <span className={clsx('w-10 flex-shrink-0 text-right font-mono text-[11px] font-bold', over ? 'text-red-300' : 'text-amber-300')}>{Math.round(pct)}%</span>
+                  </div>
+                  <p className={clsx('text-[11px]', over ? 'text-red-300' : 'text-[#d3dde3]')}>
+                    {over ? `Te pasaste por ${formatCOP(spent - b.amount)}` : spent === 0 ? `Sin gastos este período · ${formatCOP(b.amount)} reservados` : `Quedan ${formatCOP(b.amount - spent)} reservados`}
+                  </p>
                 </div>
 
                 {mine.length > 0 && (
-                  <div className="border-t border-white/10 pt-2 space-y-1">
+                  <div className="mt-2 space-y-1 border-t border-white/[0.06] pt-2 pl-[38px]">
                     {mine.map((s) => (
                       <div key={s.id} className="flex items-center justify-between gap-2 text-[11px]">
                         <span className="min-w-0 text-[#d3dde3]">

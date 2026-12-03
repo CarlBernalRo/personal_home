@@ -27,6 +27,10 @@ interface HouseholdRecords {
  * abonos they paid, which are real money out. Only loads when `enabled`, so users without a
  * household-linked expense cost no reads.
  */
+// the same member colours as the household screen (validated for dark surfaces with the dataviz skill)
+const PALETTE = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9', '#e66767']
+const memberColor = (members: string[], uid: string) => PALETTE[Math.max(0, members.indexOf(uid)) % PALETTE.length]
+
 export function useHouseholdOwed(enabled: boolean) {
   const { user, profile } = useAuth()
   const ids = getHouseholdIds(profile)
@@ -122,7 +126,11 @@ export function useHouseholdOwed(enabled: boolean) {
   const owed = useMemo(() => standings.reduce((s, x) => s + x.owes, 0), [standings])
 
   /** Who owes the user what, in every household. */
-  const receivables = useMemo(() => standings.flatMap((s) => s.receivables), [standings])
+  const receivables = useMemo(() => records.flatMap((r, i) => {
+    const members = (r.household.members as string[] | undefined) ?? []
+    const photos = (r.household.memberPhotos as Record<string, string | null> | undefined) ?? {}
+    return standings[i]?.receivables.map((x) => ({ ...x, photo: photos[x.from] ?? null, color: memberColor(members, x.from), myColor: memberColor(members, user?.uid ?? '') })) ?? []
+  }), [records, standings, user])
 
   return { owed, owedAt, undatedOwedAt, lines, receivables, abonos, standings, loading }
 }

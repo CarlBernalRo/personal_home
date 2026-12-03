@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import { Fragment, useEffect, useRef } from 'react'
 import { format, startOfDay } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { clsx } from 'clsx'
@@ -104,6 +104,15 @@ const ORDER: FlowItem['kind'][] = ['reminder', 'income', 'occasional', 'addition
  * The whole pay period in one vertical timeline, newest first: incomes, fixed expenses (with their payment
  * state and the balance left after each), occasional and additional spends, household abonos and transfers.
  */
+/** The nearest ancestor that scrolls (the list's pane on a wide screen); none means the page itself scrolls (a phone). */
+function scrollParent(el: HTMLElement): HTMLElement | null {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY
+    if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p
+  }
+  return null
+}
+
 export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, showBudgets, onSelect, onOpenItem, periods = [], extras = [], variable, top, filtering, onClearFilter, accounts = [] }: Props) {
   const { tags } = useTags()
   const today = new Date()
@@ -175,8 +184,79 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
   const markerBefore = showToday ? (daysShown.find((d) => d !== NO_DAY && d <= todayKey) ?? null) : null
   const markerAtEnd = showToday && markerBefore === null
 
+  // opening the list (or coming back to a range that holds today) lands on today: the marker goes near the top of the
+  // pane, with what is coming right under it. Only once per range, so it never fights someone who is scrolling.
+  const todayRef = useRef<HTMLLIElement>(null)
+  const landed = useRef<string | null>(null)
+  const rangeKey = `${bounds.start.getTime()}-${bounds.end.getTime()}`
+  // started on the first render where today is drawn (the list may still be loading on the first ones), stopped only
+  // when the list goes away
+  const job = useRef<(() => void) | null>(null)
+  useEffect(() => {
+    if (!showToday || landed.current === rangeKey) return
+    const el = todayRef.current
+    if (!el) return
+    job.current?.()
+    landed.current = rangeKey
+    job.current = (() => {
+    // the list is still filling in above today for a moment (accounts, shared expenses, reminders): wait until it holds
+    // still, then glide down to today, so the person sees there is more above. If they touch the scroll first, leave it.
+    const list = el.closest('ol')?.parentElement ?? el.parentElement!
+    let quiet = 0
+    let settled = false
+    // our own glide instead of scrollIntoView's smooth mode (the browser drops that one when anything around it
+    // reflows): it aims at today again on every frame, so it always ends with today on top
+    let frame = 0
+    const glide = () => {
+      settled = true
+      stop()
+      // the marker moves to another day as the list fills in, and React then draws it as a new element: always use
+      // the one on screen now, never the one there was when this started
+      const cur = () => todayRef.current
+      if (!cur()?.isConnected) return
+      const pane = scrollParent(cur()!)
+      const targetOf = () => {
+        const el = cur()
+        if (!el?.isConnected) return pane ? pane.scrollTop : window.scrollY
+        const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0
+        const top = pane ? pane.getBoundingClientRect().top : 0
+        const now = pane ? pane.scrollTop : window.scrollY
+        const max = pane ? pane.scrollHeight - pane.clientHeight : document.documentElement.scrollHeight - window.innerHeight
+        return Math.max(0, Math.min(max, now + el.getBoundingClientRect().top - top - margin))
+      }
+      const from = pane ? pane.scrollTop : window.scrollY
+      const start = performance.now()
+      const duration = 700
+      const step = (t: number) => {
+        const k = Math.min(1, (t - start) / duration)
+        const ease = 1 - Math.pow(1 - k, 3)
+        const y = from + (targetOf() - from) * ease
+        if (pane) pane.scrollTop = y
+        else window.scrollTo(0, y)
+        if (k < 1) frame = requestAnimationFrame(step)
+      }
+      frame = requestAnimationFrame(step)
+    }
+    const ro = new ResizeObserver(() => { window.clearTimeout(quiet); quiet = window.setTimeout(glide, 350) })
+    ro.observe(list)
+    const max = window.setTimeout(glide, 1500)
+    function stop() {
+      ro.disconnect(); window.clearTimeout(quiet); window.clearTimeout(max)
+      window.removeEventListener('wheel', cancel); window.removeEventListener('touchstart', cancel); window.removeEventListener('keydown', cancel); window.removeEventListener('pointerdown', cancel)
+    }
+    function cancel() { settled = true; stop() }
+    window.addEventListener('wheel', cancel, { passive: true })
+    window.addEventListener('touchstart', cancel, { passive: true })
+    window.addEventListener('keydown', cancel)
+    window.addEventListener('pointerdown', cancel)
+    // torn down before it moved (React's development double mount, or a filter hiding today): try again next time
+    return () => { stop(); cancelAnimationFrame(frame); if (!settled) landed.current = null }
+    })()
+  })
+  useEffect(() => () => { job.current?.(); job.current = null }, [])
+
   const marker = (
-    <li className="relative pl-9 py-1">
+    <li ref={todayRef} className="relative scroll-mt-24 pl-9 py-1 lg:scroll-mt-2">
       <span className="absolute left-[7px] top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-brand-400 ring-4 ring-brand-400/20" />
       <span className="text-[10px] font-bold uppercase tracking-widest text-brand-300">
         Hoy · {format(today, "d 'de' MMMM", { locale: es })}
