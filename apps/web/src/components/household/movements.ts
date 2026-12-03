@@ -31,6 +31,10 @@ export interface Movement {
   debt?: Rec
   /** Someone registered it for someone else (a guest's payment). */
   registeredBy?: string
+  /** expense: how it was split — each participant's part, and what each one put in. */
+  split?: { uid: string; share: number; paid: number }[]
+  /** expense: 'equal' | 'percentage' | 'fixed' */
+  splitMode?: string
 }
 
 const pairOf = (x: string, y: string) => (x < y ? [x, y] : [y, x]) as [string, string]
@@ -41,7 +45,7 @@ export function householdMovements(input: { expenses: Rec[]; debts: Rec[]; cross
   const debtById = new Map(rows.map((d) => [d.id as string, d]))
   const counterpart = (d: Rec) => creditorOf(d as any, members)
 
-  type Raw = Omit<Movement, 'after'> & { order: number; touches: [string, string][]; apply: () => void }
+  type Raw = Omit<Movement, 'after'> & { order: number; at: number; touches: [string, string][]; apply: () => void }
   const totals = { debt: new Map<string, number>(), paid: new Map<string, number>(), crossed: new Map<string, number>() }
   const add = (m: Map<string, number>, from: string, to: string, n: number) => m.set(`${from}>${to}`, (m.get(`${from}>${to}`) ?? 0) + n)
   const get = (m: Map<string, number>, from: string, to: string) => m.get(`${from}>${to}`) ?? 0
@@ -51,6 +55,8 @@ export function householdMovements(input: { expenses: Rec[]; debts: Rec[]; cross
     + Math.max(0, get(totals.paid, to, from) - (get(totals.debt, to, from) - get(totals.crossed, to, from)))
 
   const raw: Raw[] = []
+  /** When a record was saved (unknown = 0, so it only falls back to the kind). */
+  const registeredAt = (r: Rec) => (r.createdAt ? toDate(r.createdAt).getTime() : 0)
 
   // shared expenses, with the debts each one left
   const byExpense = new Map<string, Rec[]>()
@@ -62,8 +68,10 @@ export function householdMovements(input: { expenses: Rec[]; debts: Rec[]; cross
     const payers = ((e.contributions as Rec[] | undefined) ?? []).filter((c) => c.status === 'confirmed').map((c) => c.memberId as string)
     const lines = left.map((d) => ({ from: d.debtor as string, to: counterpart(d) ?? '', amount: Number(d.amount), concept: d.concept as string }))
     raw.push({
-      id: `e:${e.id}`, kind: 'expense', date: toDate(e.date), order: 0, title: (e.description as string) || 'Gasto compartido', amount: Number(e.amount) || 0,
+      id: `e:${e.id}`, kind: 'expense', date: toDate(e.date), order: 0, at: registeredAt(e), title: (e.description as string) || 'Gasto compartido', amount: Number(e.amount) || 0,
       from: payers.length === 1 ? payers[0] : undefined, lines, debt: left[0],
+      split: ((e.shares as Rec[] | undefined) ?? []).map((x) => ({ uid: x.memberId as string, share: Number(x.amount) || 0, paid: Number(x.paid) || 0 })),
+      splitMode: e.splitMode as string | undefined,
       touches: lines.filter((l) => l.to).map((l) => pairOf(l.from, l.to)),
       apply: () => { for (const l of lines) if (l.to) add(totals.debt, l.from, l.to, l.amount) },
     })
@@ -74,7 +82,7 @@ export function householdMovements(input: { expenses: Rec[]; debts: Rec[]; cross
     const to = counterpart(d)
     if (!to) continue
     raw.push({
-      id: `d:${d.id}`, kind: 'debt', date: toDate(d.date), order: 0, title: (d.concept as string) || 'Deuda', amount: Number(d.amount),
+      id: `d:${d.id}`, kind: 'debt', date: toDate(d.date), order: 0, at: registeredAt(d), title: (d.concept as string) || 'Deuda', amount: Number(d.amount),
       from: d.debtor, to, lines: [], debt: d, touches: [pairOf(d.debtor, to)],
       apply: () => add(totals.debt, d.debtor, to, Number(d.amount)),
     })
@@ -99,7 +107,7 @@ export function householdMovements(input: { expenses: Rec[]; debts: Rec[]; cross
       const amount = g.reduce((t, a) => t + Number(a.amount), 0)
       const targets = g.map((a) => (a.saldaId ? debtById.get(a.saldaId) : undefined)).filter(Boolean) as Rec[]
       raw.push({
-        id: `p:${k}:${pk}`, kind: 'payment', date: toDate(g[0].date), order: 1, title: targets.length === 1 ? `Pago: ${targets[0].concept}` : targets.length > 1 ? `Pago a ${targets.length} deudas` : 'Pago general',
+        id: `p:${k}:${pk}`, kind: 'payment', date: toDate(g[0].date), order: 1, at: Math.min(...g.map(registeredAt)), title: targets.length === 1 ? `Pago: ${targets[0].concept}` : targets.length > 1 ? `Pago a ${targets.length} deudas` : 'Pago general',
         amount, from, to, lines: g.map((a) => ({ from, to, amount: Number(a.amount), concept: (a.saldaId ? (debtById.get(a.saldaId)?.concept as string) : undefined) ?? 'sin deuda específica' })),
         debt: targets[0], registeredBy: g[0].registeredBy && g[0].registeredBy !== from ? (g[0].registeredBy as string) : undefined,
         touches: [pairOf(from, to)],
@@ -117,15 +125,18 @@ export function householdMovements(input: { expenses: Rec[]; debts: Rec[]; cross
     const y = d2.debtor as string
     const amount = Number(c.amount) || 0
     raw.push({
-      id: `c:${c.id}`, kind: 'cross', date: toDate(c.createdAt ?? d2.date), order: 2, title: 'Cruce', amount, from: c.initiatedBy as string,
+      id: `c:${c.id}`, kind: 'cross', date: toDate(c.createdAt ?? d2.date), order: 2, at: registeredAt(c), title: 'Cruce', amount, from: c.initiatedBy as string,
       lines: [{ from: x, to: y, amount, concept: d1.concept as string }, { from: y, to: x, amount, concept: d2.concept as string }],
       debt: d1, touches: [pairOf(x, y)],
       apply: () => { add(totals.crossed, x, y, amount); add(totals.crossed, y, x, amount) },
     })
   }
 
-  raw.sort((p, q) => p.date.getTime() - q.date.getTime() || p.order - q.order)
-  const out: Movement[] = raw.map(({ order: _o, touches, apply, ...m }) => {
+  // by day; on the same day, in the order they were registered (a payment made before an expense goes first); the
+  // kind only decides when even that is unknown
+  const dayOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  raw.sort((p, q) => dayOf(p.date) - dayOf(q.date) || p.at - q.at || p.order - q.order)
+  const out: Movement[] = raw.map(({ order: _o, at: _a, touches, apply, ...m }) => {
     apply()
     const after = [...new Map(touches.map((t) => [t.join('|'), t])).values()].map(([a, b]) => ({ a, b, aOwes: Math.round(owes(a, b)), bOwes: Math.round(owes(b, a)) }))
     return { ...m, after }
