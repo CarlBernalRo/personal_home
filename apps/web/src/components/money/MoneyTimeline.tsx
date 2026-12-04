@@ -26,7 +26,7 @@ export const FLOW_KINDS: { id: FlowKind; label: string; single: string; color: s
   { id: 'fixed',      label: 'Fijos',       single: 'Fijo',       color: SERIES.fixed,      icon: CalendarCheck },
   { id: 'occasional', label: 'Ocasionales', single: 'Ocasional', color: '#f59e0b',         icon: CalendarClock },
   { id: 'additional', label: 'Adicionales', single: 'Adicional', color: SERIES.additional, icon: ShoppingBag },
-  { id: 'household',  label: 'Hogar',       single: 'Abono hogar',       color: '#38bdf8',         icon: Home },
+  { id: 'household',  label: 'Cuentas compartidas',       single: 'Abono grupo',       color: '#38bdf8',         icon: Home },
   { id: 'transfer',   label: 'Traslados',   single: 'Traslado',   color: '#84cc16',         icon: ArrowLeftRight },
   { id: 'reminder',   label: 'Recordatorios', single: 'Recordatorio', color: '#cbd5e1',       icon: Bell },
 ]
@@ -166,7 +166,7 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
 
   if (entries.length === 0 && items.length === 0) {
     return (
-      <div className="notch bg-[#1f252c] border border-white/10 text-center py-12 px-6">
+      <div className="notch bg-[#181c36] border border-white/10 text-center py-12 px-6">
         <p className="text-sm font-bold text-[#f0fae8]">
           {filtering ? 'No hay movimientos que coincidan con los filtros en este período' : 'No hay movimientos en este período'}
         </p>
@@ -265,13 +265,13 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
   )
 
   return (
-    <div className="bg-[#1f252c] border border-white/10 notch-sm p-3 sm:p-5">
-      <ol className="relative space-y-3">
+    <div className="bg-[#181c36] border border-white/10 notch-sm p-3 sm:p-5">
+      <ol className="stagger relative space-y-3">
         <span className="absolute left-[11px] top-2 bottom-2 w-px bg-white/15" aria-hidden />
 
         {top && !filtering && (
           <li className="relative pl-9">
-            <span className="absolute left-0 top-1 w-6 h-6 rounded-full border-2 border-amber-400 bg-[#1f252c]" />
+            <span className="absolute left-0 top-1 w-6 h-6 rounded-full border-2 border-amber-400 bg-[#181c36]" />
             {top}
           </li>
         )}
@@ -290,7 +290,7 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
             <Fragment key={day}>
               {markerBefore === day && marker}
               <li className="relative pl-9">
-                <span className="absolute left-0 top-1 w-6 h-6 rounded-full flex items-center justify-center border-2 bg-[#1f252c]" style={{ borderColor: nodeColor }}>
+                <span className={`absolute left-0 top-1 w-6 h-6 rounded-full flex items-center justify-center border-2 bg-[#181c36]${fixed.some((e) => ['arrears', 'overdue'].includes(entryStatusKey(e))) ? ' sched-alert' : ''}`} style={{ borderColor: nodeColor, '--alert': 'rgba(244,63,94,0.6)' } as React.CSSProperties}>
                   <span className="text-[10px] font-mono font-bold text-white">{date ? date.getDate() : '·'}</span>
                 </span>
 
@@ -336,7 +336,7 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
                           // a family member's expense stands apart in white (its state still shows in the chip); mine keep the state colour
                           owner
                             ? 'interactive-icon family-row'
-                            : clsx(hasArrears ? 'bg-red-500/[0.08]' : 'bg-[#282f38]', STATUS_META[sk].border, STATUS_META[sk].hover),
+                            : clsx(hasArrears ? 'bg-red-500/[0.08]' : 'bg-[#1f2445]', STATUS_META[sk].border, STATUS_META[sk].hover),
                         )}
                       >
                         <span className="flex items-center gap-2.5 min-w-0">
@@ -429,7 +429,7 @@ function FlowRow({ item, accounts, onOpen, tags }: { item: FlowItem; accounts: A
       // same hover as a fixed expense's row: the border lights up and the icons glow (`interactive-icon`)
       className={clsx(
         'interactive-icon w-full cursor-pointer flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3 text-left px-3 py-2.5 rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400',
-        owner ? 'family-row' : 'border bg-[#282f38] [border-color:var(--row-border)] hover:[border-color:var(--row-border-hover)]',
+        owner ? 'family-row' : 'border bg-[#1f2445] [border-color:var(--row-border)] hover:[border-color:var(--row-border-hover)]',
         isReminder && !owner && 'border-dashed',
         isReminder && item.done && 'opacity-70',
       )}

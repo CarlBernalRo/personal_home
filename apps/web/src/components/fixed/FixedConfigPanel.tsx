@@ -121,7 +121,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
   const toggleShare = (m: string) => link && setLink({ ...link, shares: link.shares.some((s) => s.memberId === m) ? link.shares.filter((s) => s.memberId !== m) : [...link.shares, { memberId: m, percentage: 0 }] })
   const setPercentage = (m: string, v: number) => link && setLink({ ...link, shares: link.shares.map((s) => (s.memberId === m ? { ...s, percentage: Math.max(0, Math.min(100, v)) } : s)) })
   const linkError = !link ? null
-    : !link.shares.some((s) => s.memberId !== userId) ? 'Elige al menos a otra persona del hogar.'
+    : !link.shares.some((s) => s.memberId !== userId) ? 'Elige al menos a otra persona del grupo.'
       : link.splitMode === 'percentage' && link.shares.reduce((n, s) => n + (s.percentage ?? 0), 0) !== 100 ? `Los porcentajes deben sumar 100 (van ${link.shares.reduce((n, s) => n + (s.percentage ?? 0), 0)}).`
         : null
 
@@ -367,8 +367,8 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
   // what a household-debt expense stands for right now, limited to the households it follows
   const owedNowOf = (b: VariableBudget) => salary.variable.householdOwedAt?.(new Date(), b.householdIds) ?? salary.variable.householdOwed ?? 0
   const scopeLabel = (b: VariableBudget) => b.householdIds?.length
-    ? b.householdIds.map((id) => myHouseholds.find((h) => h.id === id)?.name ?? 'Hogar').join(', ')
-    : 'todos mis hogares'
+    ? b.householdIds.map((id) => myHouseholds.find((h) => h.id === id)?.name ?? 'Grupo').join(', ')
+    : 'todos mis grupos'
   const ocasionalTotal = ocasionales.reduce((s, b) => s + (b.source === 'household-debt' ? owedNowOf(b) : b.amount), 0)
 
   return (
@@ -396,7 +396,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
       </div>
 
       {fixedOnly.length + programados.length === 0 && ocasionales.length === 0 ? (
-        <div className="notch bg-[#1f252c] border border-white/10 text-center py-10 px-6">
+        <div className="notch bg-[#181c36] border border-white/10 text-center py-10 px-6">
           <EmptyMark name="list" />
           <p className="text-sm font-bold text-[#f0fae8]">Sin gastos configurados</p>
           <p className="text-xs text-[#cfd9e0] mt-1">Crea un gasto fijo u ocasional para empezar.</p>
@@ -419,7 +419,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
 
         {/* ── Fijos ──────────────────────────────────────────────────────── */}
         <div className="space-y-2.5">
-          <div className="flex items-stretch rounded-xl border border-white/10 bg-[#282f38] overflow-hidden">
+          <div className="flex items-stretch rounded-xl border border-white/10 bg-[#1f2445] overflow-hidden">
             <button
               type="button"
               onClick={() => setOpenFixed((v) => !v)}
@@ -450,7 +450,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
           </div>
 
           {openFixed && (fixedOnly.length === 0 ? (
-            <p className="text-xs text-[#cfd9e0] notch-sm bg-[#1f252c] border border-white/10 px-4 py-3">Sin gastos fijos configurados.</p>
+            <p className="text-xs text-[#cfd9e0] notch-sm bg-[#181c36] border border-white/10 px-4 py-3">Sin gastos fijos configurados.</p>
           ) : (
             <>
               <label className="flex items-center gap-2 px-1 text-[10px] font-semibold text-[#cfd9e0] cursor-pointer select-none">
@@ -472,7 +472,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
                   .map((fe) => {
                     const cat = FIXED_EXPENSE_CATEGORIES.find((c) => c.id === fe.category)
                     return (
-                      <div key={fe.id} className={clsx('flex items-start gap-3 notch-sm border border-white/10 bg-[#1f252c] p-3 transition hover:border-white/20', switchOff(fe) && 'opacity-60')}>
+                      <div key={fe.id} className={clsx('flex items-start gap-3 notch-sm border border-white/10 bg-[#181c36] p-3 transition hover:border-white/20', switchOff(fe) && 'opacity-60')}>
                         <input type="checkbox" aria-label={`Seleccionar ${fe.concept}`} checked={selected.includes(`fixed|${fe.id}`)} onChange={() => toggleRow(`fixed|${fe.id}`)} className="mt-1 flex-shrink-0 cursor-pointer" />
                         <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center notch-sm border border-brand-500/25 bg-brand-500/10 text-brand-300" aria-hidden="true">
                           <AppIcon name={cat?.icon} size={16} />
@@ -498,7 +498,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
                             {fe.household && (
                               <>
                                 <span aria-hidden="true">·</span>
-                                <span className="text-sky-300">Compartido con {myHouseholds.find((h) => h.id === fe.household.householdId)?.name ?? 'un hogar'}</span>
+                                <span className="text-sky-300">Compartido con {myHouseholds.find((h) => h.id === fe.household.householdId)?.name ?? 'un grupo'}</span>
                               </>
                             )}
                           </div>
@@ -526,7 +526,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
 
         {/* ── Programados ────────────────────────────────────────────────── */}
         <div className="space-y-2.5">
-          <div className="flex items-stretch rounded-xl border border-white/10 bg-[#282f38] overflow-hidden">
+          <div className="flex items-stretch rounded-xl border border-white/10 bg-[#1f2445] overflow-hidden">
             <button
               type="button"
               onClick={() => setOpenProgramados((v) => !v)}
@@ -557,7 +557,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
           </div>
 
           {openProgramados && (programados.length === 0 ? (
-            <p className="text-xs text-[#cfd9e0] notch-sm bg-[#1f252c] border border-white/10 px-4 py-3">Sin gastos programados. Usa "Registrar → Programar un pago" para un pago único, como una matrícula o una cuota anual.</p>
+            <p className="text-xs text-[#cfd9e0] notch-sm bg-[#181c36] border border-white/10 px-4 py-3">Sin gastos programados. Usa "Registrar → Programar un pago" para un pago único, como una matrícula o una cuota anual.</p>
           ) : (
             <>
               <label className="flex items-center gap-2 px-1 text-[10px] font-semibold text-[#cfd9e0] cursor-pointer select-none">
@@ -579,7 +579,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
                   .map((fe) => {
                     const cat = FIXED_EXPENSE_CATEGORIES.find((c) => c.id === fe.category)
                     return (
-                      <div key={fe.id} className="flex items-start gap-3 notch-sm border border-white/10 bg-[#1f252c] p-3 transition hover:border-white/20">
+                      <div key={fe.id} className="flex items-start gap-3 notch-sm border border-white/10 bg-[#181c36] p-3 transition hover:border-white/20">
                         <input type="checkbox" aria-label={`Seleccionar ${fe.concept}`} checked={selected.includes(`fixed|${fe.id}`)} onChange={() => toggleRow(`fixed|${fe.id}`)} className="mt-1 flex-shrink-0 cursor-pointer" />
                         <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center notch-sm border border-violet-400/25 bg-violet-400/10 text-violet-300" aria-hidden="true">
                           <AppIcon name={cat?.icon} size={16} />
@@ -620,7 +620,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
 
         {/* ── Ocasionales ────────────────────────────────────────────────── */}
         <div className="space-y-2.5">
-          <div className="flex items-stretch rounded-xl border border-white/10 bg-[#282f38] overflow-hidden">
+          <div className="flex items-stretch rounded-xl border border-white/10 bg-[#1f2445] overflow-hidden">
             <button
               type="button"
               onClick={() => setOpenOcasional((v) => !v)}
@@ -651,7 +651,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
           </div>
 
           {openOcasional && (ocasionales.length === 0 ? (
-            <p className="text-xs text-[#cfd9e0] notch-sm bg-[#1f252c] border border-white/10 px-4 py-3">Sin gastos ocasionales configurados.</p>
+            <p className="text-xs text-[#cfd9e0] notch-sm bg-[#181c36] border border-white/10 px-4 py-3">Sin gastos ocasionales configurados.</p>
           ) : (
             <>
               <label className="flex items-center gap-2 px-1 text-[10px] font-semibold text-[#cfd9e0] cursor-pointer select-none">
@@ -673,7 +673,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
                   .map((b) => {
                     const cat = PERSONAL_CATEGORIES.find((c) => c.id === b.category)
                     return (
-                      <div key={b.id} className={clsx('flex items-start gap-3 notch-sm border border-white/10 bg-[#1f252c] p-3 transition hover:border-white/20', switchOff(b) && 'opacity-60')}>
+                      <div key={b.id} className={clsx('flex items-start gap-3 notch-sm border border-white/10 bg-[#181c36] p-3 transition hover:border-white/20', switchOff(b) && 'opacity-60')}>
                         <input type="checkbox" aria-label={`Seleccionar ${b.concept}`} checked={selected.includes(`oc|${b.id}`)} onChange={() => toggleRow(`oc|${b.id}`)} className="mt-1 flex-shrink-0 cursor-pointer" />
                         <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center notch-sm border border-amber-400/25 bg-amber-400/10 text-amber-300" aria-hidden="true">
                           <AppIcon name={cat?.icon} size={16} />
@@ -725,7 +725,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
             type="button"
             onClick={() => setOpenArchived((v) => !v)}
             aria-expanded={openArchived}
-            className="group flex w-full items-center gap-2.5 rounded-xl border border-white/10 bg-[#282f38] px-4 py-3 text-left transition hover:bg-white/5"
+            className="group flex w-full items-center gap-2.5 rounded-xl border border-white/10 bg-[#1f2445] px-4 py-3 text-left transition hover:bg-white/5"
           >
             <Archive size={13} className="text-[#cfd9e0]" aria-hidden="true" />
             <span className="font-pixel text-[10px] uppercase tracking-widest text-[#d3dde3]">Archivados</span>
@@ -757,7 +757,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
                 const cat = FIXED_EXPENSE_CATEGORIES.find((c) => c.id === fe.category)
                 const hasPayments = paidIds.has(fe.id)
                 return (
-                  <div key={fe.id} className="flex flex-wrap items-center gap-3 notch-sm border border-white/10 bg-[#1f252c] p-3 opacity-90">
+                  <div key={fe.id} className="flex flex-wrap items-center gap-3 notch-sm border border-white/10 bg-[#181c36] p-3 opacity-90">
                     <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center notch-sm border border-white/10 bg-white/5 text-[#d3dde3]" aria-hidden="true">
                       <AppIcon name={cat?.icon} size={16} />
                     </span>
@@ -778,7 +778,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
               })}
 
               {archivedBudgets.map((b) => (
-                <div key={b.id} className="flex flex-wrap items-center gap-3 notch-sm border border-white/10 bg-[#1f252c] p-3 opacity-90">
+                <div key={b.id} className="flex flex-wrap items-center gap-3 notch-sm border border-white/10 bg-[#181c36] p-3 opacity-90">
                   <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center notch-sm border border-white/10 bg-white/5 text-[#d3dde3]" aria-hidden="true">
                     <AppIcon name={PERSONAL_CATEGORIES.find((c) => c.id === b.category)?.icon} size={16} />
                   </span>
@@ -880,23 +880,23 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
 
           {/* Compartir con un hogar — always shown, so it is clear why it can't be used when it can't */}
           <div className="pt-1 border-t border-white/10">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[#cfd9e0] pt-3">Compartir con un hogar</p>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#cfd9e0] pt-3">Compartir con un grupo</p>
             {sharable.length === 0 ? (
               <p className="mt-1.5 text-[11px] leading-snug text-[#cfd9e0]">
                 {myHouseholds.length === 0
-                  ? 'No perteneces a ningún hogar. Crea uno en Hogar (puedes agregar a alguien como invitado) y podrás repartir aquí este gasto cada vez que lo pagues.'
-                  : 'Tus hogares están archivados o solo te tienen a ti. Agrega a alguien en Hogar (puede ser un invitado) y podrás repartir aquí este gasto cada vez que lo pagues.'}
+                  ? 'No perteneces a ningún grupo. Crea uno en Cuentas compartidas (puedes agregar a alguien como invitado) y podrás repartir aquí este gasto cada vez que lo pagues.'
+                  : 'Tus grupos están archivados o solo te tienen a ti. Agrega a alguien en Cuentas compartidas (puede ser un invitado) y podrás repartir aquí este gasto cada vez que lo pagues.'}
               </p>
             ) : (
               <div className="pt-2 space-y-2.5">
                 <Select
-                  label="Hogar"
+                  label="Grupo"
                   value={link?.householdId ?? ''}
                   onChange={(e) => pickHousehold(e.target.value)}
                   options={[{ value: '', label: 'No compartir' }, ...sharable.map((h) => ({ value: h.id, label: h.name }))]}
                 />
                 {link && linkHousehold && (
-                  <div className="space-y-2.5 rounded-xl border border-white/10 bg-[#282f38] p-3">
+                  <div className="space-y-2.5 rounded-xl border border-white/10 bg-[#1f2445] p-3">
                     <p className="text-[11px] leading-snug text-[#d3dde3]">Cada vez que pagues este gasto se registra solo en «{linkHousehold.name}», pagado por ti, y los demás quedan debiendo su parte.</p>
                     <div className="space-y-1.5">
                       <p className="text-[10px] font-semibold uppercase tracking-wider text-[#cfd9e0]">¿Entre quiénes se divide?</p>
@@ -916,7 +916,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
                                   value={share?.percentage ?? 0}
                                   onChange={(e) => setPercentage(m, Number(e.target.value) || 0)}
                                   aria-label={`Porcentaje de ${m === userId ? 'ti' : (linkHousehold.memberNames[m] ?? 'integrante')}`}
-                                  className="w-16 rounded-lg border border-white/10 bg-[#1f252c] px-2 py-1 text-right text-xs text-white outline-none focus:border-brand-500"
+                                  className="w-16 rounded-lg border border-white/10 bg-[#181c36] px-2 py-1 text-right text-xs text-white outline-none focus:border-brand-500"
                                 />
                                 <span className="text-xs text-[#cfd9e0]">%</span>
                               </span>
@@ -925,7 +925,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
                         )
                       })}
                     </div>
-                    <div className="flex gap-1 rounded-lg bg-[#1f252c] p-1 text-xs" role="group" aria-label="Cómo se divide">
+                    <div className="flex gap-1 rounded-lg bg-[#181c36] p-1 text-xs" role="group" aria-label="Cómo se divide">
                       {(['equal', 'percentage'] as const).map((mode) => (
                         <button key={mode} type="button" onClick={() => setLink({ ...link, splitMode: mode })} aria-pressed={link.splitMode === mode}
                           className={clsx('flex-1 rounded-md px-2 py-1.5 font-semibold transition', link.splitMode === mode ? 'bg-brand-500/20 text-brand-300' : 'text-[#cfd9e0] hover:text-white')}>

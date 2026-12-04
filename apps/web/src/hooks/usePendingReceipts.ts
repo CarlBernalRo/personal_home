@@ -58,7 +58,7 @@ export function usePendingReceipts() {
       const key = `${r.householdId}:${r.paymentId}`
       const hh = households[r.householdId as string]
       const g = groups.get(key) ?? {
-        key, householdId: r.householdId as string, householdName: (hh?.name as string) ?? 'Hogar', paymentId: r.paymentId as string,
+        key, householdId: r.householdId as string, householdName: (hh?.name as string) ?? 'Grupo', paymentId: r.paymentId as string,
         fromUid: r.debtor as string, fromName: (hh?.memberNames?.[r.debtor as string] as string) ?? 'Alguien',
         ...(r.registeredBy && r.registeredBy !== r.debtor ? { registeredBy: (hh?.memberNames?.[r.registeredBy as string] as string) ?? 'otra persona' } : {}),
         amount: 0, date: toDate(r.date), lines: [], attachmentId: r.attachmentId as string | undefined,

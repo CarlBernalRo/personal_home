@@ -65,7 +65,7 @@ export function ConfirmReceiptModal({ open, onClose, receipt, notificationId, on
   return (
     <Modal open={open} onClose={onClose} title="Confirmar pago recibido">
       <div className="space-y-4">
-        <div className="rounded-xl border border-white/10 bg-[#282f38] p-3.5 space-y-2">
+        <div className="rounded-xl border border-white/10 bg-[#1f2445] p-3.5 space-y-2">
           <div className="flex items-baseline justify-between gap-3">
             <div className="min-w-0">
               <p className="text-sm font-bold text-[#f3f5f6]">{receipt.fromName} te pagó</p>

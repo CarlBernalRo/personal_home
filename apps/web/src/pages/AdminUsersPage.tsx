@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -7,7 +8,7 @@ import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
-import { SkeletonList } from '@/components/ui/Skeleton'
+import { Skeleton, SkeletonList } from '@/components/ui/Skeleton'
 import { useToast } from '@/components/ui/Toast'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { useAuth } from '@/hooks/useAuth'
@@ -174,17 +175,17 @@ export default function AdminUsersPage() {
 
       {/* Metrics Row */}
       <div className="grid grid-cols-3 gap-3">
-        <div className="p-3.5 bg-[#1f252c] border border-white/[0.08] notch-sm">
+        <div className="p-3.5 bg-[#181c36] border border-white/[0.08] notch-sm">
           <p className="text-[11px] font-medium text-[#75c5ae]">Total Autorizados</p>
-          <p className="text-xl font-bold text-white font-mono mt-0.5">{visible.length}</p>
+          {loading ? <Skeleton className="mt-1 h-6 w-10" /> : <p className="text-xl font-bold text-white font-mono mt-0.5"><AnimatedNumber value={visible.length} format={String} sensitive={false} fromZero duration={900} /></p>}
         </div>
-        <div className="p-3.5 bg-[#1f252c] border border-white/[0.08] notch-sm">
+        <div className="p-3.5 bg-[#181c36] border border-white/[0.08] notch-sm">
           <p className="text-[11px] font-medium text-[#75c5ae]">Activos</p>
-          <p className="text-xl font-bold text-ocean_mist font-mono mt-0.5">{activeCount}</p>
+          {loading ? <Skeleton className="mt-1 h-6 w-10" /> : <p className="text-xl font-bold text-ocean_mist font-mono mt-0.5"><AnimatedNumber value={activeCount} format={String} sensitive={false} fromZero duration={900} /></p>}
         </div>
-        <div className="p-3.5 bg-[#1f252c] border border-white/[0.08] notch-sm">
+        <div className="p-3.5 bg-[#181c36] border border-white/[0.08] notch-sm">
           <p className="text-[11px] font-medium text-[#75c5ae]">Administradores</p>
-          <p className="text-xl font-bold text-bondi_blue font-mono mt-0.5">{adminCount}</p>
+          {loading ? <Skeleton className="mt-1 h-6 w-10" /> : <p className="text-xl font-bold text-bondi_blue font-mono mt-0.5"><AnimatedNumber value={adminCount} format={String} sensitive={false} fromZero duration={900} /></p>}
         </div>
       </div>
 
@@ -196,7 +197,7 @@ export default function AdminUsersPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Buscar usuario por nombre o correo electrónico…"
-          className="w-full bg-[#1f252c] border border-brand-500/20 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-[#75c5ae]/60 outline-none focus:border-tropical_teal focus:ring-2 focus:ring-tropical_teal/20 transition"
+          className="w-full bg-[#181c36] border border-brand-500/20 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-[#75c5ae]/60 outline-none focus:border-tropical_teal focus:ring-2 focus:ring-tropical_teal/20 transition"
         />
       </div>
 
@@ -209,7 +210,7 @@ export default function AdminUsersPage() {
       {loading ? (
         <SkeletonList count={4} />
       ) : filtered.length === 0 ? (
-        <div className="p-10 text-center bg-[#1f252c] border border-white/[0.08] notch space-y-2">
+        <div className="p-10 text-center bg-[#181c36] border border-white/[0.08] notch space-y-2">
           <Users size={36} className="mx-auto text-[#75c5ae]" />
           <p className="text-sm font-semibold text-white">No se encontraron usuarios</p>
           <p className="text-xs text-[#75c5ae]">
@@ -217,7 +218,7 @@ export default function AdminUsersPage() {
           </p>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="stagger space-y-2">
           {filtered.map((u) => {
             const isMe = u.email.toLowerCase() === user?.email?.toLowerCase()
             const isUserAdmin = u.role === 'admin'
@@ -226,7 +227,7 @@ export default function AdminUsersPage() {
               <div
                 key={u.id}
                 className={clsx(
-                  'p-3.5 bg-[#1f252c] border transition-all notch-sm flex items-center justify-between gap-3 group shadow-sm',
+                  'p-3.5 bg-[#181c36] border transition-all notch-sm flex items-center justify-between gap-3 group shadow-sm',
                   u.deleted
                     ? 'border-white/10 opacity-50'
                     : u.active
@@ -351,13 +352,13 @@ export default function AdminUsersPage() {
           <Select
             label="Rol de acceso"
             options={[
-              { value: 'integrante', label: 'Integrante (Miembro del hogar)' },
+              { value: 'integrante', label: 'Integrante (Miembro del grupo)' },
               { value: 'admin',      label: 'Administrador (Acceso total)' },
             ]}
             {...register('role')}
           />
 
-          <div className="p-3 bg-[#282f38] border border-white/[0.08] rounded-xl space-y-2">
+          <div className="p-3 bg-[#1f2445] border border-white/[0.08] rounded-xl space-y-2">
             <p className="text-xs font-semibold text-[#f3f5f6]">Permisos</p>
             <div className="grid grid-cols-2 gap-1.5">
               {PERMISSIONS.map((p) => (

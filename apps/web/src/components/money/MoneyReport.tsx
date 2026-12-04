@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { clsx } from 'clsx'
@@ -25,7 +26,7 @@ type Kind = keyof typeof TYPE_COLOR
 const KIND_META: Record<Kind, { label: string; icon: typeof ShoppingBag; what: string }> = {
   fixed: { label: 'Gastos fijos', icon: CalendarCheck, what: 'lo que pagas todos los meses sí o sí: arriendo, servicios, cuotas, suscripciones' },
   additional: { label: 'Gastos adicionales', icon: ShoppingBag, what: 'lo del día a día que no estaba planeado: comidas, compras, salidas, antojos' },
-  household: { label: 'Abonos al hogar', icon: Home, what: 'lo que pagaste de los gastos compartidos del hogar' },
+  household: { label: 'Abonos al grupo', icon: Home, what: 'lo que pagaste de los gastos compartidos del grupo' },
   occasional: { label: 'Gastos ocasionales', icon: CalendarClock, what: 'gastos que sabes que llegan pero sin fecha ni valor fijo: gasolina, tarjeta' },
 }
 
@@ -66,7 +67,7 @@ function spendsOf(salary: SalaryState, expenses: any[], paymentIndex: Map<string
   }
   for (const a of abonos) {
     if (!inside(a.date) || !salary.movesMoney(a.date, a.accountId)) continue
-    out.push({ id: `hh|${a.id}`, kind: 'household', concept: 'Abono en el hogar', amount: a.amount, date: a.date, category: 'hogar', tagIds: [] })
+    out.push({ id: `hh|${a.id}`, kind: 'household', concept: 'Abono en el grupo', amount: a.amount, date: a.date, category: 'hogar', tagIds: [] })
   }
   const owed = entries.reduce((s, e) => s + (e.owed.length > 0 ? e.total : 0), 0)
   // still to pay in the period: unpaid fixed bills, and what is left of each occasional estimate (only while it is open)
@@ -102,7 +103,7 @@ function Change({ now, before, invert = false }: { now: number; before: number; 
   )
 }
 
-const card = 'rounded-2xl border border-white/10 bg-[#1f252c] p-4 sm:p-5 space-y-3 shadow-xl'
+const card = 'rounded-2xl border border-white/10 bg-[#181c36] p-4 sm:p-5 space-y-3 shadow-xl'
 const eyebrow = 'font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold'
 
 /**
@@ -224,13 +225,13 @@ export function MoneyReport({ salary, expenses, paymentIndex, abonos, month }: P
         {catOptions.length > 0 && <MultiSelect label="Categorías" allLabel="Todas" value={catSel} onChange={setCatSel} options={catOptions} />}
         {allTags.length > 0 && <MultiSelect label="Etiquetas" allLabel="Todas" value={tagSel} onChange={setTagSel} options={tagOptions} />}
         <button type="button" onClick={() => setPickOpen((o) => !o)} aria-expanded={pickOpen}
-          className={clsx('inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition', removedCount > 0 ? 'border-brand-400/60 bg-brand-500/10 text-white' : 'border-white/10 bg-[#282f38] text-[#c7ccd1] hover:text-white')}>
+          className={clsx('inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition', removedCount > 0 ? 'border-brand-400/60 bg-brand-500/10 text-white' : 'border-white/10 bg-[#1f2445] text-[#c7ccd1] hover:text-white')}>
           <ListChecks size={13} aria-hidden="true" /> Elegir gastos uno por uno{removedCount > 0 ? ` · ${removedCount} quitados` : ''}
           <ChevronDown size={12} className={clsx('transition-transform', pickOpen && 'rotate-180')} aria-hidden="true" />
         </button>
       </div>
       {pickOpen && (
-        <div className="rounded-xl border border-white/10 bg-[#282f38] p-2 space-y-1">
+        <div className="rounded-xl border border-white/10 bg-[#1f2445] p-2 space-y-1">
           <div className="flex items-center justify-between px-1.5 pb-1 text-[11px] text-[#cfd9e0]">
             <span>{pickable.filter((x) => !excluded.includes(x.id)).length} de {pickable.length} incluidos</span>
             <span className="flex gap-3">
@@ -266,7 +267,7 @@ export function MoneyReport({ salary, expenses, paymentIndex, abonos, month }: P
     return (
       <div className="space-y-4">
         {nowAll.spends.length > 0 && builder}
-        <div className="notch bg-[#1f252c] border border-white/10 text-center py-12 px-6">
+        <div className="notch bg-[#181c36] border border-white/10 text-center py-12 px-6">
           <p className="text-sm font-bold text-[#f0fae8]">{nowAll.spends.length > 0 ? 'Con lo que elegiste no queda ningún gasto' : 'Aún no hay gastos en este período'}</p>
           <p className="text-xs text-[#cfd9e0] mt-1">{nowAll.spends.length > 0 ? 'Incluye algún tipo, categoría o gasto en "Construir mi reporte".' : 'Cuando pagues fijos o registres gastos, aquí verás en qué se va tu dinero.'}</p>
         </div>
@@ -283,7 +284,7 @@ export function MoneyReport({ salary, expenses, paymentIndex, abonos, month }: P
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-xs text-[#d3dde3]">Gastaste</p>
-            <p className="text-3xl font-bold font-mono tabular-nums text-[#f0fae8]">{formatCOP(total)}</p>
+            <p className="text-3xl font-bold font-mono tabular-nums text-[#f0fae8]"><AnimatedNumber value={total} format={formatCOP} sensitive={false} fromZero duration={900} /></p>
             <Change now={total} before={prevTotal} />
             {tagSel.length > 0 && pendingTotal > 0 && (
               <p className="mt-1 text-[11px] text-[#d3dde3]">Además faltan <span className="font-mono font-semibold text-[#dcf1eb]">{formatCOP(pendingTotal)}</span> por pagar con {tagSel.length === 1 ? 'esa etiqueta' : 'esas etiquetas'} (no se suman aquí).</p>
@@ -302,7 +303,7 @@ export function MoneyReport({ salary, expenses, paymentIndex, abonos, month }: P
         {now.income > 0 && (
           <div className="space-y-1">
             <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/[0.06]" role="img" aria-label={`Gastaste el ${pct(total, now.income)}% de lo que entró`}>
-              <div className={clsx('h-full rounded-full', total > now.income ? 'bg-red-400' : 'bg-brand-400')} style={{ width: `${Math.min(100, pct(total, now.income))}%` }} />
+              <div className={clsx('grow-x h-full rounded-full', total > now.income ? 'bg-red-400' : 'bg-brand-400')} style={{ width: `${Math.min(100, pct(total, now.income))}%` }} />
             </div>
             <p className="text-[11px] text-[#cfd9e0]">Gastaste el {pct(total, now.income)}% de lo que entró. Cuenta lo que salió de tus cuentas: lo pagado en efectivo sin cuenta no se suma.</p>
           </div>
@@ -313,7 +314,7 @@ export function MoneyReport({ salary, expenses, paymentIndex, abonos, month }: P
       {insights.length > 0 && (
         <section className={card} aria-label="En resumen">
           <p className={clsx(eyebrow, 'inline-flex items-center gap-1.5')}><Lightbulb size={12} aria-hidden="true" /> En resumen</p>
-          <ul className="space-y-2">
+          <ul className="stagger space-y-2">
             {insights.map((t) => <li key={t} className="flex gap-2 text-sm text-[#dcf1eb]"><span className="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-brand-400" aria-hidden="true" />{t}</li>)}
           </ul>
         </section>
@@ -331,7 +332,7 @@ export function MoneyReport({ salary, expenses, paymentIndex, abonos, month }: P
             <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-[3px] bg-[#d3dde3]" /> Pagado</span>
             <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-[3px]" style={{ background: 'repeating-linear-gradient(45deg, #d3dde3 0 2px, transparent 2px 5px)', outline: '1px solid #a9b3bb66' }} /> Pendiente</span>
           </div>
-          <ul className="space-y-3.5">
+          <ul className="stagger space-y-3.5">
             {tagRows.map((r) => (
               <li key={r.tag.id}>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
@@ -342,7 +343,7 @@ export function MoneyReport({ salary, expenses, paymentIndex, abonos, month }: P
                     {total > 0 && r.paid > 0 && <span className="text-[#cfd9e0]"> · {pct(r.paid, total)}% de lo gastado</span>}
                   </span>
                 </div>
-                <div className="mt-1.5 flex h-2.5 w-full gap-[2px] overflow-hidden rounded-[4px] bg-white/[0.05]" role="img" aria-label={`${r.tag.name}: pagado ${formatCOP(r.paid)}, pendiente ${formatCOP(r.pending)}`}>
+                <div className="grow-x mt-1.5 flex h-2.5 w-full gap-[2px] overflow-hidden rounded-[4px] bg-white/[0.05]" role="img" aria-label={`${r.tag.name}: pagado ${formatCOP(r.paid)}, pendiente ${formatCOP(r.pending)}`}>
                   {r.paid > 0 && <div className="h-full rounded-[4px]" title={`Pagado: ${formatCOP(r.paid)}`} style={{ width: `${(r.paid / tagMax) * 100}%`, backgroundColor: r.tag.color }} />}
                   {r.pending > 0 && <div className="h-full rounded-[4px]" title={`Pendiente: ${formatCOP(r.pending)}`} style={{ width: `${(r.pending / tagMax) * 100}%`, background: `repeating-linear-gradient(45deg, ${r.tag.color} 0 2px, transparent 2px 5px)`, outline: `1px solid ${r.tag.color}88`, outlineOffset: '-1px' }} />}
                 </div>
@@ -363,12 +364,12 @@ export function MoneyReport({ salary, expenses, paymentIndex, abonos, month }: P
       {/* Split by kind of expense */}
       <section className={card} aria-label="En qué tipo de gasto se fue">
         <p className={eyebrow}>¿En qué tipo de gasto se fue?</p>
-        <div className="flex h-4 w-full gap-[2px] overflow-hidden rounded-[4px]" role="img" aria-label={shown.map((x) => `${KIND_META[x.k].label} ${pct(x.value, total)}%`).join(', ')}>
+        <div className="grow-x flex h-4 w-full gap-[2px] overflow-hidden rounded-[4px]" role="img" aria-label={shown.map((x) => `${KIND_META[x.k].label} ${pct(x.value, total)}%`).join(', ')}>
           {shown.map((x) => (
             <div key={x.k} title={`${KIND_META[x.k].label}: ${formatCOP(x.value)} (${pct(x.value, total)}%)`} className="h-full first:rounded-l-[4px] last:rounded-r-[4px]" style={{ width: `${(x.value / total) * 100}%`, backgroundColor: TYPE_COLOR[x.k] }} />
           ))}
         </div>
-        <ul className="divide-y divide-white/[0.06]">
+        <ul className="stagger divide-y divide-white/[0.06]">
           {shown.map((x) => {
             const M = KIND_META[x.k]
             return (
@@ -395,7 +396,7 @@ export function MoneyReport({ salary, expenses, paymentIndex, abonos, month }: P
         <section className={card} aria-label="Lo que más pesa">
           <p className={eyebrow}>¿En qué se te fue más?</p>
           <p className="text-[11px] text-[#cfd9e0] -mt-1">Por categoría, sumando fijos, adicionales y ocasionales.</p>
-          <ul className="space-y-2.5">
+          <ul className="stagger space-y-2.5">
             {topCats.map(([label, value]) => (
               <li key={label} title={`${label}: ${formatCOP(value)} (${pct(value, total)}%)`}>
                 <div className="flex items-baseline justify-between gap-3 text-xs">
@@ -403,7 +404,7 @@ export function MoneyReport({ salary, expenses, paymentIndex, abonos, month }: P
                   <span className="whitespace-nowrap font-mono text-[#c7ccd1]">{formatCOP(value)} <span className="text-[#cfd9e0]">· {pct(value, total)}%</span></span>
                 </div>
                 <div className="mt-1 h-2 w-full rounded-[4px] bg-white/[0.05]">
-                  <div className="h-full rounded-[4px]" style={{ width: `${Math.max(2, (value / maxCat) * 100)}%`, backgroundColor: BAR }} />
+                  <div className="grow-x h-full rounded-[4px]" style={{ width: `${Math.max(2, (value / maxCat) * 100)}%`, backgroundColor: BAR }} />
                 </div>
               </li>
             ))}
@@ -419,7 +420,7 @@ export function MoneyReport({ salary, expenses, paymentIndex, abonos, month }: P
         {/* The biggest expenses */}
         <section className={card} aria-label="Los gastos más grandes">
           <p className={eyebrow}>Tus gastos más grandes</p>
-          <ul className="divide-y divide-white/[0.06]">
+          <ul className="stagger divide-y divide-white/[0.06]">
             {biggest.map((x, i) => (
               <li key={`${x.concept}-${i}`} className="flex items-center gap-3 py-2">
                 <span className="h-2.5 w-2.5 flex-shrink-0 rounded-full" style={{ backgroundColor: TYPE_COLOR[x.kind] }} aria-hidden="true" />
@@ -438,14 +439,14 @@ export function MoneyReport({ salary, expenses, paymentIndex, abonos, month }: P
       {additional.length > 0 && (
         <section className={card} aria-label="Gastos del día a día">
           <p className={eyebrow}>Gastos del día a día (adicionales)</p>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className="stagger grid grid-cols-2 sm:grid-cols-4 gap-2">
             {[
               { label: 'Total', value: formatCOP(additionalTotal) },
               { label: 'Registros', value: String(additional.length) },
               { label: 'Promedio por día', value: formatCOP(Math.round(perDay)) },
               { label: 'Día de más gasto', value: worstDay ? `${format(new Date(`${worstDay[0]}T12:00:00`), "d MMM", { locale: es })} · ${formatCOP(worstDay[1])}` : '—' },
             ].map((k) => (
-              <div key={k.label} className="rounded-xl border border-white/10 bg-[#282f38] p-3">
+              <div key={k.label} className="rounded-xl border border-white/10 bg-[#1f2445] p-3">
                 <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">{k.label}</p>
                 <p className="mt-0.5 text-sm font-bold font-mono text-[#f0fae8]">{k.value}</p>
               </div>

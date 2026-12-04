@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
 import { Bell, BellOff, CheckCheck, Trash2, Undo2 } from 'lucide-react'
 import { clsx } from 'clsx'
 import type { AppNotification, NotificationZone } from '@/shared/types/notification'
@@ -6,7 +7,7 @@ import { useNotifications } from '@/hooks/useNotifications'
 import { useToast } from '@/components/ui/Toast'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { Button } from '@/components/ui/Button'
-import { SkeletonList } from '@/components/ui/Skeleton'
+import { SkeletonBlock, SkeletonList } from '@/components/ui/Skeleton'
 import { CurvedScrollContainer } from '@/components/ui/CurvedScrollContainer'
 import { NotificationCard } from '@/components/notifications/NotificationCard'
 import { ZONE_ICON, ZONE_LABEL, dateGroup, type DateGroup } from '@/components/notifications/meta'
@@ -27,11 +28,11 @@ const FILTERS: { id: Filter; label: string }[] = [
 const GROUPS: DateGroup[] = ['Hoy', 'Esta semana', 'Antes']
 
 const EMPTY_TEXT: Record<Filter, string> = {
-  all: 'Cuando haya algo que revisar (pagos por vencer, invitaciones, movimientos del hogar) lo verás aquí.',
+  all: 'Cuando haya algo que revisar (pagos por vencer, invitaciones, movimientos del grupo) lo verás aquí.',
   sueldo: 'No hay avisos sobre tu sueldo o tu día de pago.',
   fijos: 'No tienes pagos fijos vencidos ni por vencer.',
   gastos: 'Tus gastos adicionales están dentro de lo esperado.',
-  hogar: 'No hay movimientos ni invitaciones del hogar.',
+  hogar: 'No hay movimientos ni invitaciones del grupo.',
   familia: 'No hay solicitudes ni movimientos de tu familia.',
   recordatorios: 'No tienes recordatorios para hoy.',
 }
@@ -76,7 +77,7 @@ export default function NotificationsPage() {
   return (
     <div className="flex flex-col gap-5 fade-in text-[#f3f5f6] lg:flex-row lg:h-full lg:min-h-0">
       <CurvedScrollContainer
-        className={clsx('lg:w-[32%] lg:min-w-[300px] lg:max-w-[420px] lg:flex-shrink-0 lg:min-h-0 rounded-3xl border border-white/10 bg-[#191e24]/85', leftCollapsed && 'lg:hidden')}
+        className={clsx('lg:w-[32%] lg:min-w-[300px] lg:max-w-[420px] lg:flex-shrink-0 lg:min-h-0 rounded-3xl border border-white/[0.14] glass-panel', leftCollapsed && 'lg:hidden')}
         contentClassName="max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 lg:py-4 lg:!pl-4 lg:!pr-6"
         corners="both"
         borderRadius={24}
@@ -91,11 +92,11 @@ export default function NotificationsPage() {
           </div>
           <h1 className="text-2xl font-bold tracking-tight">Notificaciones</h1>
           <p className="text-xs text-[#cfd9e0] mt-1" aria-live="polite">
-            {view === 'history' ? `${history.length} en el historial` : unread > 0 ? `${unread} sin leer` : 'Estás al día'}
+            {loading && notifications.length === 0 ? 'Cargando…' : view === 'history' ? `${history.length} en el historial` : unread > 0 ? `${unread} sin leer` : 'Estás al día'}
           </p>
         </div>
 
-        <div role="tablist" aria-label="Vista" className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#282f38] border border-white/10">
+        <div role="tablist" aria-label="Vista" className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#1f2445] border border-white/10">
           {([['active', 'Activas'], ['history', 'Historial']] as const).map(([id, label]) => (
             <button
               key={id}
@@ -108,11 +109,12 @@ export default function NotificationsPage() {
           ))}
         </div>
 
-        <div className="space-y-3 rounded-2xl border border-white/10 bg-[#282f38] p-4">
+        {loading && notifications.length === 0 ? <SkeletonBlock figure lines={1} /> : (
+        <div className="space-y-3 rounded-2xl border border-white/10 bg-[#1f2445] p-4">
           {view === 'active' ? (
             <>
               <div className="flex items-end gap-2">
-                <span className="font-mono text-4xl font-bold leading-none tabular-nums text-[#f3f5f6]">{unread}</span>
+                <span className="font-mono text-4xl font-bold leading-none tabular-nums text-[#f3f5f6]"><AnimatedNumber value={unread} format={String} sensitive={false} fromZero duration={900} /></span>
                 <span className="pb-0.5 text-sm text-[#d3dde3]">sin leer</span>
               </div>
               <Button type="button" size="sm" notched className="w-full" disabled={unread === 0} onClick={handleMarkAll}>
@@ -131,11 +133,12 @@ export default function NotificationsPage() {
             </>
           ) : (
             <div className="flex items-end gap-2">
-              <span className="font-mono text-4xl font-bold leading-none tabular-nums text-[#f3f5f6]">{history.length}</span>
+              <span className="font-mono text-4xl font-bold leading-none tabular-nums text-[#f3f5f6]"><AnimatedNumber value={history.length} format={String} sensitive={false} fromZero duration={900} /></span>
               <span className="pb-0.5 text-sm text-[#d3dde3]">en el historial</span>
             </div>
           )}
         </div>
+        )}
 
         <nav aria-label="Filtrar por zona" className="flex flex-wrap gap-1.5">
           {FILTERS.filter(({ id }) => id === 'all' || filter === id || source.some((n) => n.zone === id)).map(({ id, label }) => {
@@ -150,7 +153,7 @@ export default function NotificationsPage() {
                 aria-pressed={active}
                 className={clsx(
                   'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400',
-                  active ? 'border-white/40 bg-white/10 text-white' : 'border-white/10 bg-[#282f38] text-[#d3dde3] hover:text-white',
+                  active ? 'border-white/40 bg-white/10 text-white' : 'border-white/10 bg-[#1f2445] text-[#d3dde3] hover:text-white',
                 )}
               >
                 <Icon size={12} aria-hidden="true" />
@@ -178,7 +181,7 @@ export default function NotificationsPage() {
         {loading && notifications.length === 0 ? (
           <SkeletonList count={4} />
         ) : visible.length === 0 ? (
-          <div className="notch bg-[#1f252c] border border-white/10 text-center py-12 px-6">
+          <div className="notch bg-[#181c36] border border-white/10 text-center py-12 px-6">
             <BellOff size={34} className="mx-auto text-[#cfd9e0] mb-3" aria-hidden="true" />
             <p className="text-sm font-bold text-[#f0fae8]">
               {view === 'history' ? 'Aún no hay historial' : filter === 'all' ? 'Todo en orden' : `Sin avisos de ${ZONE_LABEL[filter]}`}
@@ -187,7 +190,7 @@ export default function NotificationsPage() {
           </div>
         ) : (
           GROUPS.filter((g) => grouped[g].length > 0).map((g) => (
-            <section key={g} aria-label={g} className="space-y-3">
+            <section key={g} aria-label={g} className="stagger space-y-3">
               <h2 className="flex items-center gap-2 font-pixel text-[9px] uppercase tracking-widest text-brand-400">{g} <span className="font-mono normal-case tracking-normal text-[#cfd9e0]">{grouped[g].length}</span><span className="h-px flex-1 bg-white/10" /></h2>
               {grouped[g].map((n) => <NotificationCard key={n.key} n={n} historical={view === 'history'} />)}
             </section>

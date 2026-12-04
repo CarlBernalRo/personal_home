@@ -140,7 +140,7 @@ export function Modal({ open, onClose, title, children, compact = false }: Modal
         aria-modal="true"
         aria-label={title}
         className={clsx(
-          'relative z-10 shadow-2xl flex flex-col bg-[#1f252c] border border-brand-500/25 text-[#f0fae8]',
+          'relative z-10 shadow-2xl flex flex-col bg-[#181c36] border border-brand-500/25 text-[#f0fae8]',
           mode === 'panel'
             ? 'h-full w-1/2 min-w-[480px] rounded-l-3xl border-r-0 panel-in shadow-[-12px_0_60px_rgba(5,16,24,0.9)]'
             : mode === 'card'

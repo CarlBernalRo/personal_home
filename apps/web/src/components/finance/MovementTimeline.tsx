@@ -32,7 +32,7 @@ export interface Movement {
 export const MOVEMENT_ZONES: { id: MovementZone; label: string; color: string; icon: typeof Receipt }[] = [
   { id: 'fixed',      label: 'Fijos',       color: SERIES.fixed,      icon: CalendarCheck },
   { id: 'additional', label: 'Adicionales', color: SERIES.additional, icon: Receipt },
-  { id: 'household',  label: 'Hogar',       color: '#38bdf8',         icon: Home },
+  { id: 'household',  label: 'Cuentas compartidas',       color: '#38bdf8',         icon: Home },
   { id: 'income',     label: 'Ingresos',    color: '#a78bfa',         icon: Banknote },
   { id: 'transfer',   label: 'Traslados',   color: '#84cc16',         icon: ArrowLeftRight },
 ]
@@ -79,7 +79,7 @@ export function MovementTimeline({ items, accounts, onDelete }: Props) {
   )
 
   return (
-    <div className="bg-[#1f252c] border border-white/10 notch-sm p-3 sm:p-5">
+    <div className="bg-[#181c36] border border-white/10 notch-sm p-3 sm:p-5">
       <ol className="relative space-y-3">
         {/* spine */}
         <span className="absolute left-[11px] top-2 bottom-2 w-px bg-white/15" aria-hidden />
@@ -95,7 +95,7 @@ export function MovementTimeline({ items, accounts, onDelete }: Props) {
             <Fragment key={day}>
               {markerBefore === day && marker}
               <li className="relative pl-9">
-                <span className="absolute left-0 top-1 w-6 h-6 rounded-full flex items-center justify-center border-2 bg-[#1f252c]" style={{ borderColor: nodeColor }}>
+                <span className="absolute left-0 top-1 w-6 h-6 rounded-full flex items-center justify-center border-2 bg-[#181c36]" style={{ borderColor: nodeColor }}>
                   <span className="text-[10px] font-mono font-bold text-white">{date.getDate()}</span>
                 </span>
 
@@ -109,7 +109,7 @@ export function MovementTimeline({ items, accounts, onDelete }: Props) {
                     return (
                       <div
                         key={m.id}
-                        className="w-full flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3 text-left px-3 py-2.5 rounded-lg border bg-[#282f38] transition-colors"
+                        className="w-full flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3 text-left px-3 py-2.5 rounded-lg border bg-[#1f2445] transition-colors"
                         style={{ borderColor: zone.color + '66' }}
                       >
                         <span className="flex items-center gap-2.5 min-w-0">

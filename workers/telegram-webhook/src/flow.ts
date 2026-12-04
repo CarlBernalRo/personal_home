@@ -235,7 +235,7 @@ function recap(f: Flow): string {
   if (d.familyWith && d.familyName) lines.push(`💞 ${d.kind === 'income' ? 'Te lo envió' : 'Se lo enviaste a'}: <b>${esc(d.familyName)}</b> (familia)`)
   if (d.fixedLabel) lines.push(`📌 Gasto fijo: <b>${esc(d.fixedLabel)}</b>`)
   if (d.budgetLabel) lines.push(`🛒 Presupuesto: <b>${esc(d.budgetLabel)}</b>`)
-  if (d.householdLabel) lines.push(`🏠 Hogar: <b>${esc(d.householdLabel)}</b>`)
+  if (d.householdLabel) lines.push(`🏠 Grupo: <b>${esc(d.householdLabel)}</b>`)
   if (d.kind === 'received') {
     if (d.debtorLabel) lines.push(`🙋 Paga: <b>${esc(d.debtorLabel)}</b>`)
     if (d.creditorLabel) lines.push(`➡️ Recibe: <b>${esc(d.creditorLabel)}</b>`)
@@ -262,7 +262,7 @@ function recap(f: Flow): string {
   if (d.accountId !== undefined && !noOwnMoney) lines.push(`🏦 Cuenta: <b>${esc(d.accountId ? d.accountLabel : 'Sin cuenta')}</b>`)
   return lines.length ? `${lines.join('\n')}\n\n` : ''
 }
-const KIND_LABEL: Record<Kind, string> = { income: 'Ingreso', fixed: 'Gasto fijo', occasional: 'Gasto ocasional', abono: 'Abono al hogar', received: 'Pago de una deuda del hogar', shared: 'Gasto compartido del hogar' }
+const KIND_LABEL: Record<Kind, string> = { income: 'Ingreso', fixed: 'Gasto fijo', occasional: 'Gasto ocasional', abono: 'Abono al grupo', received: 'Pago de una deuda del grupo', shared: 'Gasto compartido del grupo' }
 
 /** Who pays in a household payment: the user in an abono, whoever was chosen in a payment between any two people. */
 const payerOf = (f: Flow) => (f.data.kind === 'received' ? f.data.debtorId : f.userId)
@@ -349,17 +349,17 @@ async function render(d: FlowDeps, f: Flow): Promise<{ text: string; kb: Keyboar
       // the screenshot names someone of the household: it may be an abono (only a hint, the person decides)
       const who = await memberNamed(d, f)
       if (who) {
-        const tag = `<b>${esc(who.name)}</b>${who.guest ? ' (invitado)' : ''}, de tu hogar «${esc(who.household)}»`
+        const tag = `<b>${esc(who.name)}</b>${who.guest ? ' (invitado)' : ''}, de tu grupo «${esc(who.household)}»`
         hint += ex.direction === 'income'
-          ? `\n<i>Menciona a ${tag}: puede ser un pago que te hizo en el hogar.</i>`
-          : `\n<i>Menciona a ${tag}: puede ser el pago de una deuda del hogar o un gasto compartido.</i>`
+          ? `\n<i>Menciona a ${tag}: puede ser un pago que te hizo en el grupo.</i>`
+          : `\n<i>Menciona a ${tag}: puede ser el pago de una deuda del grupo o un gasto compartido.</i>`
       }
       return {
         text: `${head}${body}¿Qué tipo de movimiento es?${hint}`,
         kb: [
           [{ text: '💰 Ingreso', data: 'f:k:income' }], [{ text: '📌 Gasto fijo', data: 'f:k:fixed' }], [{ text: '🛒 Gasto ocasional', data: 'f:k:occasional' }],
-          [{ text: '🤝 Pago de una deuda del hogar (quién paga a quién)', data: 'f:k:received' }],
-          [{ text: '👥 Gasto compartido del hogar', data: 'f:k:shared' }], NAV[0],
+          [{ text: '🤝 Pago de una deuda del grupo (quién paga a quién)', data: 'f:k:received' }],
+          [{ text: '👥 Gasto compartido del grupo', data: 'f:k:shared' }], NAV[0],
         ],
       }
     }
@@ -413,8 +413,8 @@ async function render(d: FlowDeps, f: Flow): Promise<{ text: string; kb: Keyboar
     }
     case 'household': {
       const hhs = await households(d.db, f.userId)
-      if (hhs.length === 0) return { text: `${head}${body}No perteneces a ningún hogar todavía, así que no puedo registrar esto en un hogar.`, kb: [NAV[0]] }
-      const question = f.data.kind === 'received' ? '¿En cuál <b>hogar</b> te pagaron?' : f.data.kind === 'shared' ? '¿De cuál <b>hogar</b> es el gasto?' : '¿A cuál <b>hogar</b> le abonas?'
+      if (hhs.length === 0) return { text: `${head}${body}No perteneces a ningún grupo todavía, así que no puedo registrar esto en un grupo.`, kb: [NAV[0]] }
+      const question = f.data.kind === 'received' ? '¿En cuál <b>grupo</b> te pagaron?' : f.data.kind === 'shared' ? '¿De cuál <b>grupo</b> es el gasto?' : '¿A cuál <b>grupo</b> le abonas?'
       return {
         text: `${head}${body}${question}`,
         kb: [...hhs.map(({ h, members }) => [{ text: clip(`${h.name} · ${members.length} personas`, 40), data: `f:hh:${h.id}` }]), NAV[0]],
@@ -422,7 +422,7 @@ async function render(d: FlowDeps, f: Flow): Promise<{ text: string; kb: Keyboar
     }
     case 'creditor': {
       const hh = (await households(d.db, f.userId)).find((x) => x.h.id === f.data.householdId)
-      if (!hh) return { text: `${head}${body}Ese hogar ya no está disponible.`, kb: [NAV[0]] }
+      if (!hh) return { text: `${head}${body}Ese grupo ya no está disponible.`, kb: [NAV[0]] }
       const payer = payerOf(f) ?? f.userId
       const mine = payer === f.userId
       // whom the payer really has to pay, once everything is set against each other (the same plan the app shows)
@@ -435,11 +435,11 @@ async function render(d: FlowDeps, f: Flow): Promise<{ text: string; kb: Keyboar
     }
     case 'target': {
       const hh = (await households(d.db, f.userId)).find((x) => x.h.id === f.data.householdId)
-      if (!hh) return { text: `${head}${body}Ese hogar ya no está disponible.`, kb: [NAV[0]] }
+      if (!hh) return { text: `${head}${body}Ese grupo ya no está disponible.`, kb: [NAV[0]] }
       // a household that crossed its accounts pays as the plan says: an abono never goes to one debt on its own
       if ((hh.h as any).settlementPlan || (hh.h as any).payMode === 'plan') {
         return {
-          text: `${head}${body}Este hogar ya <b>cruzó las cuentas</b>: el abono cuenta como pago del plan, no para una deuda suelta.`,
+          text: `${head}${body}Este grupo ya <b>cruzó las cuentas</b>: el abono cuenta como pago del plan, no para una deuda suelta.`,
           kb: [[{ text: '➡️ Continuar', data: 'f:td:auto' }], NAV[0]],
         }
       }
@@ -460,8 +460,8 @@ async function render(d: FlowDeps, f: Flow): Promise<{ text: string; kb: Keyboar
     }
     case 'debtor': {
       const hh = (await households(d.db, f.userId)).find((x) => x.h.id === f.data.householdId)
-      if (!hh) return { text: `${head}${body}Ese hogar ya no está disponible.`, kb: [NAV[0]] }
-      if (hh.members.length < 2) return { text: `${head}${body}En este hogar solo estás tú.`, kb: [NAV[0]] }
+      if (!hh) return { text: `${head}${body}Ese grupo ya no está disponible.`, kb: [NAV[0]] }
+      if (hh.members.length < 2) return { text: `${head}${body}En este grupo solo estás tú.`, kb: [NAV[0]] }
       // anyone can pay: what each one still owes overall (the same plan the app shows), whoever owes most first
       const owes = (m: string) => (hh.person(m)?.pays ?? []).reduce((s, l) => s + l.amount, 0)
       const people = [...hh.members].sort((a, b) => owes(b) - owes(a))
@@ -472,13 +472,13 @@ async function render(d: FlowDeps, f: Flow): Promise<{ text: string; kb: Keyboar
     }
     case 'rtarget': {
       const hh = (await households(d.db, f.userId)).find((x) => x.h.id === f.data.householdId)
-      if (!hh) return { text: `${head}${body}Ese hogar ya no está disponible.`, kb: [NAV[0]] }
+      if (!hh) return { text: `${head}${body}Ese grupo ya no está disponible.`, kb: [NAV[0]] }
       const who = esc(f.data.debtorLabel)
       const toWhom = f.data.creditorId === f.userId ? 'ti' : esc(f.data.creditorLabel)
       const owe = f.data.debtorId === f.userId ? 'le debes' : 'le debe'
       if ((hh.h as any).settlementPlan || (hh.h as any).payMode === 'plan') {
         return {
-          text: `${head}${body}Este hogar ya <b>cruzó las cuentas</b>: el pago cuenta como pago del plan, no para una deuda suelta.`,
+          text: `${head}${body}Este grupo ya <b>cruzó las cuentas</b>: el pago cuenta como pago del plan, no para una deuda suelta.`,
           kb: [[{ text: '➡️ Continuar', data: 'f:rt:auto' }], NAV[0]],
         }
       }
@@ -498,11 +498,11 @@ async function render(d: FlowDeps, f: Flow): Promise<{ text: string; kb: Keyboar
       }
     }
     case 'hcategory':
-      return { text: `${head}${body}¿En qué <b>categoría</b> del hogar lo pones?`, kb: [...rows(HOUSEHOLD_DEBT_CATEGORIES.map((c) => ({ text: clip(c.label, 22), data: `f:hc:${c.id}` })), 2), NAV[0]] }
+      return { text: `${head}${body}¿En qué <b>categoría</b> del grupo lo pones?`, kb: [...rows(HOUSEHOLD_DEBT_CATEGORIES.map((c) => ({ text: clip(c.label, 22), data: `f:hc:${c.id}` })), 2), NAV[0]] }
     case 'participants':
     case 'payers': {
       const hh = (await households(d.db, f.userId)).find((x) => x.h.id === f.data.householdId)
-      if (!hh) return { text: `${head}${body}Ese hogar ya no está disponible.`, kb: [NAV[0]] }
+      if (!hh) return { text: `${head}${body}Ese grupo ya no está disponible.`, kb: [NAV[0]] }
       const isPart = f.step === 'participants'
       const chosen = new Set((isPart ? f.data.participants : f.data.payers) ?? [])
       const guests: string[] = (hh.h as any).guestIds ?? []
@@ -577,7 +577,7 @@ async function render(d: FlowDeps, f: Flow): Promise<{ text: string; kb: Keyboar
         extra = x.debtorId === f.userId
           ? `<i>Es tu abono: sale de tu cuenta${x.accountId ? '' : ' (sin cuenta: no mueve saldos)'} y ${guestTo ? 'queda registrado' : `a ${esc(x.creditorLabel)} le llega para confirmar que lo recibió`}.</i>\n\n`
           : x.creditorId === f.userId
-            ? `<i>Al confirmarlo queda como tu ingreso${x.accountId ? ' en esa cuenta' : ''} y baja lo que ${esc(x.debtorLabel)} debe en el hogar.</i>\n\n`
+            ? `<i>Al confirmarlo queda como tu ingreso${x.accountId ? ' en esa cuenta' : ''} y baja lo que ${esc(x.debtorLabel)} debe en el grupo.</i>\n\n`
             : `<i>Ninguna de tus cuentas se mueve: solo baja lo que ${esc(x.debtorLabel)} le debe a ${esc(x.creditorLabel)}${guestTo ? '' : `, y a ${esc(x.creditorLabel)} le llega para confirmar que lo recibió`}.</i>\n\n`
       }
       return {
@@ -755,7 +755,7 @@ export async function onCallback(d: FlowDeps, userId: string, cb: { id: string; 
     case 'hh': {
       if (f.step !== 'household') break
       const hh = (await households(d.db, f.userId)).find((x) => x.h.id === a)
-      if (!hh) { notice = 'Ese hogar ya no está disponible'; break }
+      if (!hh) { notice = 'Ese grupo ya no está disponible'; break }
       if (d0.householdId !== a) {
         delete d0.creditorId; delete d0.creditorLabel; delete d0.targetDebtId; delete d0.targetLabel
         clearHouseholdChoices(d0)
@@ -981,10 +981,10 @@ async function send(d: FlowDeps, f: Flow) {
     !x.amount ? 'el valor' : !x.date ? 'la fecha' : !x.kind ? 'el tipo' : x.accountId === undefined ? 'la cuenta'
       : x.kind === 'fixed' && !x.fixedExpenseId ? 'el gasto fijo'
         : x.kind === 'occasional' && !x.budgetId ? 'el presupuesto'
-          : x.kind === 'abono' && !x.householdId ? 'el hogar'
+          : x.kind === 'abono' && !x.householdId ? 'el grupo'
             : x.kind === 'abono' && !x.creditorId ? 'a quién le pagaste'
               : x.kind === 'abono' && !x.targetDebtId ? 'a qué deuda va'
-                : (x.kind === 'received' || x.kind === 'shared') && !x.householdId ? 'el hogar'
+                : (x.kind === 'received' || x.kind === 'shared') && !x.householdId ? 'el grupo'
                   : x.kind === 'received' && !x.debtorId ? 'quién paga'
                     : x.kind === 'received' && !x.creditorId ? 'a quién le paga'
                     : x.kind === 'received' && !x.targetDebtId ? 'a qué deuda va'
@@ -1004,7 +1004,7 @@ async function send(d: FlowDeps, f: Flow) {
     if ('error' in p) { await d.tg.edit(f.chatId, f.messageId!, `${esc(p.error)} Usa ⬅️ Atrás para corregirlo.`, NAV); return }
     split = { mode: x.splitMode!, shares: x.participants!.map((u, i) => (x.splitMode === 'equal' ? { memberId: u } : { memberId: u, value: x.shareValues![i] })) }
     const who = (u: string) => x.memberNames?.[u] ?? 'alguien'
-    detail = `Pagó ${x.payers!.map(who).join(', ')} · entre ${x.participants!.map(who).join(', ')} (${SPLIT_LABEL[x.splitMode!]})${x.dueDate ? ` · fecha acordada ${dateLabel(x.dueDate)}` : ''} · hogar «${x.householdLabel}»`
+    detail = `Pagó ${x.payers!.map(who).join(', ')} · entre ${x.participants!.map(who).join(', ')} (${SPLIT_LABEL[x.splitMode!]})${x.dueDate ? ` · fecha acordada ${dateLabel(x.dueDate)}` : ''} · grupo «${x.householdLabel}»`
   } else if (x.kind === 'received') {
     detail = `${x.debtorLabel} → ${x.creditorLabel} en «${x.householdLabel}»: ${x.targetDebtId === 'auto' ? 'se reparte entre sus deudas, la más antigua primero' : `va a ${x.targetLabel}`}.`
   }

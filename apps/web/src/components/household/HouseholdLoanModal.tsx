@@ -151,7 +151,7 @@ export function HouseholdLoanModal({ open, onClose, householdId, members, guestI
                 role="radio"
                 aria-checked={plan === p.id}
                 onClick={() => { setPlan(p.id); setError(null) }}
-                className={clsx('text-left rounded-xl border px-2.5 py-2 transition', plan === p.id ? 'border-brand-400/70 bg-brand-500/10' : 'border-white/10 bg-[#282f38]/50 hover:border-white/25')}
+                className={clsx('text-left rounded-xl border px-2.5 py-2 transition', plan === p.id ? 'border-brand-400/70 bg-brand-500/10' : 'border-white/10 bg-[#1f2445]/50 hover:border-white/25')}
               >
                 <span className="block text-xs font-semibold text-[#f0fae8]">{p.label}</span>
                 <span className="block text-[10px] text-[#cfd9e0] leading-snug mt-0.5">{p.hint}</span>
@@ -174,7 +174,7 @@ export function HouseholdLoanModal({ open, onClose, householdId, members, guestI
 
         {/* The schedule that will be created */}
         {installments.length > 1 && (
-          <div className="rounded-xl border border-white/10 bg-[#282f38] p-3 space-y-1.5">
+          <div className="rounded-xl border border-white/10 bg-[#1f2445] p-3 space-y-1.5">
             <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">Plan de pagos</p>
             <ul className="space-y-1 max-h-40 overflow-y-auto pr-1">
               {installments.map((p) => (

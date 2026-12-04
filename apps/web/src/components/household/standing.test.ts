@@ -47,7 +47,7 @@ describe('householdStanding', () => {
     const s = householdStanding(crossed, [expense, small], debts, 'isabel')
     expect(s.crossed).toBe(true)
     expect(s.owes).toBe(130)
-    expect(s.lines.map((l) => [l.concept, l.remaining])).toEqual([['Pago a Ale (plan del hogar)', 130]])
+    expect(s.lines.map((l) => [l.concept, l.remaining])).toEqual([['Pago a Ale (plan del grupo)', 130]])
   })
 
   it('only counts what existed on a given day', () => {

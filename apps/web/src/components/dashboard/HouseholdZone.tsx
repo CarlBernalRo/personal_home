@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from 'recharts'
 import { ArrowDownLeft, ArrowUpRight, CircleCheck, Home } from 'lucide-react'
 import type { DashboardData } from '@/hooks/useDashboardData'
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
 import { formatCOP } from '@/shared'
 import { CHART, compactCOP, DashCard, EmptyNote, Legend, POLE, SURFACE, TooltipBox } from './shared'
 
@@ -36,10 +37,10 @@ export function HouseholdZone({ households, householdTotals }: Pick<DashboardDat
   const height = Math.min(rows.length, 6) * 44 + 34
 
   return (
-    <DashCard title="Hogar" eyebrow="Zona 3" info="Lo que debes y lo que te deben en tus hogares, cada cosa por su lado: nada se compensa hasta que se cruce." icon={Home} tone={POLE.owedToMe} to="/hogar" linkLabel="Ver hogar">
+    <DashCard title="Cuentas compartidas" eyebrow="Zona 3" info="Lo que debes y lo que te deben en tus grupos, cada cosa por su lado: nada se compensa hasta que se cruce." icon={Home} tone={POLE.owedToMe} to="/hogar" linkLabel="Ver cuentas">
       {rows.length === 0 ? (
         <EmptyNote icon={Home}>
-          Aún no estás en ningún hogar.{' '}
+          Aún no estás en ningún grupo.{' '}
           <Link to="/hogar" className="text-brand-400 hover:text-brand-300 underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400">Crear o unirme</Link>
         </EmptyNote>
       ) : (
@@ -47,17 +48,17 @@ export function HouseholdZone({ households, householdTotals }: Pick<DashboardDat
           <div className="grid grid-cols-2 gap-2">
             <div className="notch-sm border border-red-500/25 bg-red-500/[0.07] p-3 min-w-0">
               <p className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-[#c7ccd1]"><ArrowUpRight size={12} aria-hidden="true" /> Debes</p>
-              <p className="mt-1 text-base font-bold font-mono text-[#f0fae8] truncate" title={formatCOP(owed)}>{formatCOP(owed)}</p>
+              <p className="mt-1 text-base font-bold font-mono text-[#f0fae8] truncate" title={formatCOP(owed)}><AnimatedNumber value={owed} /></p>
             </div>
             <div className="notch-sm border border-sky-500/25 bg-sky-500/[0.07] p-3 min-w-0">
               <p className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-[#c7ccd1]"><ArrowDownLeft size={12} aria-hidden="true" /> Te deben</p>
-              <p className="mt-1 text-base font-bold font-mono text-[#f0fae8] truncate" title={formatCOP(owedToMe)}>{formatCOP(owedToMe)}</p>
+              <p className="mt-1 text-base font-bold font-mono text-[#f0fae8] truncate" title={formatCOP(owedToMe)}><AnimatedNumber value={owedToMe} /></p>
             </div>
           </div>
 
           {settled ? (
             <p className="flex items-center gap-2 text-xs font-semibold text-brand-300">
-              <CircleCheck size={15} aria-hidden="true" /> Cuentas al día en {rows.length === 1 ? 'tu hogar' : 'todos tus hogares'}.
+              <CircleCheck size={15} aria-hidden="true" /> Cuentas al día en {rows.length === 1 ? 'tu grupo' : 'todos tus grupos'}.
             </p>
           ) : (
             <>

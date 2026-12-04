@@ -26,11 +26,11 @@ const ICONS: Record<ToastType, React.ReactNode> = {
 
 // Dark surface with a tinted border and a coloured stripe, so the kind of notice reads at a glance
 const BG: Record<ToastType, string> = {
-  success: 'border-brand-400/50 border-l-4 border-l-brand-400 bg-[#1f252c]',
-  edit:    'border-violet-400/50 border-l-4 border-l-violet-400 bg-[#1f252c]',
-  delete:  'border-orange-400/50 border-l-4 border-l-orange-400 bg-[#1f252c]',
-  error:   'border-red-400/50 border-l-4 border-l-red-400 bg-[#1f252c]',
-  info:    'border-sky-400/50 border-l-4 border-l-sky-400 bg-[#1f252c]',
+  success: 'border-brand-400/50 border-l-4 border-l-brand-400 bg-[#181c36]',
+  edit:    'border-violet-400/50 border-l-4 border-l-violet-400 bg-[#181c36]',
+  delete:  'border-orange-400/50 border-l-4 border-l-orange-400 bg-[#181c36]',
+  error:   'border-red-400/50 border-l-4 border-l-red-400 bg-[#181c36]',
+  info:    'border-sky-400/50 border-l-4 border-l-sky-400 bg-[#181c36]',
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {

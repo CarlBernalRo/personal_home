@@ -15,6 +15,16 @@ export interface HouseholdReceivable {
   myColor?: string
 }
 
+/** Someone the user still has to pay in a household. */
+export interface HouseholdPayable {
+  householdId: string
+  to: string
+  name: string
+  amount: number
+  photo?: string | null
+  color?: string
+}
+
 export interface HouseholdStanding {
   householdId: string
   /** What the user still has to pay in this household (their payments in the plan). */
@@ -25,6 +35,8 @@ export interface HouseholdStanding {
   crossed: boolean
   /** Who still has to pay the user, and how much (from the household report). */
   receivables: HouseholdReceivable[]
+  /** Whom the user still has to pay, and how much. */
+  payables: HouseholdPayable[]
   /** What the user has to pay, one by one: plan payments when crossed, their open debts otherwise. */
   lines: DebtLine[]
 }
@@ -72,7 +84,7 @@ export function householdStanding(
   const lines: DebtLine[] = crossed
     ? (me?.pays ?? []).map((p) => ({
         id: `plan|${householdId}|${p.to}`,
-        concept: `Pago a ${p.name} (plan del hogar)`,
+        concept: `Pago a ${p.name} (plan del grupo)`,
         householdId,
         date: frozen ? new Date(frozen.atMs) : new Date(),
         dueDate: null,
@@ -85,5 +97,9 @@ export function householdStanding(
     .map((r) => ({ householdId, from: r.from, name: r.name, amount: Math.round(r.amount) }))
     .filter((r) => r.amount > 0)
 
-  return { householdId, owes, owedToMe, crossed, lines, receivables }
+  const payables: HouseholdPayable[] = (me?.pays ?? [])
+    .map((p) => ({ householdId, to: p.to, name: p.name, amount: Math.round(p.amount) }))
+    .filter((p) => p.amount > 0)
+
+  return { householdId, owes, owedToMe, crossed, lines, receivables, payables }
 }

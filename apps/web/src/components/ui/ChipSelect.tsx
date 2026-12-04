@@ -47,7 +47,7 @@ export function ChipSelect({ value, onChange, options, placeholder, label, size 
         className={clsx(
           'inline-flex items-center gap-1.5 rounded-lg border transition',
           size === 'xs' ? 'px-2 py-1 text-[11px]' : 'px-3 py-1.5 text-xs',
-          current ? 'border-white/15 bg-[#282f38] text-[#dcf1eb] hover:border-white/30' : 'border-dashed border-white/15 text-[#cfd9e0] hover:text-white hover:border-white/30',
+          current ? 'border-white/15 bg-[#1f2445] text-[#dcf1eb] hover:border-white/30' : 'border-dashed border-white/15 text-[#cfd9e0] hover:text-white hover:border-white/30',
         )}
       >
         <span className="font-semibold">{current?.label ?? placeholder}</span>
@@ -55,7 +55,7 @@ export function ChipSelect({ value, onChange, options, placeholder, label, size 
       </button>
 
       {open && (
-        <div id={id} role="listbox" aria-label={label} className="absolute left-0 z-40 mt-1.5 w-48 max-h-72 overflow-y-auto rounded-xl border border-white/10 bg-[#282f38] p-1.5 shadow-2xl">
+        <div id={id} role="listbox" aria-label={label} className="absolute left-0 z-40 mt-1.5 w-48 max-h-72 overflow-y-auto rounded-xl border border-white/10 bg-[#1f2445] p-1.5 shadow-2xl">
           {[{ value: '', label: placeholder }, ...options].map((o) => {
             const on = o.value === value
             return (

@@ -49,7 +49,7 @@ export function AccountFilter(props: SingleProps | MultiProps) {
         type="button"
         onClick={clear}
         aria-pressed={picked.length === 0}
-        className={clsx('rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition', picked.length === 0 ? 'border-white/40 bg-white/10 text-white' : 'border-white/10 bg-[#282f38] text-[#d3dde3] hover:text-white')}
+        className={clsx('rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition', picked.length === 0 ? 'border-white/40 bg-white/10 text-white' : 'border-white/10 bg-[#1f2445] text-[#d3dde3] hover:text-white')}
       >
         Todas
       </button>
@@ -61,7 +61,7 @@ export function AccountFilter(props: SingleProps | MultiProps) {
           aria-pressed={isOn(a.id)}
           className={clsx(
             'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition',
-            isOn(a.id) ? 'border-white/40 bg-white/10 text-white' : 'border-white/10 bg-[#282f38] text-[#d3dde3] hover:text-white',
+            isOn(a.id) ? 'border-white/40 bg-white/10 text-white' : 'border-white/10 bg-[#1f2445] text-[#d3dde3] hover:text-white',
           )}
         >
           <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: a.color ?? '#52b69a' }} aria-hidden="true" />

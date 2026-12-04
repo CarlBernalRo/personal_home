@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { CalendarClock, CheckCheck, CheckCircle2, Heart, Home, Inbox, Layers, Loader2, MessageSquare, Send, ShoppingBag, Trash2, Wallet } from 'lucide-react'
@@ -8,7 +9,7 @@ import { AccountSelect } from '@/components/ui/AccountSelect'
 import { TagPicker } from '@/components/ui/TagPicker'
 import { syncFixedHouseholdShares } from '@/lib/fixedHousehold'
 import { CurvedScrollContainer } from '@/components/ui/CurvedScrollContainer'
-import { SkeletonList } from '@/components/ui/Skeleton'
+import { SkeletonBlock, SkeletonList } from '@/components/ui/Skeleton'
 import { useToast } from '@/components/ui/Toast'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { AttachmentButton } from '@/components/pending/AttachmentButton'
@@ -37,8 +38,8 @@ const KIND = {
   occasional: { label: 'Gasto adicional', plural: 'Gastos adicionales', icon: ShoppingBag, border: 'border-l-amber-400', iconBox: 'border-amber-400/30 bg-amber-400/10 text-amber-300', chip: 'text-amber-300', sign: '-' },
   contribution: { label: 'Aporte a gasto compartido', plural: 'Aportes por confirmar', icon: Home, border: 'border-l-sky-400', iconBox: 'border-sky-400/30 bg-sky-400/10 text-sky-300', chip: 'text-sky-300', sign: '-' },
   receipt: { label: 'Pago recibido', plural: 'Pagos recibidos', icon: Home, border: 'border-l-emerald-400', iconBox: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300', chip: 'text-emerald-300', sign: '+' },
-  abono: { label: 'Abono al hogar', plural: 'Abonos al hogar', icon: Home, border: 'border-l-violet-400', iconBox: 'border-violet-400/30 bg-violet-400/10 text-violet-300', chip: 'text-violet-300', sign: '-' },
-  received: { label: 'Pago en el hogar', plural: 'Pagos en el hogar', icon: Home, border: 'border-l-emerald-400', iconBox: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300', chip: 'text-emerald-300', sign: '+' },
+  abono: { label: 'Abono al grupo', plural: 'Abonos al grupo', icon: Home, border: 'border-l-violet-400', iconBox: 'border-violet-400/30 bg-violet-400/10 text-violet-300', chip: 'text-violet-300', sign: '-' },
+  received: { label: 'Pago en el grupo', plural: 'Pagos en el grupo', icon: Home, border: 'border-l-emerald-400', iconBox: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300', chip: 'text-emerald-300', sign: '+' },
   shared: { label: 'Gasto compartido', plural: 'Gastos compartidos', icon: Home, border: 'border-l-violet-400', iconBox: 'border-violet-400/30 bg-violet-400/10 text-violet-300', chip: 'text-violet-300', sign: '-' },
 } as const
 
@@ -66,10 +67,10 @@ const EMPTY_TEXT: Record<Filter, string> = {
   income: 'No hay ingresos por confirmar.',
   fixed: 'No hay gastos fijos por confirmar.',
   occasional: 'No hay gastos adicionales por confirmar.',
-  abono: 'No hay abonos al hogar por confirmar.',
-  received: 'No hay pagos en el hogar por confirmar.',
+  abono: 'No hay abonos al grupo por confirmar.',
+  received: 'No hay pagos en el grupo por confirmar.',
   shared: 'No hay gastos compartidos por confirmar.',
-  receipt: 'Cuando alguien del hogar te pague, aparecerá aquí para que confirmes en qué cuenta lo recibiste.',
+  receipt: 'Cuando alguien del grupo te pague, aparecerá aquí para que confirmes en qué cuenta lo recibiste.',
   contribution: 'Cuando alguien registre que pusiste dinero en un gasto compartido, aparecerá aquí para que lo confirmes o lo rechaces.',
 }
 
@@ -195,12 +196,12 @@ function PendingCard({ pm, accounts, onDone }: { pm: PendingMovement; accounts: 
       )}
       {pm.detail && <p className="text-xs text-[#d3dde3]">{pm.detail}</p>}
       {pm.comment && (
-        <p className="flex items-start gap-2 rounded-lg border border-white/10 bg-[#1f252c] px-3 py-2 text-xs italic text-[#c7ccd1]">
+        <p className="flex items-start gap-2 rounded-lg border border-white/10 bg-[#181c36] px-3 py-2 text-xs italic text-[#c7ccd1]">
           <MessageSquare size={12} className="mt-0.5 flex-shrink-0 text-[#cfd9e0]" aria-hidden="true" /> {pm.comment}
         </p>
       )}
       {canForward && (
-        <div className="space-y-2 rounded-xl border border-white/10 bg-[#1f252c] p-3">
+        <div className="space-y-2 rounded-xl border border-white/10 bg-[#181c36] p-3">
           <label className="flex cursor-pointer items-center gap-2 text-xs text-[#c7ccd1]">
             <input type="checkbox" checked={forwardTo !== null} onChange={(e) => setForwardTo(e.target.checked ? (relatives.length === 1 ? relatives[0] : '') : null)} />
             <Heart size={12} className="text-rose-300" aria-hidden="true" /> Es una transferencia a un familiar
@@ -270,7 +271,7 @@ function ReceiptCard({ r, accounts, onDone }: { r: PendingReceipt; accounts: (Ac
       )}
     >
       {r.registeredBy && <p className="text-xs text-[#d3dde3]">Lo registró {r.registeredBy} a nombre de {r.fromName}.</p>}
-      <ul className="space-y-1 rounded-lg border border-white/10 bg-[#1f252c] px-3 py-2">
+      <ul className="space-y-1 rounded-lg border border-white/10 bg-[#181c36] px-3 py-2">
         {r.lines.map((l, i) => (
           <li key={i} className="flex items-baseline justify-between gap-3 text-xs">
             <span className="truncate text-[#c7ccd1]">{l.concept}</span>
@@ -327,7 +328,7 @@ export default function PendingMovementsPage() {
   return (
     <div className="flex flex-col gap-5 fade-in text-[#f3f5f6] lg:flex-row lg:h-full lg:min-h-0">
       <CurvedScrollContainer
-        className={clsx('lg:w-[32%] lg:min-w-[300px] lg:max-w-[420px] lg:flex-shrink-0 lg:min-h-0 rounded-3xl border border-white/10 bg-[#191e24]/85', leftCollapsed && 'lg:hidden')}
+        className={clsx('lg:w-[32%] lg:min-w-[300px] lg:max-w-[420px] lg:flex-shrink-0 lg:min-h-0 rounded-3xl border border-white/[0.14] glass-panel', leftCollapsed && 'lg:hidden')}
         contentClassName="max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 lg:py-4 lg:!pl-4 lg:!pr-6"
         corners="both"
         borderRadius={24}
@@ -342,13 +343,14 @@ export default function PendingMovementsPage() {
           </div>
           <h1 className="text-2xl font-bold tracking-tight">Pendientes</h1>
           <p className="mt-1 text-xs text-[#cfd9e0]" aria-live="polite">
-            {counts.total > 0 ? `${counts.total} por confirmar` : 'Estás al día'}
+            {loading && counts.total === 0 ? 'Cargando…' : counts.total > 0 ? `${counts.total} por confirmar` : 'Estás al día'}
           </p>
         </div>
 
-        <div className="space-y-3 rounded-2xl border border-white/10 bg-[#282f38] p-4">
+        {loading && counts.total === 0 ? <SkeletonBlock figure lines={1} /> : (
+        <div className="space-y-3 rounded-2xl border border-white/10 bg-[#1f2445] p-4">
           <div className="flex items-end gap-2">
-            <span className="font-mono text-4xl font-bold leading-none tabular-nums text-[#f3f5f6]">{counts.total}</span>
+            <span className="font-mono text-4xl font-bold leading-none tabular-nums text-[#f3f5f6]"><AnimatedNumber value={counts.total} format={String} sensitive={false} fromZero duration={900} /></span>
             <span className="pb-0.5 text-sm text-[#d3dde3]">{counts.total === 1 ? 'movimiento por confirmar' : 'movimientos por confirmar'}</span>
           </div>
           <Button type="button" size="sm" notched className="w-full" disabled={visible.length === 0 || bulk} onClick={confirmAll}>
@@ -356,6 +358,7 @@ export default function PendingMovementsPage() {
           </Button>
           <p className="text-[11px] leading-snug text-[#cfd9e0]">Cada uno se registra con la cuenta que elegiste en Telegram.</p>
         </div>
+        )}
 
         <nav aria-label="Filtrar por tipo" className="flex flex-wrap gap-1.5">
           {FILTERS.filter(({ id }) => id === 'all' || countOf(id) > 0 || filter === id).map(({ id, label, icon: Icon }) => {
@@ -370,7 +373,7 @@ export default function PendingMovementsPage() {
                 aria-pressed={active}
                 className={clsx(
                   'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400',
-                  active ? 'border-white/40 bg-white/10 text-white' : 'border-white/10 bg-[#282f38] text-[#d3dde3] hover:text-white',
+                  active ? 'border-white/40 bg-white/10 text-white' : 'border-white/10 bg-[#1f2445] text-[#d3dde3] hover:text-white',
                 )}
               >
                 {color ? <span className="h-2 w-2 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" /> : <Icon size={12} aria-hidden="true" />}
@@ -398,7 +401,7 @@ export default function PendingMovementsPage() {
         {loading && items.length === 0 && receipts.length === 0 && contributions.length === 0 ? (
           <SkeletonList count={3} />
         ) : visible.length === 0 && visibleReceipts.length === 0 && visibleContributions.length === 0 ? (
-          <div className="notch border border-white/10 bg-[#1f252c] px-6 py-12 text-center">
+          <div className="notch border border-white/10 bg-[#181c36] px-6 py-12 text-center">
             <Inbox size={34} className="mx-auto mb-3 text-[#cfd9e0]" aria-hidden="true" />
             <p className="text-sm font-bold text-[#f0fae8]">{filter === 'all' ? 'No tienes nada pendiente' : `Sin ${KIND[filter].plural.toLowerCase()} pendientes`}</p>
             <p className="mx-auto mt-1 max-w-sm text-xs text-[#cfd9e0]">{EMPTY_TEXT[filter]}</p>
@@ -409,13 +412,13 @@ export default function PendingMovementsPage() {
             <PendingContributionsCard items={visibleContributions} accounts={accounts} onDone={refresh} />
           )}
           {visibleReceipts.length > 0 && (
-            <section aria-label="Pagos recibidos del hogar" className="space-y-3">
-              <h2 className="flex items-center gap-2 font-pixel text-[9px] uppercase tracking-widest text-brand-400">Pagos recibidos del hogar <span className="font-mono normal-case tracking-normal text-[#cfd9e0]">{visibleReceipts.length}</span><span className="h-px flex-1 bg-white/10" /></h2>
+            <section aria-label="Pagos recibidos del grupo" className="stagger space-y-3">
+              <h2 className="flex items-center gap-2 font-pixel text-[9px] uppercase tracking-widest text-brand-400">Pagos recibidos del grupo <span className="font-mono normal-case tracking-normal text-[#cfd9e0]">{visibleReceipts.length}</span><span className="h-px flex-1 bg-white/10" /></h2>
               {visibleReceipts.map((r) => <ReceiptCard key={r.key} r={r} accounts={accounts as any} onDone={refresh} />)}
             </section>
           )}
           {GROUPS.filter((g) => grouped[g].length > 0).map((g) => (
-            <section key={g} aria-label={g} className="space-y-3">
+            <section key={g} aria-label={g} className="stagger space-y-3">
               <h2 className="flex items-center gap-2 font-pixel text-[9px] uppercase tracking-widest text-brand-400">{g} <span className="font-mono normal-case tracking-normal text-[#cfd9e0]">{grouped[g].length}</span><span className="h-px flex-1 bg-white/10" /></h2>
               {grouped[g].map((pm) => <PendingCard key={pm.id} pm={pm} accounts={accounts} onDone={refresh} />)}
             </section>

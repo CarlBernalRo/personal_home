@@ -122,7 +122,7 @@ export default function ProfilePage() {
 
       {/* Left pane: who you are, what you have set up and the session. Fixed on wide screens, stacked on phones. */}
       <CurvedScrollContainer
-        className={clsx('lg:w-[32%] lg:min-w-[340px] lg:max-w-[560px] lg:flex-shrink-0 lg:min-h-0 rounded-3xl border border-white/10 bg-[#191e24]/85', leftCollapsed && 'lg:hidden', sections.only('perfil'))}
+        className={clsx('lg:w-[32%] lg:min-w-[340px] lg:max-w-[560px] lg:flex-shrink-0 lg:min-h-0 rounded-3xl border border-white/[0.14] glass-panel', leftCollapsed && 'lg:hidden', sections.only('perfil'))}
         contentClassName="max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 lg:py-4 lg:!pl-4 lg:!pr-6"
         corners="both"
         borderRadius={24}
@@ -139,7 +139,7 @@ export default function ProfilePage() {
         </div>
 
         {/* Avatar + name card */}
-        <div className="rounded-2xl bg-[#1f252c] border border-white/10 p-4 sm:p-5 flex items-center gap-4 glow-brand-sm shadow-xl">
+        <div className="rounded-2xl bg-[#181c36] border border-white/10 p-4 sm:p-5 flex items-center gap-4 glow-brand-sm shadow-xl">
           <UserPhoto name={displayName} photoURL={user?.photoURL} sizeClass="w-14 h-14" textClass="text-lg" />
           <div className="min-w-0">
             <p className="text-base font-bold text-[#f0fae8] truncate">{displayName}</p>
@@ -153,9 +153,9 @@ export default function ProfilePage() {
         </div>
 
         <div>
-          <div className="rounded-2xl border border-white/10 bg-[#1f252c] p-4 sm:p-5 space-y-3 shadow-xl">
+          <div className="rounded-2xl border border-white/10 bg-[#181c36] p-4 sm:p-5 space-y-3 shadow-xl">
             <p className="font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold">Tu configuración</p>
-            <div className="space-y-1">
+            <div className="stagger space-y-1">
               {summary.map(({ icon: Icon, label, value, to }) => (
                 <button
                   key={label}
@@ -174,7 +174,7 @@ export default function ProfilePage() {
         </div>
 
         {/* Session */}
-        <div className="rounded-2xl bg-[#1f252c] border border-white/10 p-4 sm:p-5 space-y-3 shadow-xl">
+        <div className="rounded-2xl bg-[#181c36] border border-white/10 p-4 sm:p-5 space-y-3 shadow-xl">
           <p className="font-pixel text-[10px] text-red-400 uppercase tracking-widest font-bold">Sesión</p>
           <button
             onClick={handleLogout}
@@ -188,14 +188,14 @@ export default function ProfilePage() {
       {/* Right pane: the view tabs stay on top and only the content below scrolls (the same frame as Gastos Fijos) */}
       <div className={clsx('min-w-0 flex flex-col gap-5 lg:flex-1 lg:min-h-0', sections.only('ajustes'))}>
         <div className="flex justify-center sm:justify-start flex-shrink-0">
-          <div className="flex gap-1 p-1 bg-[#282f38] border border-white/[0.06] rounded-xl text-xs overflow-x-auto scrollbar-none max-w-full">
+          <div className="flex gap-1 p-1 bg-[#1f2445] border border-white/[0.06] rounded-xl text-xs overflow-x-auto scrollbar-none max-w-full">
             {TABS.map((t) => (
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
                 className={clsx(
                   'whitespace-nowrap px-4 py-2 rounded-lg font-medium transition',
-                  tab === t.id ? 'bg-[#1f252c] text-white font-semibold border border-white/10 hover:border-brand-400/60 hover:bg-brand-500/10' : 'text-[#cfd9e0] hover:text-white',
+                  tab === t.id ? 'bg-[#181c36] text-white font-semibold border border-white/10 hover:border-brand-400/60 hover:bg-brand-500/10' : 'text-[#cfd9e0] hover:text-white',
                 )}
               >
                 {t.label}
@@ -205,7 +205,7 @@ export default function ProfilePage() {
         </div>
 
         <CurvedScrollContainer
-          className="lg:flex-1 lg:min-h-0 rounded-3xl border border-white/10 bg-[#191e24]/85"
+          className="lg:flex-1 lg:min-h-0 rounded-3xl border border-white/[0.14] glass-panel"
           contentClassName="max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 lg:py-4 lg:!pl-4 lg:!pr-6"
           corners="bottom-right"
           borderRadius={24}
@@ -213,8 +213,9 @@ export default function ProfilePage() {
           variant="plain"
           themeColor="brand"
         >
+          <div key={tab} className="fade-in space-y-5">
           {tab === 'datos' && (
-            <div className="rounded-2xl bg-[#1f252c] border border-white/10 p-5 sm:p-6 space-y-4 shadow-xl">
+            <div className="rounded-2xl bg-[#181c36] border border-white/10 p-5 sm:p-6 space-y-4 shadow-xl">
               <p className="font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold">Editar Datos</p>
 
               <form onSubmit={handleSubmit(onSave)} className="space-y-4">
@@ -224,7 +225,7 @@ export default function ProfilePage() {
                     <label className="text-xs font-semibold text-[#cfd9e0] flex items-center gap-1.5">
                       <User size={12} /> Nombre de Google
                     </label>
-                    <div className="border border-white/10 rounded-xl px-3 py-2 text-sm text-[#cfd9e0] bg-[#282f38] select-none font-mono truncate">
+                    <div className="border border-white/10 rounded-xl px-3 py-2 text-sm text-[#cfd9e0] bg-[#1f2445] select-none font-mono truncate">
                       {user?.displayName ?? '—'}
                     </div>
                     <p className="text-[10px] text-[#cfd9e0]">Proveniente de tu cuenta autenticada</p>
@@ -233,7 +234,7 @@ export default function ProfilePage() {
                     <label className="text-xs font-semibold text-[#cfd9e0] flex items-center gap-1.5">
                       <Mail size={12} /> Correo Electrónico
                     </label>
-                    <div className="border border-white/10 rounded-xl px-3 py-2 text-sm text-[#cfd9e0] bg-[#282f38] select-none font-mono truncate">
+                    <div className="border border-white/10 rounded-xl px-3 py-2 text-sm text-[#cfd9e0] bg-[#1f2445] select-none font-mono truncate">
                       {user?.email ?? '—'}
                     </div>
                   </div>
@@ -264,7 +265,7 @@ export default function ProfilePage() {
                     {...register('apodo')}
                     error={errors.apodo?.message}
                   />
-                  <p className="text-[10px] text-[#cfd9e0]">Se muestra en todos los balances y tarjetas del hogar.</p>
+                  <p className="text-[10px] text-[#cfd9e0]">Se muestra en todos los balances y tarjetas del grupo.</p>
                 </div>
 
                 <FormActions
@@ -287,6 +288,7 @@ export default function ProfilePage() {
           {tab === 'etiquetas' && <TagsForm />}
           {tab === 'familia' && <FamilyForm />}
           {tab === 'avisos' && <TelegramForm />}
+          </div>
         </CurvedScrollContainer>
       </div>
     </div>

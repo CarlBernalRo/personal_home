@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { SkeletonList } from '@/components/ui/Skeleton'
 import { Link } from 'react-router-dom'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -24,7 +25,7 @@ import {
 import { FAMILY_RELATIONS, FIXED_EXPENSE_CATEGORIES, requestAlive, type Family } from '@/shared'
 
 const RELATION_OPTIONS = FAMILY_RELATIONS.map((x) => ({ value: x, label: x }))
-const card = 'rounded-2xl bg-[#1f252c] border border-white/10 p-5 sm:p-6 space-y-4 shadow-xl'
+const card = 'rounded-2xl bg-[#181c36] border border-white/10 p-5 sm:p-6 space-y-4 shadow-xl'
 const eyebrow = 'font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold'
 
 /**
@@ -41,7 +42,7 @@ export function FamilyForm() {
   const uid = user?.uid ?? ''
   const me = { name: myName, photo: user?.photoURL ?? null }
 
-  if (loading) return <div className={card}><p className="text-sm text-[#d3dde3]">Cargando…</p></div>
+  if (loading) return <div className={card} role="status" aria-label="Cargando tu familia"><SkeletonList count={3} /></div>
 
   const clearRequestOnProfile = () => setProfile({ ...(profile as any), familyRequest: undefined } as any)
 
@@ -131,7 +132,7 @@ function NoFamily({ me, onRequested }: { me: { name: string; photo: string | nul
             <p className="text-sm font-bold text-[#f0fae8]">Tu familia en la app</p>
             <p className="text-xs text-[#d3dde3] mt-0.5">
               Cada uno lleva sus cuentas, pero puede dejar ver a los suyos algunos gastos fijos (por ejemplo los servicios). Por defecto no se comparte nada,
-              y nadie entra sin que un administrador lo acepte. Es distinto de Hogar: aquí nadie le debe a nadie.
+              y nadie entra sin que un administrador lo acepte. Es distinto de Cuentas compartidas: aquí nadie le debe a nadie.
             </p>
           </div>
         </div>
@@ -254,7 +255,7 @@ function InFamily({ family, uid, isAdmin, ask }: { family: Family; uid: string; 
       {isAdmin && alive.length > 0 && (
         <div className={card}>
           <p className={eyebrow}>Solicitudes para entrar ({alive.length})</p>
-          <ul className="space-y-2">
+          <ul className="stagger space-y-2">
             {alive.map(([u, r]) => (
               <li key={u} className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-400/30 bg-amber-500/5 p-3">
                 <Avatar name={r.name} photoURL={r.photo} size={36} />
@@ -283,7 +284,7 @@ function InFamily({ family, uid, isAdmin, ask }: { family: Family; uid: string; 
       {/* Members */}
       <div className={card}>
         <p className={eyebrow}>Integrantes</p>
-        <ul className="divide-y divide-white/[0.06]">
+        <ul className="stagger divide-y divide-white/[0.06]">
           {family.members.map((u) => {
             const admin = family.admins.includes(u)
             const canEditRelation = isAdmin || u === uid
@@ -403,7 +404,7 @@ function MyShare({ family, uid }: { family: Family; uid: string }) {
                 const on = categories.includes(c.id)
                 return (
                   <button key={c.id} type="button" onClick={() => toggle(categories, setCategories, c.id)} aria-pressed={on}
-                    className={clsx('inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition', on ? 'text-white' : 'border-white/10 bg-[#282f38] text-[#d3dde3] hover:text-white')}
+                    className={clsx('inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition', on ? 'text-white' : 'border-white/10 bg-[#1f2445] text-[#d3dde3] hover:text-white')}
                     style={on ? { backgroundColor: c.color + '33', borderColor: c.color } : undefined}>
                     {on ? <Check size={12} /> : <AppIcon name={c.icon} size={13} />} {c.label}
                   </button>

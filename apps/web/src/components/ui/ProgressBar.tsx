@@ -12,7 +12,7 @@ interface ProgressBarProps {
 export function ProgressBar({
   value,
   color = '#52b69a',
-  trackColor = '#282f38',
+  trackColor = '#1f2445',
   size = 'md',
   glow = true,
   className,
@@ -35,7 +35,7 @@ export function ProgressBar({
       style={{ backgroundColor: trackColor }}
     >
       <div
-        className="h-full rounded-full transition-all duration-700 ease-out relative"
+        className="grow-x h-full rounded-full transition-all duration-700 ease-out relative"
         style={{
           width: `${clamped}%`,
           backgroundColor: color,

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
 import { AttachmentButton } from '@/components/pending/AttachmentButton'
 import { AttachmentPicker } from '@/components/pending/AttachmentPicker'
 import { withAttachment } from '@/lib/attachments'
@@ -69,7 +70,7 @@ export function SalaryPanel({ salary, expenses, paymentIndex, variant = 'full' }
     return (
       <Link
         to="/perfil"
-        className="flex items-center gap-3 rounded-xl border border-dashed border-white/20 bg-[#1f252c] px-4 py-3 text-xs text-[#d3dde3] hover:border-brand-500/50 hover:text-white transition"
+        className="flex items-center gap-3 rounded-xl border border-dashed border-white/20 bg-[#181c36] px-4 py-3 text-xs text-[#d3dde3] hover:border-brand-500/50 hover:text-white transition"
       >
         <Settings size={16} className="text-brand-400" />
         Configura tu sueldo y su frecuencia de pago en tu perfil para ver cuánto te queda después de tus gastos.
@@ -110,7 +111,7 @@ export function SalaryPanel({ salary, expenses, paymentIndex, variant = 'full' }
   return (
     <>
       {pending && (
-        <div className="rounded-2xl border border-brand-400/40 bg-gradient-to-r from-brand-500/15 to-[#1f252c] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xl">
+        <div className="rounded-2xl border border-brand-400/40 bg-gradient-to-r from-brand-500/15 to-[#181c36] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xl">
           <div className="flex items-center gap-3">
             <span className="w-11 h-11 rounded-xl bg-brand-500/20 border border-brand-400/40 flex items-center justify-center text-brand-300">
               <PartyPopper size={22} />
@@ -136,7 +137,7 @@ export function SalaryPanel({ salary, expenses, paymentIndex, variant = 'full' }
         // With accounts, the money on hand is what the accounts hold: the total and what each one has
         const total = topAccounts(salary.accounts as any[]).reduce((sum: number, a: any) => sum + (a.balance as number), 0)
         return (
-          <div className="rounded-2xl border border-white/10 bg-[#1f252c] p-4 sm:p-5 space-y-3 shadow-xl">
+          <div className="rounded-2xl border border-white/10 bg-[#181c36] p-4 sm:p-5 space-y-3 shadow-xl">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <span className="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-400/40 flex items-center justify-center text-sky-300 flex-shrink-0">
@@ -148,7 +149,7 @@ export function SalaryPanel({ salary, expenses, paymentIndex, variant = 'full' }
                 </div>
               </div>
               <p className={clsx('text-xl sm:text-2xl font-bold font-mono tabular-nums flex-shrink-0', total < 0 ? 'text-red-400' : 'text-sky-200')}>
-                {cop(total)}
+                <AnimatedNumber value={total} format={cop} sensitive={false} fromZero duration={900} />
               </p>
             </div>
             <div className="space-y-1.5 border-t border-white/10 pt-3 text-xs font-mono">
@@ -170,7 +171,7 @@ export function SalaryPanel({ salary, expenses, paymentIndex, variant = 'full' }
       })()}
 
       {full && salary.accounts.length === 0 && cash !== null && (
-        <div className="rounded-2xl border border-white/10 bg-[#1f252c] p-4 sm:p-5 flex items-center justify-between gap-3 shadow-xl">
+        <div className="rounded-2xl border border-white/10 bg-[#181c36] p-4 sm:p-5 flex items-center justify-between gap-3 shadow-xl">
           <div className="flex items-center gap-3 min-w-0">
             <span className="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-400/40 flex items-center justify-center text-sky-300 flex-shrink-0">
               <Landmark size={20} />
@@ -181,13 +182,13 @@ export function SalaryPanel({ salary, expenses, paymentIndex, variant = 'full' }
             </div>
           </div>
           <p className={clsx('text-xl sm:text-2xl font-bold font-mono tabular-nums flex-shrink-0', cash < 0 ? 'text-red-400' : 'text-sky-200')}>
-            {cop(cash)}
+            <AnimatedNumber value={cash} format={cop} sensitive={false} fromZero duration={900} />
           </p>
         </div>
       )}
 
       {full && currentPeriod && ledger && (
-        <div className="rounded-2xl border border-white/10 bg-[#1f252c] p-4 sm:p-5 space-y-3 shadow-xl">
+        <div className="rounded-2xl border border-white/10 bg-[#181c36] p-4 sm:p-5 space-y-3 shadow-xl">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#d3dde3] min-w-0">
               <Wallet size={14} className="text-brand-400 flex-shrink-0" />
@@ -237,7 +238,7 @@ export function SalaryPanel({ salary, expenses, paymentIndex, variant = 'full' }
             <div className="border-t border-white/10 pt-2">
               <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]"><i className="not-italic inline-block w-2 h-2 rounded-[3px] mr-1.5 align-middle" style={{ backgroundColor: SERIES.left }} aria-hidden="true" />Te queda</p>
               <p className={clsx('text-2xl font-bold font-mono tabular-nums', ledger.remaining < 0 ? 'text-red-400' : 'text-brand-300')}>
-                {cop(ledger.remaining)}
+                <AnimatedNumber value={ledger.remaining} format={cop} sensitive={false} fromZero duration={900} />
               </p>
             </div>
           </div>

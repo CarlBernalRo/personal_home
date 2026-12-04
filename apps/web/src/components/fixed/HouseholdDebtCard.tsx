@@ -65,7 +65,7 @@ export function HouseholdDebtCard({ title, subtitle, rows, receivables = [], met
   groups.sort((a, b) => a.household.localeCompare(b.household))
 
   return (
-    <div className="rounded-xl border border-dashed border-amber-400/50 bg-gradient-to-br from-amber-500/[0.12] via-[#282f38] to-[#282f38] px-3 py-3 shadow-[0_0_28px_-14px_rgba(245,158,11,0.7)]">
+    <div className="rounded-xl border border-dashed border-amber-400/50 bg-gradient-to-br from-amber-500/[0.12] via-[#1f2445] to-[#1f2445] px-3 py-3 shadow-[0_0_28px_-14px_rgba(245,158,11,0.7)]">
       {/* what it is, and where it stands: what the user owes, what they are owed, or that they are even */}
       <div className="flex items-center gap-2.5">
         <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg border border-amber-400/50 bg-amber-500/20 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.35)]" aria-hidden="true">
@@ -90,7 +90,7 @@ export function HouseholdDebtCard({ title, subtitle, rows, receivables = [], met
               <div className="flex items-center justify-between gap-3">
                 <span className="truncate text-xs font-semibold text-[#dcf1eb]">{g.household}</span>
                 <Link to={`/hogar?id=${g.householdId}`} className="inline-flex flex-shrink-0 items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-brand-300 transition hover:bg-white/5 hover:text-brand-200">
-                  Ver hogar <ArrowUpRight size={12} aria-hidden="true" />
+                  Ver grupo <ArrowUpRight size={12} aria-hidden="true" />
                 </Link>
               </div>
               {g.rows.map((r) => (

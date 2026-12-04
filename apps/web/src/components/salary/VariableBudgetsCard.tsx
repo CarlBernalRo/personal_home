@@ -85,7 +85,7 @@ export function VariableBudgetsCard({ salary }: { salary: SalaryState }) {
       </div>
 
       {active.length === 0 ? null : (
-        <div className="space-y-1.5">
+        <div className="stagger space-y-1.5">
           {active.map((b) => {
             if (b.source === 'household-debt') {
               const paid = inRange.filter((s) => s.budgetId === b.id).reduce((sum, s) => sum + s.amount, 0)
@@ -96,7 +96,7 @@ export function VariableBudgetsCard({ salary }: { salary: SalaryState }) {
                 .map((l) => ({
                   key: `${l.householdId}|${l.id}`,
                   householdId: l.householdId,
-                  household: names[l.householdId] ?? 'Hogar',
+                  household: names[l.householdId] ?? 'Grupo',
                   debt: l.concept || 'Deuda',
                   detail: l.dueDate ? `vence ${shortDate(l.dueDate)}` : 'sin fecha acordada',
                   amount: l.remaining,
@@ -111,7 +111,7 @@ export function VariableBudgetsCard({ salary }: { salary: SalaryState }) {
                   receivables={receivablesOf(b).map((r) => ({
                     key: `${r.householdId}|${r.from}`,
                     householdId: r.householdId,
-                    household: names[r.householdId] ?? 'Hogar',
+                    household: names[r.householdId] ?? 'Grupo',
                     name: r.name,
                     amount: r.amount,
                     photo: r.photo ?? null,
@@ -128,7 +128,7 @@ export function VariableBudgetsCard({ salary }: { salary: SalaryState }) {
             const over = spent > b.amount
             const pct = b.amount ? (spent / b.amount) * 100 : 0
             return (
-              <div key={b.id} className={clsx('rounded-xl border border-dashed px-3 py-3 bg-gradient-to-br via-[#282f38] to-[#282f38]', over ? 'border-red-400/60 from-red-500/[0.12] shadow-[0_0_28px_-14px_rgba(239,68,68,0.7)]' : 'border-amber-400/50 from-amber-500/[0.12] shadow-[0_0_28px_-14px_rgba(245,158,11,0.7)]')}>
+              <div key={b.id} className={clsx('rounded-xl border border-dashed px-3 py-3 bg-gradient-to-br via-[#1f2445] to-[#1f2445]', over ? 'border-red-400/60 from-red-500/[0.12] shadow-[0_0_28px_-14px_rgba(239,68,68,0.7)]' : 'border-amber-400/50 from-amber-500/[0.12] shadow-[0_0_28px_-14px_rgba(245,158,11,0.7)]')}>
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg border border-amber-400/50 bg-amber-500/20 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.35)]" aria-hidden="true">
                     <Fuel size={14} />

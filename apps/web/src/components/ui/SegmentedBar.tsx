@@ -57,7 +57,7 @@ export function SegmentedBar({ parts, total, label, className, activeKey = null,
     <div
       role="img"
       aria-label={`${label}: ${summary || 'sin datos'}`}
-      className={clsx('flex gap-0.5 h-5 w-full rounded-md bg-[#282f38] border border-white/[0.06] p-[2px]', className)}
+      className={clsx('grow-x flex gap-0.5 h-5 w-full rounded-md bg-[#1f2445] border border-white/[0.06] p-[2px]', className)}
       onMouseLeave={() => setActive(null)}
     >
       {whole > 0 && shown.map((p) => {

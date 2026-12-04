@@ -33,7 +33,7 @@ export function PausedNotesCard({ expenses, onManage }: Props) {
   if (paused.length === 0 && noted.length === 0) return null
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#1f252c] p-4 sm:p-5 space-y-3 shadow-xl">
+    <div className="rounded-2xl border border-white/10 bg-[#181c36] p-4 sm:p-5 space-y-3 shadow-xl">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-semibold text-[#d3dde3]">Pausados y anotaciones</p>
         <button type="button" onClick={onManage} className="text-[11px] font-semibold text-brand-300 hover:text-brand-200 transition">

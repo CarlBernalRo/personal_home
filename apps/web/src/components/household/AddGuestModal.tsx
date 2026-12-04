@@ -52,7 +52,7 @@ export function AddGuestModal({ open, onClose, guests, onAdd, onRemove }: Props)
     setRemovingId(g.id)
     try {
       await onRemove(g.id)
-      showToast(`${g.name} ya no es invitado del hogar`, 'delete')
+      showToast(`${g.name} ya no es invitado del grupo`, 'delete')
     } catch (err: any) {
       showToast(err?.message ?? 'No se pudo quitar', 'error')
     } finally {
@@ -61,10 +61,10 @@ export function AddGuestModal({ open, onClose, guests, onAdd, onRemove }: Props)
   }
 
   return (
-    <Modal open={open} onClose={() => { onClose(); reset() }} title="Invitados del hogar">
+    <Modal open={open} onClose={() => { onClose(); reset() }} title="Invitados del grupo">
       <form onSubmit={submit} noValidate className="space-y-3">
         <p className="text-xs text-[#d3dde3] leading-relaxed">
-          Para alguien que comparte gastos con el hogar pero no tiene cuenta ni entra a la app — por ejemplo, alguien
+          Para alguien que comparte gastos con el grupo pero no tiene cuenta ni entra a la app — por ejemplo, alguien
           más en un viaje. Puedes registrar y abonar sus deudas por él.
         </p>
         <Input
@@ -81,14 +81,14 @@ export function AddGuestModal({ open, onClose, guests, onAdd, onRemove }: Props)
         </Button>
       </form>
 
-      <section aria-label="Invitados de este hogar" className="space-y-2 pt-4 border-t border-white/[0.08] mt-4">
+      <section aria-label="Invitados de este grupo" className="space-y-2 pt-4 border-t border-white/[0.08] mt-4">
         <h3 className="font-pixel text-[9px] uppercase tracking-widest text-brand-400">Invitados actuales</h3>
         {guests.length === 0 ? (
           <p className="text-xs text-[#cfd9e0]">Aún no has agregado ningún invitado.</p>
         ) : (
           <ul className="space-y-1.5">
             {guests.map((g) => (
-              <li key={g.id} className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#282f38] px-3 py-2">
+              <li key={g.id} className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#1f2445] px-3 py-2">
                 <span className="flex-1 min-w-0 truncate text-xs text-[#e6ebef]">{g.name}</span>
                 <button
                   type="button"

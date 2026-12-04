@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { FactGrid, PaymentHero } from '@/components/ui/PaymentDetail'
+import { Repeat, UserRound, Users } from 'lucide-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { clsx } from 'clsx'
@@ -84,7 +86,7 @@ export function ReminderFormModal({ open, onClose, editing, family }: { open: bo
             <div className="flex flex-wrap gap-2">
               {others.map((u) => (
                 <button key={u} type="button" onClick={() => toggle(u)} aria-pressed={sharedWith.includes(u)}
-                  className={clsx('inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition', sharedWith.includes(u) ? 'family-row text-white' : 'border-white/10 bg-[#282f38] text-[#c7ccd1] hover:text-white')}>
+                  className={clsx('inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition', sharedWith.includes(u) ? 'family-row text-white' : 'border-white/10 bg-[#1f2445] text-[#c7ccd1] hover:text-white')}>
                   <Avatar name={family!.memberNames[u] ?? '?'} photoURL={family!.memberPhotos[u]} size={20} />
                   {family!.memberNames[u] ?? 'Integrante'}
                   {sharedWith.includes(u) && <Check size={12} />}
@@ -131,22 +133,23 @@ export function ReminderDetailModal({ item, onClose, onEdit, family }: { item: {
   return (
     <Modal open onClose={onClose} title={`${r.title} · ${format(fromDayKey(date), 'MMM yyyy', { locale: es })}`}>
       <div className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className={clsx('flex items-center gap-2 text-sm font-semibold', done ? 'text-brand-300' : 'text-[#cbd5e1]')}>
-            {done ? <Check size={16} /> : <Bell size={16} />} {done ? 'Hecho' : 'Pendiente'}
-          </div>
-          <div className="flex items-center gap-2">
-            {mine && <IconActionButton icon={Pencil} tone="edit" label="Editar: título, fecha, repetición, notas o con quién se comparte" onClick={() => { onClose(); onEdit(r) }} />}
-            {mine && <IconActionButton icon={Trash2} tone="danger" label="Eliminar el recordatorio" onClick={remove} />}
-          </div>
-        </div>
-        <p className="text-sm font-mono first-letter:uppercase">{format(fromDayKey(date), "EEEE d 'de' MMMM yyyy", { locale: es })}</p>
-        <p className="text-xs text-[#d3dde3]">Se repite: <span className="font-semibold text-[#f3f5f6]">{repeat}</span></p>
-        {!mine && (
-          <p className="text-xs text-[#d3dde3] inline-flex items-center gap-2">De: <Avatar name={r.ownerName} photoURL={r.ownerPhoto} size={18} /> <span className="font-semibold text-[#f3f5f6]">{r.ownerName}</span></p>
-        )}
-        {viewers.length > 0 && <p className="text-xs text-[#d3dde3]">Compartido con: <span className="font-semibold text-[#f3f5f6]">{viewers.join(', ')}</span></p>}
-        {done && <p className="text-xs text-[#d3dde3]">Lo marcó hecho {done.by === user.uid ? 'tú' : done.name} el {format(new Date(done.at), "d 'de' MMMM", { locale: es })}.</p>}
+        <PaymentHero
+          tone={done ? '#22c55e' : '#f59e0b'}
+          icon={done ? <Check size={26} /> : <Bell size={26} />}
+          badge={<span className={clsx('inline-block rounded-md border px-2 py-1 text-[10px] font-bold uppercase tracking-wider', done ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300' : 'border-amber-400/40 bg-amber-500/15 text-amber-300')}>{done ? 'Hecho' : 'Pendiente'}</span>}
+          aside={mine ? <>
+            <IconActionButton icon={Pencil} tone="edit" label="Editar: título, fecha, repetición, notas o con quién se comparte" onClick={() => { onClose(); onEdit(r) }} />
+            <IconActionButton icon={Trash2} tone="danger" label="Eliminar el recordatorio" onClick={remove} />
+          </> : undefined}
+          label="Recordatorio para el"
+          figure={<span className="inline-block text-2xl first-letter:uppercase">{format(fromDayKey(date), "d 'de' MMMM", { locale: es })}</span>}
+          caption={<span className="inline-block first-letter:uppercase">{done ? `Lo marcó hecho ${done.by === user.uid ? 'tú' : done.name} el ${format(new Date(done.at), "d 'de' MMMM", { locale: es })}` : format(fromDayKey(date), 'EEEE yyyy', { locale: es })}</span>}
+        />
+        <FactGrid facts={[
+          { label: 'Se repite', value: repeat, icon: <Repeat size={17} /> },
+          !mine && { label: 'De', value: <span className="inline-flex items-center gap-2"><Avatar name={r.ownerName} photoURL={r.ownerPhoto} size={18} /> {r.ownerName}</span>, icon: <UserRound size={17} /> },
+          viewers.length > 0 && { label: 'Compartido con', value: viewers.join(', '), icon: <Users size={17} /> },
+        ]} />
         {r.notes && <NoteSheet title="Notas" icon={<Bell size={12} />}>{r.notes}</NoteSheet>}
         <div className="modal-actions flex gap-2 pt-2">
           <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>Cerrar</Button>

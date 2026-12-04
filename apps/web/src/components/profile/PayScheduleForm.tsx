@@ -28,7 +28,7 @@ const WEEKEND_OPTIONS: { value: WeekendAdjust; label: string }[] = [
   { value: 'none',   label: 'Se paga ese mismo día' },
 ]
 
-const selectCls = 'w-full bg-[#282f38] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-[#f3f5f6] outline-none focus:border-brand-400 transition'
+const selectCls = 'w-full bg-[#1f2445] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-[#f3f5f6] outline-none focus:border-brand-400 transition'
 
 function toRows(schedule: PaySchedule | null): Row[] {
   if (!schedule) return [{ ...EMPTY_ROW }]
@@ -148,7 +148,7 @@ export function PayScheduleForm() {
   const isBiweekly = rows.length === 2
 
   return (
-    <div className="rounded-2xl bg-[#1f252c] border border-white/10 p-5 sm:p-6 space-y-4 shadow-xl">
+    <div className="rounded-2xl bg-[#181c36] border border-white/10 p-5 sm:p-6 space-y-4 shadow-xl">
       <div className="flex items-center gap-2">
         <Wallet size={14} className="text-brand-400" />
         <p className="font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold">Sueldo y frecuencia de pago</p>
@@ -166,7 +166,7 @@ export function PayScheduleForm() {
             aria-pressed={active}
             className={clsx(
               'px-3 py-1.5 rounded-lg border transition',
-              active ? 'bg-brand-500/15 border-brand-400/70 text-[#f0fae8] font-semibold' : 'bg-[#282f38] border-white/10 text-[#c7ccd1] hover:border-brand-400/50',
+              active ? 'bg-brand-500/15 border-brand-400/70 text-[#f0fae8] font-semibold' : 'bg-[#1f2445] border-white/10 text-[#c7ccd1] hover:border-brand-400/50',
             )}
           >
             {label}
@@ -174,9 +174,9 @@ export function PayScheduleForm() {
         ))}
       </div>
 
-      <div className="space-y-3">
+      <div className="stagger space-y-3">
         {rows.map((r, i) => (
-          <div key={i} className="rounded-xl border border-white/10 bg-[#282f38]/50 p-3 space-y-3">
+          <div key={i} className="rounded-xl border border-white/10 bg-[#1f2445]/50 p-3 space-y-3">
             <div className="flex items-center justify-between">
               <p className="text-xs font-semibold text-[#c7ccd1]">Pago {i + 1}</p>
               {rows.length > 1 && (
@@ -249,7 +249,7 @@ export function PayScheduleForm() {
               onClick={() => { setPeriodMode(value); setError(null) }}
               className={clsx(
                 'text-left rounded-xl border px-3 py-2.5 transition',
-                periodMode === value ? 'border-brand-400/70 bg-brand-500/10' : 'border-white/10 bg-[#282f38]/50 hover:border-white/25',
+                periodMode === value ? 'border-brand-400/70 bg-brand-500/10' : 'border-white/10 bg-[#1f2445]/50 hover:border-white/25',
               )}
             >
               <span className="flex items-center gap-2 text-xs font-semibold text-[#f0fae8]">
@@ -266,7 +266,7 @@ export function PayScheduleForm() {
       </div>
 
       {accounts.length === 0 && (
-        <div className="rounded-xl border border-dashed border-white/15 bg-[#282f38]/50 p-3 space-y-1">
+        <div className="rounded-xl border border-dashed border-white/15 bg-[#1f2445]/50 p-3 space-y-1">
           <p className="text-xs font-semibold text-[#d3dde3]">Cuenta donde se consigna tu sueldo</p>
           <p className="text-[11px] text-[#cfd9e0]">
             Aún no tienes cuentas. La "Cuenta default" se crea sola la primera vez que abres Inicio o Mi dinero con tu sueldo configurado, y aquí podrás elegir otra. También puedes crearlas en <Link to="/finanzas" className="text-brand-300 hover:text-brand-200">Finanzas</Link>.
@@ -275,7 +275,7 @@ export function PayScheduleForm() {
       )}
 
       {upcoming.length > 0 && (
-        <div className="rounded-xl bg-[#282f38] border border-white/10 p-3 space-y-1">
+        <div className="stagger rounded-xl bg-[#1f2445] border border-white/10 p-3 space-y-1">
           <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">Próximos pagos</p>
           {upcoming.map((p) => (
             <p key={p.date.getTime()} className="text-xs font-mono text-[#c7ccd1] flex justify-between capitalize">

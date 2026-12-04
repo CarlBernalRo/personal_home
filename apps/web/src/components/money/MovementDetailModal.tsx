@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { ArrowRight, MessageSquare, Pencil, Trash2 } from 'lucide-react'
+import { ArrowRight, Banknote, Info, Landmark, MessageSquare, Pencil, Tag, Trash2 } from 'lucide-react'
+import { FactGrid, InfoNote, PaymentHero } from '@/components/ui/PaymentDetail'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import { IconActionButton } from '@/components/ui/IconActionButton'
@@ -34,16 +35,14 @@ export function MovementDetailModal({ item, onClose, accounts }: Props) {
   const isTransfer = item.kind === 'transfer'
   const incoming = item.amount > 0 && !isTransfer
 
-  const details: { label: string; value: string }[] = [
-    ...(item.sub && item.sub !== kind.single ? [{ label: item.kind === 'household' ? 'Hogar' : item.kind === 'income' ? 'Tipo' : isTransfer ? 'Detalle' : 'Categoría', value: item.sub }] : []),
-    isTransfer
-      ? { label: 'Movimiento', value: `${acc?.name ?? 'Una cuenta'} → ${to?.name ?? 'otra cuenta'}` }
-      : { label: incoming ? 'Llegó a' : 'Pagado desde', value: acc ? acc.name : item.cash ? 'Efectivo (sin cuenta)' : item.accountId ? 'Una cuenta que ya no existe' : 'Sin cuenta' },
-  ]
+  const kindLabel = item.history ? `${kind.single} · anterior, no cuenta` : item.cash ? `${kind.single} · efectivo` : kind.single
+  const tone = item.history ? '#94a3b8' : kind.color
+  const accountColor = (acc as { color?: string } | undefined)?.color
+  const accountName = acc ? acc.name : item.cash ? 'Efectivo (sin cuenta)' : item.accountId ? 'Una cuenta que ya no existe' : 'Sin cuenta'
 
   // where a movement that isn't managed here is managed
   const elsewhere = item.kind === 'household'
-    ? { text: 'Los abonos se corrigen y eliminan desde el hogar.', to: '/hogar', label: 'Ir a Hogar' }
+    ? { text: 'Los abonos se corrigen y eliminan desde el grupo.', to: '/hogar', label: 'Ir a Cuentas compartidas' }
     : isTransfer
       ? { text: 'Los traslados se hacen desde Finanzas.', to: '/finanzas', label: 'Ir a Finanzas' }
       : null
@@ -54,32 +53,28 @@ export function MovementDetailModal({ item, onClose, accounts }: Props) {
   return (
     <Modal open onClose={onClose} title={title}>
       <div className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-sm font-semibold" style={{ color: item.history ? '#d3dde3' : kind.color }}>
-            <Icon size={16} aria-hidden="true" /> {item.history ? `${kind.single} · anterior, no cuenta` : item.cash ? `${kind.single} · efectivo` : kind.single}
-          </div>
-          <div className="flex items-center gap-2">
+        <PaymentHero
+          tone={tone}
+          icon={<Icon size={26} />}
+          badge={<span className="inline-block rounded-md border px-2 py-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: tone, borderColor: `${tone}66`, backgroundColor: `${tone}1f` }}>{kindLabel}</span>}
+          aside={<>
             {item.onEdit && <IconActionButton icon={Pencil} tone="edit" label="Editar: corregir descripción, monto, fecha, categoría o cuenta" onClick={run(item.onEdit)} />}
             {item.onDelete && <IconActionButton icon={Trash2} tone="danger" label={incoming ? 'Eliminar este ingreso: la cuenta deja de contarlo' : 'Eliminar este gasto: la cuenta recupera el dinero'} onClick={run(item.onDelete)} />}
-          </div>
-        </div>
+          </>}
+          label={isTransfer ? 'Se trasladó' : incoming ? 'Entró' : 'Salió'}
+          figure={`${isTransfer ? '' : incoming ? '+' : '−'}${formatCOP(Math.abs(item.amount))}`}
+          caption={<span className="inline-block first-letter:uppercase">{format(item.date, "EEEE d 'de' MMMM yyyy", { locale: es })}</span>}
+        />
 
-        <p className="text-sm font-mono">
-          {isTransfer ? '' : incoming ? '+' : '−'}{formatCOP(Math.abs(item.amount))} el {format(item.date, "d 'de' MMMM yyyy", { locale: es })}
-        </p>
+        <FactGrid facts={[
+          !!item.sub && item.sub !== kind.single && { label: item.kind === 'household' ? 'Grupo' : item.kind === 'income' ? 'Tipo' : isTransfer ? 'Detalle' : 'Categoría', value: item.sub, icon: <Tag size={17} />, color: tone },
+          isTransfer
+            ? { label: 'Movimiento', value: <span className="inline-flex flex-wrap items-center gap-1.5">{acc?.name ?? 'Una cuenta'} <ArrowRight size={13} aria-label="a" /> {to?.name ?? 'otra cuenta'}</span>, icon: <Landmark size={17} />, color: accountColor, wide: true }
+            : { label: incoming ? 'Llegó a' : 'Pagado desde', value: accountName, icon: item.cash ? <Banknote size={17} /> : <Landmark size={17} />, color: accountColor },
+        ]} />
 
-        {details.map((d) => (
-          <p key={d.label} className="text-xs text-[#d3dde3]">
-            {d.label}: <span className="font-semibold text-[#f3f5f6]">{d.value}</span>
-          </p>
-        ))}
-
-        {item.cash && (
-          <p className="text-xs text-[#d3dde3]">Registrado sin cuenta: queda en tu historial, pero no se suma ni se resta de tus cuentas, del resumen ni de la proyección.</p>
-        )}
-        {item.history && (
-          <p className="text-xs text-[#d3dde3]">Registro de antes de que los gastos se contaran en tu dinero: se muestra como historial.</p>
-        )}
+        {item.cash && <InfoNote icon={<Info size={15} />}>Registrado sin cuenta: queda en tu historial, pero no se suma ni se resta de tus cuentas, del resumen ni de la proyección.</InfoNote>}
+        {item.history && <InfoNote icon={<Info size={15} />}>Registro de antes de que los gastos se contaran en tu dinero: se muestra como historial.</InfoNote>}
 
         {tagsOf(item.tagIds, tags).length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">

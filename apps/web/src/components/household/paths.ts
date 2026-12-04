@@ -68,7 +68,7 @@ export function householdPaths(input: {
       paths.push({
         id: 'plan-pay', kind: 'plan-pay', mine: true, from: me, amount: total,
         title: mine.length === 1 ? `Pagar tu parte del plan a ${mine[0].toName}` : 'Pagar tu parte del plan',
-        description: 'Este hogar cruzó sus cuentas: cada quien paga lo que dice el plan y queda a mano.',
+        description: 'Este grupo cruzó sus cuentas: cada quien paga lo que dice el plan y queda a mano.',
         before: mine, after: [],
       })
     }
@@ -106,7 +106,7 @@ export function householdPaths(input: {
   if (netReport && members.length > 2 && plan.length > 0 && netReport.plan.length < plan.length) {
     paths.push({
       id: 'cross-household', kind: 'cross-household', mine: true, amount: netReport.toMove,
-      title: 'Cruzar las cuentas de todo el hogar',
+      title: 'Cruzar las cuentas de todo el grupo',
       description: `Todo se compensa entre todos y quedan ${netReport.plan.length} ${netReport.plan.length === 1 ? 'pago' : 'pagos'} por ${fmt(netReport.toMove)} en vez de ${plan.length}. Desde ahí se paga solo lo que diga el plan.`,
       before: plan, after: netReport.plan,
     })

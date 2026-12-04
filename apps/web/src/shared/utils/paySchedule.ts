@@ -218,6 +218,8 @@ export interface PeriodLedger {
   additionalSpent: number;
   /** Still-unspent part of the variable budgets, held back while the period is open. */
   variableReserved: number;
+  /** What makes up the reserve, budget by budget. */
+  reservedItems: { budgetId: string; amount: number }[];
   /** What the previous period left over (negative if it ran short); counted on top of the salary. */
   carryIn: number;
   remaining: number;
@@ -279,6 +281,12 @@ export function periodLedger(period: SalaryPeriod, entries: MonthEntry<{ id: str
   }
   // While the period is open, what is left of each budget is already spoken for
   let variableReserved = 0;
+  const reservedItems: PeriodLedger['reservedItems'] = [];
+  const reserve = (budgetId: string, amount: number) => {
+    if (amount <= 0) return;
+    variableReserved += amount;
+    reservedItems.push({ budgetId, amount });
+  };
   if (periodOpen) {
     // a period belongs to the month of its last day (30 Oct–29 Nov counts as November)
     const periodMonth = monthKey(new Date(period.end.getTime() - DAY_MS));
@@ -298,20 +306,20 @@ export function periodLedger(period: SalaryPeriod, entries: MonthEntry<{ id: str
           const undated = payDay && variable.householdUndatedOwedAt
             ? variable.householdUndatedOwedAt(payDay, b.householdIds)
             : mine.filter((l) => !l.dueDate).reduce((sum, l) => sum + l.remaining, 0);
-          variableReserved += Math.max(0, dated) + Math.max(0, undated);
+          reserve(b.id, Math.max(0, dated) + Math.max(0, undated));
           continue;
         }
         const owed = payDay && variable.householdOwedAt ? variable.householdOwedAt(payDay, b.householdIds) : (variable.householdOwed ?? 0);
-        variableReserved += Math.max(0, owed);
+        reserve(b.id, Math.max(0, owed));
         continue;
       }
       const spent = spends.filter((x) => x.budgetId === b.id).reduce((sum, x) => sum + x.amount, 0);
-      variableReserved += Math.max(0, b.amount - spent);
+      reserve(b.id, Math.max(0, b.amount - spent));
     }
   }
   remaining -= variableReserved;
 
-  return { rows, committed, extraTotal, variableSpent, additionalSpent, variableReserved, carryIn, remaining };
+  return { rows, committed, extraTotal, variableSpent, additionalSpent, variableReserved, reservedItems, carryIn, remaining };
 }
 
 /** Ledger of one salary period, considering every month the period touches. */

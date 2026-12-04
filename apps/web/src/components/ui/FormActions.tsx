@@ -26,7 +26,7 @@ export function FormActions({ onSave, onCancel, submit = false, saving = false, 
     <div
       className={clsx(
         'sticky bottom-0 z-10 flex items-center justify-between gap-3 -mx-5 sm:-mx-6 -mb-5 sm:-mb-6 mt-2 px-5 sm:px-6 py-3 rounded-b-2xl border-t backdrop-blur-md transition-colors',
-        disabled ? 'bg-[#1f252c]/95 border-white/10' : 'bg-[#282f38]/95 border-brand-400/40',
+        disabled ? 'bg-[#181c36]/95 border-white/10' : 'bg-[#1f2445]/95 border-brand-400/40',
         className,
       )}
     >
@@ -46,7 +46,7 @@ export function FormActions({ onSave, onCancel, submit = false, saving = false, 
               'p-2.5 rounded-lg border transition',
               active
                 ? 'bg-amber-500/15 border-amber-400/70 text-amber-200 hover:bg-amber-500/30 hover:text-white'
-                : 'bg-[#282f38] border-white/10 text-[#cfd9e0] pointer-events-none',
+                : 'bg-[#1f2445] border-white/10 text-[#cfd9e0] pointer-events-none',
             )}
           >
             <X size={18} aria-hidden="true" />
@@ -62,7 +62,7 @@ export function FormActions({ onSave, onCancel, submit = false, saving = false, 
               'p-2.5 rounded-lg border transition',
               active
                 ? 'bg-emerald-500 border-emerald-300 text-[#04140d] hover:bg-emerald-400 shadow-[0_0_18px_rgba(52,211,153,0.45)]'
-                : 'bg-[#282f38] border-white/10 text-[#cfd9e0] pointer-events-none',
+                : 'bg-[#1f2445] border-white/10 text-[#cfd9e0] pointer-events-none',
             )}
           >
             <Check size={18} strokeWidth={2.75} aria-hidden="true" />

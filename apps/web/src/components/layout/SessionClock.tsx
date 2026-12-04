@@ -38,7 +38,7 @@ export function SessionClock({ remaining, size = 32 }: { remaining: number; size
       style={{ ['--session-color' as string]: color }}
       aria-hidden="true"
     >
-      <circle cx="16" cy="16" r="15" fill="#282f38" />
+      <circle cx="16" cy="16" r="15" fill="#1f2445" />
       <circle cx="16" cy="16" r={R} fill="none" stroke="rgba(255,255,255,0.10)" strokeWidth="2.5" />
       <circle
         cx="16" cy="16" r={R} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round"

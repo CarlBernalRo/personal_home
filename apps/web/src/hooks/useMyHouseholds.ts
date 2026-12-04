@@ -27,7 +27,7 @@ export function useMyHouseholds(enabled = true): MyHousehold[] {
       .then((docs) => {
         if (!cancelled) setHouseholds(docs.map((h) => ({
           id: h.id as string,
-          name: (h.name as string) || 'Hogar',
+          name: (h.name as string) || 'Grupo',
           members: (h.members as string[] | undefined) ?? [],
           memberNames: (h.memberNames as Record<string, string> | undefined) ?? {},
           archived: !!h.archivedAt,

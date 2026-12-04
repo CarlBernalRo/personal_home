@@ -1,12 +1,11 @@
-import { useMemo, useRef, useState } from 'react'
-import { addMonths, format, startOfMonth } from 'date-fns'
+import { useMemo, useState } from 'react'
+import { addDays, addMonths, differenceInCalendarDays, format, startOfDay, startOfMonth } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { CalendarRange, Download, TriangleAlert } from 'lucide-react'
-import { clsx } from 'clsx'
+import { CalendarRange, ChevronRight, Download, FileText } from 'lucide-react'
 import type { SalaryState } from '@/hooks/useSalary'
-import { useFocusToday } from '@/hooks/useFocusToday'
+import { useMoneyMask } from '@/hooks/useMoneyMask'
 import { Modal } from '@/components/ui/Modal'
-import { entryDisplayDate } from '@/components/fixed/status'
+import { entryDisplayDate, STATUS_META } from '@/components/fixed/status'
 import { Button } from '@/components/ui/Button'
 import { useToast } from '@/components/ui/Toast'
 import { useDisplayName } from '@/hooks/useDisplayName'
@@ -15,7 +14,10 @@ import {
   entryKey, formatCOP, topAccounts, monthEntries, monthKey, monthRange, payDatesBetween, salaryLedgers, PERSONAL_CATEGORIES, FIXED_EXPENSE_CATEGORIES,
   type PeriodLedger, type SalaryPeriod,
 } from '@/shared'
-import { compactCOP, DashCard, EmptyNote, SERIES } from './shared'
+import { DashCard, EmptyNote, SERIES } from './shared'
+import { CARD_GRID, DrillCard, type CardPart } from './DrillCard'
+import { RankBars, type RankItem } from './RankBars'
+import { DetailModal, type Detail } from './DetailModal'
 
 /** Months drawn, counted from the one the first confirmed salary falls in. */
 const MONTHS_SHOWN = 6
@@ -52,20 +54,94 @@ interface Props {
 const shortDate = (d: Date) => format(d, 'd MMM', { locale: es })
 const lastDay = (d: Date) => new Date(d.getTime() - DAY_MS)
 
+type MovementType = 'fixed' | 'additional' | 'occasional' | 'income'
+type MovementState = 'paid' | 'pending' | 'overdue'
+
+interface Movement {
+  id: string
+  type: MovementType
+  date: Date
+  label: string
+  sub: string
+  amount: number
+  state: MovementState
+  icon: string
+  category: { label: string; icon: string; color: string }
+}
+
+interface Week { n: number; start: Date; end: Date; items: Movement[] }
+
+const TYPES = [
+  { key: 'fixed', label: 'Gastos fijos', color: SERIES.fixed },
+  { key: 'additional', label: 'Adicionales', color: SERIES.additional },
+  { key: 'occasional', label: 'Ocasionales', color: SERIES.occasional },
+] as const
+
+const STATE_LABEL: Record<MovementState, string> = { paid: 'Pagado', pending: 'Pendiente', overdue: 'Vencido' }
+
+/** Every dated thing the period's figures are made of (what is reserved has no date). */
+function movementsOf(block: Block, salary: SalaryState, expenses: any[], paymentIndex: Props['paymentIndex']): Movement[] {
+  const { period: p, ledger } = block
+  if (!ledger) return []
+  const today = new Date()
+  const within = (d: Date) => d.getTime() >= p.start.getTime() && d.getTime() < p.end.getTime()
+  const fixedCat = (id: unknown) => FIXED_EXPENSE_CATEGORIES.find((c) => c.id === id) ?? FIXED_EXPENSE_CATEGORIES[FIXED_EXPENSE_CATEGORIES.length - 1]
+  const personalCat = (id: unknown) => PERSONAL_CATEGORIES.find((c) => c.id === id) ?? PERSONAL_CATEGORIES[PERSONAL_CATEGORIES.length - 1]
+  const out: Movement[] = []
+
+  for (const e of monthRange(monthKey(p.start), monthKey(lastDay(p.end))).flatMap((m) => monthEntries(expenses, m, paymentIndex, today))) {
+    if (!e.due || !within(e.due)) continue
+    const amount = ledger.rows.get(entryKey(e))?.amount ?? 0
+    if (amount <= 0) continue
+    const cat = fixedCat((e.fe as any).category)
+    const state: MovementState = e.owed.length === 0 ? 'paid' : e.arrears.length > 0 || e.status === 'overdue' ? 'overdue' : 'pending'
+    out.push({ id: `fx|${entryKey(e)}`, type: 'fixed', date: startOfDay(entryDisplayDate(e) && within(entryDisplayDate(e)!) ? entryDisplayDate(e)! : e.due), label: (e.fe as any).concept as string, sub: cat.label, amount, state, icon: cat.icon, category: cat })
+  }
+
+  const personal = new Map(salary.personal.map((x) => [x.id as string, x]))
+  for (const x of salary.spends) {
+    if (!within(startOfDay(x.date))) continue
+    const budget = x.budgetId ? salary.budgets.find((b) => b.id === x.budgetId) : undefined
+    const cat = personalCat((personal.get(x.id)?.category as string | undefined) ?? budget?.category)
+    out.push({ id: x.id, type: x.budgetId ? 'occasional' : 'additional', date: startOfDay(x.date), label: x.concept || budget?.concept || 'Gasto', sub: cat.label, amount: x.amount, state: 'paid', icon: cat.icon, category: cat })
+  }
+
+  const money = { label: 'Ingresos', icon: 'money', color: SERIES.left }
+  out.push({ id: `sal|${p.id}`, type: 'income', date: startOfDay(p.start), label: 'Sueldo', sub: 'Sueldo', amount: p.amount, state: 'paid', icon: 'money', category: money })
+  for (const x of salary.extras) {
+    if (within(startOfDay(x.date))) out.push({ id: `ext|${x.id}`, type: 'income', date: startOfDay(x.date), label: x.concept, sub: 'Ingreso adicional', amount: x.amount, state: 'paid', icon: 'money', category: money })
+  }
+  return out
+}
+
+/** Whole weeks from the first day of the period; the days left over join the last one. */
+function weeksOf(p: SalaryPeriod, movements: Movement[]): Week[] {
+  const count = Math.max(1, Math.round(differenceInCalendarDays(p.end, p.start) / 7))
+  return Array.from({ length: count }, (_, i) => {
+    const start = addDays(startOfDay(p.start), i * 7)
+    const end = i === count - 1 ? p.end : addDays(start, 7)
+    // a payment made outside the period's days still belongs to it: it goes in the first or the last week
+    const items = movements.filter((x) => (i === 0 || x.date >= start) && (i === count - 1 || x.date < end))
+    return { n: i + 1, start, end, items }
+  })
+}
+
 /**
- * One-row snapshot per salary period along a month axis. Each confirmed period is a block filled with
- * where its money goes (fixed, additional, occasional, reserved, what is left), like "¿A dónde se fue
- * el sueldo?". Periods still to come show only their dates and expected salary: nothing is guessed.
+ * The periods from the general to the particular: every period as a card, then its weeks and categories, then the
+ * days of a week, then each movement. Periods still to come show only their dates and expected salary.
  */
 export function ScheduleTimeline({ salary, expenses, paymentIndex }: Props) {
   const today = new Date()
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const money = useMoneyMask()
+  // where the user is in the breakdown: all periods → one period (its weeks) → one week (its days)
+  const [periodId, setPeriodId] = useState<string | null>(null)
+  const [weekN, setWeekN] = useState<number | null>(null)
+  const [summaryId, setSummaryId] = useState<string | null>(null)
+  const [detail, setDetail] = useState<Detail | null>(null)
 
   const earliest = [...salary.periods].sort((a, b) => a.start.getTime() - b.start.getTime())[0]?.start
   const from = startOfMonth(earliest && earliest.getTime() < today.getTime() ? earliest : today)
   const to = startOfMonth(addMonths(from, MONTHS_SHOWN))
-  const span = to.getTime() - from.getTime()
-  const pct = (d: Date) => Math.min(100, Math.max(0, ((d.getTime() - from.getTime()) / span) * 100))
 
   const blocks = useMemo<Block[]>(() => {
     const confirmed = salary.periods
@@ -117,127 +193,206 @@ export function ScheduleTimeline({ salary, expenses, paymentIndex }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [salary.periods, salary.schedule, salary.periodMode, salary.extras, salary.variable, expenses, paymentIndex, from.getTime()])
 
-  const months = Array.from({ length: MONTHS_SHOWN }, (_, i) => addMonths(from, i))
-  const todayPct = pct(today)
   const hasDone = blocks.some((b) => !b.upcoming)
-  // on a narrow screen the timeline scrolls sideways: open it with today in the middle
-  const scroller = useRef<HTMLDivElement>(null)
-  useFocusToday(scroller, () => (scroller.current ? (scroller.current.scrollWidth * todayPct) / 100 : null), hasDone)
+  const block = blocks.find((b) => b.id === periodId && !b.upcoming) ?? null
+  const movements = useMemo(
+    () => (block ? movementsOf(block, salary, expenses, paymentIndex) : []),
+    [block, salary, expenses, paymentIndex],
+  )
+  const weeks = block ? weeksOf(block.period, movements) : []
+  const week = weeks.find((w) => w.n === weekN) ?? null
+
+  const range = (a: Date, b: Date) => `${shortDate(a)} – ${shortDate(lastDay(b))}`
+  const spend = (list: Movement[]) => list.filter((x) => x.type !== 'income')
+  const total = (list: Movement[]) => list.reduce((s, x) => s + x.amount, 0)
+  const partsOf = (list: Movement[]): CardPart[] => TYPES
+    .map((t) => {
+      const own = list.filter((x) => x.type === t.key)
+      return { key: t.key, label: t.label, color: t.color, paid: total(own.filter((x) => x.state === 'paid')), pending: total(own.filter((x) => x.state !== 'paid')) }
+    })
+    .filter((p) => p.paid + p.pending > 0)
+
+  /** Footer of the week and day cards: money that came in and late payments. */
+  const notes = (list: Movement[]) => {
+    const income = total(list.filter((x) => x.type === 'income'))
+    const late = list.filter((x) => x.state === 'overdue').length
+    if (!income && !late) return undefined
+    return (
+      <>
+        {income > 0 && <span className="block text-emerald-300">Entró <b className="font-mono">+{money(income)}</b></span>}
+        {late > 0 && <span className="sched-alert block rounded-lg bg-rose-500/15 px-2 py-1 font-semibold text-rose-300" style={{ '--alert': 'rgba(244,63,94,0.55)' } as React.CSSProperties}>{late} {late === 1 ? 'pago vencido' : 'pagos vencidos'}</span>}
+      </>
+    )
+  }
+
+  function openList(title: string, list: Movement[], caption: string) {
+    const spending = spend(list)
+    const income = list.filter((x) => x.type === 'income')
+    const only = spending.length === 0
+    setDetail({
+      title,
+      caption: only ? 'Entró' : caption,
+      total: total(only ? income : spending),
+      tone: only ? SERIES.left : SERIES.fixed,
+      icon: CalendarRange,
+      summary: !only && income.length > 0 ? [{ label: 'Entró', value: total(income), color: SERIES.left }] : undefined,
+      rows: [...list].sort((x, y) => x.date.getTime() - y.date.getTime()).map((x) => ({
+        key: x.id, label: x.label, amount: x.amount, icon: x.icon,
+        color: x.state === 'overdue' ? '#f43f5e' : x.type === 'income' ? SERIES.left : TYPES.find((t) => t.key === x.type)!.color,
+        badge: x.type === 'income' ? undefined : { label: STATE_LABEL[x.state], className: STATUS_META[x.state].chip },
+        sub: [format(x.date, "EEE d 'de' MMM", { locale: es }), x.sub].filter(Boolean).join(' · '),
+      })),
+    })
+  }
+
+  // ── level 1: the periods ──
+  const heaviestPeriod = Math.max(...blocks.map((b) => (b.ledger ? b.ledger.committed + b.ledger.additionalSpent + b.ledger.variableSpent + b.ledger.variableReserved : 0)), 1)
+  const periodCards = blocks.map((b) => {
+    const title = range(b.start, b.end)
+    if (b.upcoming || !b.ledger) {
+      return <li key={b.id}><DrillCard eyebrow="Próximo" title={title} dashed mainLabel="Sueldo esperado" mainValue={b.amount} mainTone="text-slate-300" /></li>
+    }
+    const l = b.ledger
+    const short = l.remaining < 0
+    return (
+      <li key={b.id}>
+        <DrillCard
+          eyebrow={b.current ? 'Período actual' : 'Período'}
+          title={title}
+          current={b.current}
+          mainLabel={short ? 'Te faltó' : b.current ? 'Te queda' : 'Te sobró'}
+          mainValue={Math.abs(l.remaining)}
+          mainTone={short ? 'text-rose-300' : 'text-emerald-300'}
+          scale={heaviestPeriod}
+          parts={b.parts.filter((p) => p.key !== 'left').map((p) => ({ key: p.key, label: p.label, color: p.color, paid: p.value }))}
+          footer={<span className="block text-slate-400">Disponible <b className="font-mono text-slate-200">{money(b.amount + l.extraTotal + l.carryIn)}</b></span>}
+          onClick={() => { setPeriodId(b.id); setWeekN(null) }}
+          label={`Ver las semanas del período ${title}`}
+        />
+      </li>
+    )
+  })
+
+  // ── level 2: the weeks of a period, and its categories ──
+  const heaviestWeek = Math.max(...weeks.map((w) => total(spend(w.items))), 1)
+  const categories: RankItem[] = [...spend(movements).reduce((map, x) => map.set(x.category.label, { ...x.category, value: (map.get(x.category.label)?.value ?? 0) + x.amount }), new Map<string, { label: string; icon: string; color: string; value: number }>()).values()]
+    .sort((a, b) => b.value - a.value)
+    .map((c) => ({ key: c.label, ...c }))
+
+  // ── level 3: the days of a week that have something ──
+  const days = week
+    ? [...week.items.reduce((map, x) => map.set(startOfDay(x.date).getTime(), [...(map.get(startOfDay(x.date).getTime()) ?? []), x]), new Map<number, Movement[]>())].sort((a, b) => a[0] - b[0])
+    : []
+  const heaviestDay = Math.max(...days.map(([, list]) => total(spend(list))), 1)
+
+  const crumb = 'rounded-md px-1.5 py-0.5 font-semibold text-sky-400 hover:bg-white/5 hover:text-sky-300'
+  const today0 = startOfDay(today)
 
   return (
     <DashCard
       title={salary.periodMode === 'calendar' ? 'Cronograma por mes' : 'Cronograma por período'}
-      eyebrow="Snapshot mensual"
+      eyebrow="De lo general a lo particular"
       icon={CalendarRange}
       tone={SERIES.fixed}
-      info="Cada bloque es un período ya iniciado (de pago a pago, o un mes calendario según lo que elegiste en tu perfil), repartido en colores según a dónde fue el dinero. Haz clic en uno para ver el detalle. Los punteados son los próximos pagos según tu calendario: solo muestran fechas y sueldo esperado."
+      info="Empieza por los períodos. Haz clic en uno para ver sus semanas y categorías, en una semana para ver sus días y en un día para ver cada movimiento. La barra compara las tarjetas entre sí; la parte tenue está pendiente."
     >
       {!hasDone ? (
         <EmptyNote icon={CalendarRange}>Confirma tu sueldo para ver el cronograma de tus períodos.</EmptyNote>
       ) : (
-        <div ref={scroller} className="overflow-x-auto scrollbar-none -mx-1 px-1">
-          <div className="min-w-[560px]">
-            {/* month axis */}
-            <div className="relative h-4 border-b border-white/10 mb-2">
-              {months.map((m) => (
-                <span key={m.getTime()} className="absolute text-[10px] font-semibold capitalize text-[#d3dde3] border-l border-white/15 pl-1.5" style={{ left: `${pct(m)}%` }}>
-                  {format(m, m.getMonth() === 0 || m.getTime() === from.getTime() ? 'MMM yyyy' : 'MMM', { locale: es })}
-                </span>
-              ))}
-            </div>
+        <>
+          <nav aria-label="Nivel del cronograma" className="flex flex-wrap items-center gap-1 text-xs">
+            {block ? <button type="button" onClick={() => { setPeriodId(null); setWeekN(null) }} className={crumb}>Períodos</button> : <span className="px-1.5 font-semibold text-white">Períodos</span>}
+            {block && (
+              <>
+                <ChevronRight size={13} className="text-slate-500" aria-hidden="true" />
+                {week ? <button type="button" onClick={() => setWeekN(null)} className={crumb}>{range(block.start, block.end)}</button> : <span className="px-1.5 font-semibold text-white">{range(block.start, block.end)}</span>}
+              </>
+            )}
+            {week && (
+              <>
+                <ChevronRight size={13} className="text-slate-500" aria-hidden="true" />
+                <span className="px-1.5 font-semibold text-white">Semana {week.n}</span>
+              </>
+            )}
+            {block && !week && (
+              <button type="button" onClick={() => setSummaryId(block.id)} className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 font-semibold text-slate-200 hover:bg-white/10">
+                <FileText size={13} aria-hidden="true" /> Resumen y PDF
+              </button>
+            )}
+          </nav>
 
-            {/* the single track: one block per period */}
-            <div className="relative h-24 rounded-md bg-white/[0.02]">
-              {months.map((m) => (
-                <span key={m.getTime()} className="absolute inset-y-0 border-l border-white/[0.06]" style={{ left: `${pct(m)}%` }} aria-hidden="true" />
-              ))}
-              {blocks.map((b) => {
-                const left = pct(b.start)
-                const width = pct(b.end) - left
-                if (width <= 0) return null
-                const range = `${shortDate(b.start)} – ${shortDate(lastDay(b.end))}`
-                const label = (
-                  <span className="absolute top-1.5 left-1.5 right-1.5 flex items-center gap-1 pointer-events-none">
-                    <span className="min-w-0 rounded bg-[#1f252c]/90 px-1.5 py-0.5 leading-tight">
-                      <span className="block truncate text-[11px] font-bold text-[#f0fae8]">{b.upcoming ? '≈ ' : ''}{compactCOP(b.amount)}</span>
-                      <span className="block truncate text-[9px] font-mono text-[#d3dde3]">{range}</span>
-                    </span>
-                    {b.overrun > 0 && <TriangleAlert size={13} className="flex-shrink-0 text-red-200" aria-label={`Te pasas por ${formatCOP(b.overrun)}`} />}
-                  </span>
-                )
-                const place = { left: `${left}%`, width: `calc(${width}% - 2px)` }
+          {!block && <ul className="stagger grid gap-3" style={CARD_GRID}>{periodCards}</ul>}
 
-                if (b.upcoming) {
-                  return (
-                    <div key={b.id} className="absolute top-1 bottom-1 rounded-md border border-dashed border-white/25 bg-white/[0.03]" style={place} title={`Próximo pago · ${range}`}>
-                      {label}
-                    </div>
-                  )
-                }
-                const summary = b.parts.map((p) => `${p.label} ${formatCOP(p.value)} (${Math.round((p.value / b.whole) * 100)}%)`).join(', ')
+          {block && !week && (
+            <>
+              <ul className="stagger grid gap-3" style={CARD_GRID}>
+                {weeks.map((w) => (
+                  <li key={w.n}>
+                    <DrillCard
+                      eyebrow={`Semana ${w.n}`}
+                      title={range(w.start, w.end)}
+                      current={today0 >= w.start && today0 < w.end}
+                      mainLabel={spend(w.items).length ? 'Gastos' : 'Sin gastos'}
+                      mainValue={spend(w.items).length ? total(spend(w.items)) : null}
+                      scale={heaviestWeek}
+                      parts={partsOf(w.items)}
+                      footer={notes(w.items)}
+                      onClick={w.items.length ? () => setWeekN(w.n) : undefined}
+                      label={`Ver los días de la semana ${w.n}`}
+                    />
+                  </li>
+                ))}
+              </ul>
+              {categories.length > 0 && (
+                <div className="border-t border-white/[0.06] pt-3">
+                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">En qué se fue este período</p>
+                  <RankBars items={categories.slice(0, 6)} label="Gastos del período por categoría" onSelect={(c) => openList(c.label, spend(movements).filter((x) => x.category.label === c.key), 'Gastado en la categoría')} />
+                </div>
+              )}
+              {block.ledger!.variableReserved > 0 && (
+                <p className="text-[11px] text-slate-400">Además hay {money(block.ledger!.variableReserved)} reservados para ocasionales, que no tienen fecha y por eso no salen en las semanas.</p>
+              )}
+            </>
+          )}
+
+          {week && (
+            <ul className="stagger grid gap-3" style={CARD_GRID}>
+              {days.map(([time, list]) => {
+                const date = new Date(time)
+                const title = format(date, "EEEE d 'de' MMM", { locale: es })
+                const heading = title.charAt(0).toUpperCase() + title.slice(1)
+                const spending = spend(list)
+                const ago = differenceInCalendarDays(date, today0)
                 return (
-                  <button
-                    type="button"
-                    key={b.id}
-                    onClick={() => setSelectedId(b.id)}
-                    aria-label={`Ver detalle del período ${range}: ${summary}`}
-                    className={clsx(
-                      'absolute top-1 bottom-1 rounded-md overflow-hidden min-w-0 border text-left cursor-pointer transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white',
-                      b.current ? 'border-white/70' : 'border-white/20',
-                    )}
-                    style={place}
-                  >
-                    {/* the whole block is the distribution: every colour takes its share of the period */}
-                    <span className="absolute inset-0 flex gap-px">
-                      {b.parts.map((p) => (
-                        <span
-                          key={p.key}
-                          title={`${p.label}: ${formatCOP(p.value)} · ${Math.round((p.value / b.whole) * 100)}%`}
-                          className="h-full min-w-[2px]"
-                          style={{ width: `${(p.value / b.whole) * 100}%`, backgroundColor: p.color }}
-                        />
-                      ))}
-                    </span>
-                    {label}
-                  </button>
+                  <li key={time}>
+                    <DrillCard
+                      eyebrow={ago === 1 ? 'Mañana' : ago === -1 ? 'Ayer' : `${list.length} ${list.length === 1 ? 'movimiento' : 'movimientos'}`}
+                      title={heading}
+                      current={ago === 0}
+                      mainLabel={spending.length ? 'Gastos' : 'Sin gastos'}
+                      mainValue={spending.length ? total(spending) : null}
+                      scale={heaviestDay}
+                      parts={partsOf(list)}
+                      footer={notes(list)}
+                      onClick={() => openList(heading, list, 'Gastos del día')}
+                      label={`Ver los movimientos del ${title}`}
+                    />
+                  </li>
                 )
               })}
-              {todayPct > 0 && todayPct < 100 && (
-                <span className="absolute inset-y-0 w-px bg-white/80 z-10 pointer-events-none" style={{ left: `${todayPct}%` }} aria-hidden="true" />
-              )}
-            </div>
-
-            <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5 text-[10px] text-[#d3dde3]">
-              {[
-                { label: 'Fijos', color: SERIES.fixed },
-                { label: 'Adicionales', color: SERIES.additional },
-                { label: 'Ocasionales', color: SERIES.occasional },
-                { label: 'Reservado', color: SERIES.reserved },
-                { label: 'Te queda', color: SERIES.left },
-              ].map((l) => (
-                <span key={l.label} className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-[3px]" style={{ backgroundColor: l.color }} aria-hidden="true" />
-                  {l.label}
-                </span>
-              ))}
-              <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block w-4 h-2.5 rounded-sm border border-dashed border-white/40" aria-hidden="true" /> Próximo pago
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block w-px h-3 bg-white/80" aria-hidden="true" /> Hoy
-              </span>
-            </div>
-          </div>
-        </div>
+            </ul>
+          )}
+        </>
       )}
 
       <PeriodDetail
-        block={blocks.find((b) => b.id === selectedId && !b.upcoming) ?? null}
+        block={blocks.find((b) => b.id === summaryId && !b.upcoming) ?? null}
         salary={salary}
         expenses={expenses}
         paymentIndex={paymentIndex}
-        onClose={() => setSelectedId(null)}
+        onClose={() => setSummaryId(null)}
       />
+      <DetailModal detail={detail} onClose={() => setDetail(null)} />
     </DashCard>
   )
 }
@@ -354,7 +509,7 @@ function PeriodDetail({ block, salary, expenses, paymentIndex, onClose }: {
           ))}
         </ul>
 
-        <div className="rounded-xl border border-white/10 bg-[#282f38] p-3 space-y-2">
+        <div className="rounded-xl border border-white/10 bg-[#1f2445] p-3 space-y-2">
           <p className="text-xs text-[#d3dde3] leading-relaxed">
             El reporte en PDF explica el período paso a paso: de dónde vino el dinero, a dónde se fue y el detalle de cada gasto fijo, adicional y ocasional.
           </p>

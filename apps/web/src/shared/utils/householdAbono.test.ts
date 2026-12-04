@@ -38,7 +38,7 @@ describe('planAbono', () => {
   it('is a general abono when nothing is owed', () => {
     const p = planAbono({ debts: [], members, debtor: 'carlos', creditor: 'ale', amount: 25000, category: 'otros' });
     expect(p.kind).toBe('general');
-    expect(p.rows).toEqual([{ concept: 'Abono al hogar', amount: 25000, creditor: 'ale', category: 'otros', saldaId: null }]);
+    expect(p.rows).toEqual([{ concept: 'Abono al grupo', amount: 25000, creditor: 'ale', category: 'otros', saldaId: null }]);
     expect(p.paidTo).toBe('ale');
   });
 
@@ -60,10 +60,10 @@ describe('planAbono', () => {
     expect(p.kind).toBe('target');
     expect(p.rows).toEqual([
       { concept: 'Abono: d1', amount: 30000, creditor: 'ale', category: 'mercado', saldaId: 'd1' },
-      { concept: 'Abono al hogar', amount: 20000, creditor: 'ale', category: 'otros', saldaId: null },
+      { concept: 'Abono al grupo', amount: 20000, creditor: 'ale', category: 'otros', saldaId: null },
     ]);
     expect(p.remainingAfter).toBe(0);
-    expect(p.paidLines).toEqual([{ concept: 'd1', amount: 30000 }, { concept: 'Abono al hogar', amount: 20000 }]);
+    expect(p.paidLines).toEqual([{ concept: 'd1', amount: 30000 }, { concept: 'Abono al grupo', amount: 20000 }]);
   });
 });
 

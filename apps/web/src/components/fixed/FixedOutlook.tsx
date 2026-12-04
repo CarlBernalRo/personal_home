@@ -1,4 +1,5 @@
 import { differenceInCalendarDays, format } from 'date-fns'
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
 import { es } from 'date-fns/locale'
 import { CalendarClock, TriangleAlert } from 'lucide-react'
 import { clsx } from 'clsx'
@@ -26,7 +27,7 @@ export function FixedOutlook({ cash, projection }: Props) {
   ]
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#1f252c] p-4 sm:p-5 space-y-3 shadow-xl">
+    <div className="rounded-2xl border border-white/10 bg-[#181c36] p-4 sm:p-5 space-y-3 shadow-xl">
       <div className="flex items-center gap-2 text-xs font-semibold text-[#d3dde3]">
         <CalendarClock size={14} className="text-brand-400 flex-shrink-0" />
         <span className="min-w-0">
@@ -41,7 +42,7 @@ export function FixedOutlook({ cash, projection }: Props) {
       <div>
         <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">Llegarías con</p>
         <p className={clsx('text-2xl font-bold font-mono tabular-nums', short ? 'text-red-400' : 'text-brand-300')}>
-          {cop(endBalance)}
+          <AnimatedNumber value={endBalance} format={cop} sensitive={false} fromZero duration={900} />
         </p>
       </div>
 
@@ -55,7 +56,7 @@ export function FixedOutlook({ cash, projection }: Props) {
       </div>
 
       {short && (
-        <p className="flex items-start gap-2 text-xs text-red-300">
+        <p className="sched-alert flex items-start gap-2 rounded-lg bg-rose-500/10 px-3 py-2 text-xs text-red-300" style={{ '--alert': 'rgba(244,63,94,0.55)' } as React.CSSProperties}>
           <TriangleAlert size={14} className="flex-shrink-0 mt-0.5" />
           {shortfallOn
             ? `Te quedarías sin fondos el ${longDate(shortfallOn)}: faltan ${cop(-endBalance)} para cubrir todo.`

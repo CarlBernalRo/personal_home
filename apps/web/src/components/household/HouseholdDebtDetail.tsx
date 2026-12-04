@@ -1,4 +1,5 @@
 import { format } from 'date-fns'
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
 import { AttachmentButton } from '@/components/pending/AttachmentButton'
 import { es } from 'date-fns/locale'
 import { ArrowLeft, Clock, Coins, GitMerge, ShoppingBag, Trash2 } from 'lucide-react'
@@ -83,7 +84,7 @@ export function HouseholdDebtDetail({ debt, debts, crossings, nameOf, creditorId
       </button>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        <div className="notch bg-[#1f252c] border border-white/10 p-5 space-y-4 shadow-xl">
+        <div className="notch bg-[#181c36] border border-white/10 p-5 space-y-4 shadow-xl">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
             <div className="min-w-0">
               <p className={clsx(sectionTitle, 'mb-1 flex items-center gap-2 flex-wrap')}>
@@ -104,28 +105,28 @@ export function HouseholdDebtDetail({ debt, debts, crossings, nameOf, creditorId
                 {debt.loanId && debt.lender ? `${nameOf(debt.lender)} le prestó a ${debtorName} · ` : `${debtorName} le debe a ${creditorName} · `}{fmt(debt.date)}
               </p>
               {dueDate && (
-                <p className={clsx('text-xs mt-0.5 flex items-center gap-1', overdue ? 'text-red-400 font-semibold' : 'text-[#d3dde3]')}>
+                <p className={clsx('text-xs mt-0.5 flex items-center gap-1', overdue ? 'sched-alert w-fit rounded-md bg-red-500/10 px-1.5 py-0.5 text-red-400 font-semibold' : 'text-[#d3dde3]')} style={{ '--alert': 'rgba(244,63,94,0.55)' } as React.CSSProperties}>
                   <Clock size={11} /> {overdue ? 'Venció el' : 'Vence el'} {fmt(dueDate)}
                 </p>
               )}
             </div>
             <div className="sm:text-right flex-shrink-0">
               {(debt.crossedAmount as number) > 0 && <p className="text-xs text-white/40 line-through tabular-nums font-mono">{formatCOP(debt.amount)}</p>}
-              <p className="text-2xl font-bold text-amber-300 tabular-nums font-mono">{formatCOP(Math.max(0, remainingOf(debt)))}</p>
+              <p className="text-2xl font-bold text-amber-300 tabular-nums font-mono"><AnimatedNumber value={Math.max(0, remainingOf(debt))} format={formatCOP} sensitive={false} fromZero duration={900} /></p>
             </div>
           </div>
 
-          {debt.notas && <p className="text-xs text-[#dcf1eb] bg-[#282f38] border border-white/10 rounded-xl p-3">{debt.notas}</p>}
+          {debt.notas && <p className="text-xs text-[#dcf1eb] bg-[#1f2445] border border-white/10 rounded-xl p-3">{debt.notas}</p>}
           {debt.tipo === 'Deuda' && (debt.cruzado || remainingOf(debt) <= 0) && (
             <p className="text-[11px] text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-2.5 font-semibold">Esta deuda ya está liquidada.</p>
           )}
           {pending && planMode && (
-            <p className="text-[11px] text-[#d3dde3] bg-[#282f38] border border-white/10 rounded-xl p-2.5">
-              Este hogar paga cruzado: esta deuda no se paga sola, entra en el cruce de cuentas. Lo que cada quien paga está en el reporte.
+            <p className="text-[11px] text-[#d3dde3] bg-[#1f2445] border border-white/10 rounded-xl p-2.5">
+              Este grupo paga cruzado: esta deuda no se paga sola, entra en el cruce de cuentas. Lo que cada quien paga está en el reporte.
             </p>
           )}
           {pending && !planMode && !canCross && (
-            <p className="text-[11px] text-[#d3dde3] bg-[#282f38] border border-white/10 rounded-xl p-2.5">
+            <p className="text-[11px] text-[#d3dde3] bg-[#1f2445] border border-white/10 rounded-xl p-2.5">
               No se puede cruzar: {otherName} no tiene deudas pendientes con {debtorName}.
             </p>
           )}
@@ -154,18 +155,18 @@ export function HouseholdDebtDetail({ debt, debts, crossings, nameOf, creditorId
         </div>
 
         <div className="space-y-4">
-          <div className="notch bg-[#1f252c] border border-white/10 p-5 space-y-3">
+          <div className="notch bg-[#181c36] border border-white/10 p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <p className={sectionTitle}>Movimientos de esta deuda</p>
               <span className={clsx('text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md border', STATUS_CHIP[status.key])}>{status.label}</span>
             </div>
             <p className="text-[11px] text-[#d3dde3]">Cada movimiento que cambió lo que se debe, en orden, con el saldo que dejó. El estado de la deuda sale de estos movimientos.</p>
 
-            <ol className="relative space-y-3 pl-5">
+            <ol className="stagger relative space-y-3 pl-5">
               <span className="absolute left-[5px] top-1.5 bottom-1.5 w-px bg-white/15" aria-hidden />
               {steps.map((st) => (
                 <li key={st.id} className="relative">
-                  <span className="absolute -left-5 top-1 w-2.5 h-2.5 rounded-full ring-2 ring-[#1f252c]" style={{ backgroundColor: st.color }} aria-hidden />
+                  <span className="absolute -left-5 top-1 w-2.5 h-2.5 rounded-full ring-2 ring-[#181c36]" style={{ backgroundColor: st.color }} aria-hidden />
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-xs font-semibold" style={{ color: st.color }}>{st.label}</p>
@@ -191,7 +192,7 @@ export function HouseholdDebtDetail({ debt, debts, crossings, nameOf, creditorId
             {thisDebtCredit > 0 && (
               <p className="rounded-xl border border-violet-400/30 bg-violet-500/10 p-3 text-[11px] leading-snug text-[#c7ccd1]">
                 <span className="font-semibold text-violet-300">Compensado: </span>
-                {debtorName} no tuvo que pagar {formatCOP(thisDebtCredit)} de esta deuda porque, contando todo el hogar, a {debtorName} le deben eso o más (o ya lo pagó a otra persona). Su saldo completo está en su tarjeta.
+                {debtorName} no tuvo que pagar {formatCOP(thisDebtCredit)} de esta deuda porque, contando todo el grupo, a {debtorName} le deben eso o más (o ya lo pagó a otra persona). Su saldo completo está en su tarjeta.
               </p>
             )}
 

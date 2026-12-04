@@ -41,7 +41,7 @@ const ZONE = {
   sueldo: { icon: '💼', label: 'Sueldo' },
   fijos: { icon: '📅', label: 'Gastos fijos' },
   gastos: { icon: '🛒', label: 'Gastos' },
-  hogar: { icon: '🏠', label: 'Hogar' },
+  hogar: { icon: '🏠', label: 'Cuentas compartidas' },
   familia: { icon: '💞', label: 'Familia' },
   recordatorios: { icon: '⏰', label: 'Recordatorio' },
 } as const
@@ -199,7 +199,7 @@ export async function pendingSummary(d: FormatDeps, user: Doc, ctx = new Ctx(d, 
     if (before.length) out.push(...section('🔴 Vencidos de períodos anteriores', before.length, before.map((r) => r.text)))
     if (current.length) out.push(...section('🔴 Vencidos del período actual', current.length, current.map((r) => r.text)))
     if (upcoming.length) out.push(...section('🟡 Próximos a pagar', upcoming.length, upcoming.map((r) => r.text)))
-    if (owes.length) out.push(...section('🏠 Deudas del hogar', owes.length, owes))
+    if (owes.length) out.push(...section('🏠 Deudas del grupo', owes.length, owes))
     if (fixedTotal > 0) {
       out.push(`\n💵 Gastos fijos por pagar: <b>${cop(fixedTotal)}</b>`)
       const accounts = await c.accounts()
@@ -327,7 +327,7 @@ async function budgetOver(c: Ctx, n: Doc, key: string): Promise<Msg> {
 }
 
 const KIND_ICON: Record<string, string> = { income: '💰', fixed: '📌', occasional: '🛒', abono: '🏠', received: '🤝', shared: '👥' }
-const KIND_NAME: Record<string, string> = { income: 'Ingreso', fixed: 'Gasto fijo', occasional: 'Gasto adicional', abono: 'Abono al hogar', received: 'Pago en el hogar', shared: 'Gasto compartido' }
+const KIND_NAME: Record<string, string> = { income: 'Ingreso', fixed: 'Gasto fijo', occasional: 'Gasto adicional', abono: 'Abono al grupo', received: 'Pago en el grupo', shared: 'Gasto compartido' }
 
 async function pendingMovements(c: Ctx, n: Doc): Promise<Msg> {
   const pending = await c.pending()
@@ -388,12 +388,12 @@ async function householdDebt(c: Ctx, n: Doc, key: string): Promise<Msg> {
   ]
   if (creditor) lines.push(`🙋 Se le debe a <b>${esc(hh.name(creditor))}</b>`)
   if (due) lines.push(`📅 Vence ${dayShort(due)} · ${relativeDay(due, c.today)}`)
-  return { text: lines.join('\n'), keyboard: buttons(c.d, n.link, 'Abrir Hogar', n), silent: false }
+  return { text: lines.join('\n'), keyboard: buttons(c.d, n.link, 'Abrir Cuentas compartidas', n), silent: false }
 }
 
 async function receipt(c: Ctx, n: Doc): Promise<Msg> {
   const r = n.receipt
-  const lines = [`💰 <b>${esc(n.title)}</b>\n<i>🏠 Hogar · ${dayShort(new Date(new Date(r.date).getTime() - 5 * 3600_000))}</i>`, rule, `💵 <b>${cop(r.amount)}</b> de ${esc(r.fromName)}${r.registeredBy ? ` <i>(lo registró ${esc(r.registeredBy)})</i>` : ''}`]
+  const lines = [`💰 <b>${esc(n.title)}</b>\n<i>🏠 Cuentas compartidas · ${dayShort(new Date(new Date(r.date).getTime() - 5 * 3600_000))}</i>`, rule, `💵 <b>${cop(r.amount)}</b> de ${esc(r.fromName)}${r.registeredBy ? ` <i>(lo registró ${esc(r.registeredBy)})</i>` : ''}`]
   if (Array.isArray(r.lines) && r.lines.length) lines.push(`\n🧾 Por estos conceptos:`, quote(r.lines.map((l: any) => `• ${esc(l.concept)} — ${cop(l.amount)}`)))
   const accounts = await c.accounts()
   if (accounts.length) lines.push(`\n🏦 Confirma en cuál cuenta lo recibiste: ${accounts.slice(0, 4).map((a) => esc(a.name)).join(' · ')}`)
@@ -407,7 +407,7 @@ async function householdEvent(c: Ctx, n: Doc): Promise<Msg> {
   const lines = [header(n), rule, esc(n.body)]
   const standing = householdId ? await householdStanding(c, householdId).catch(() => null) : null
   if (standing) lines.push('', standing)
-  return { text: lines.join('\n'), keyboard: buttons(c.d, n.link ?? '/hogar', 'Abrir Hogar', n), silent: n.severity !== 'warning' && n.severity !== 'critical' }
+  return { text: lines.join('\n'), keyboard: buttons(c.d, n.link ?? '/hogar', 'Abrir Cuentas compartidas', n), silent: n.severity !== 'warning' && n.severity !== 'critical' }
 }
 
 function plainNotice(d: FormatDeps, n: Doc): Msg {

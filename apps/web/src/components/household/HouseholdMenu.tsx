@@ -48,16 +48,16 @@ export function HouseholdMenu({ inviteCode, copied, onSettings, onReport, onInvi
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen((v) => !v)}
-        title="Hogar y ajustes"
-        aria-label="Hogar y ajustes"
-        className="p-2 rounded-lg bg-[#282f38] border border-white/10 hover:bg-white/10 text-[#d3dde3] hover:text-white transition"
+        title="Grupo y ajustes"
+        aria-label="Grupo y ajustes"
+        className="p-2 rounded-lg bg-[#1f2445] border border-white/10 hover:bg-white/10 text-[#d3dde3] hover:text-white transition"
       >
         <Settings size={16} />
       </button>
       {open && (
-        <div className="absolute right-0 mt-2 w-64 bg-[#1f252c] rounded-2xl shadow-2xl border border-brand-500/25 py-2 z-50 slide-up">
+        <div className="absolute right-0 mt-2 w-64 bg-[#181c36] rounded-2xl shadow-2xl border border-brand-500/25 py-2 z-50 slide-up">
           <Item onClick={run(onReport)} icon={<ClipboardList size={14} />}>Reporte de cuentas</Item>
-          <Item onClick={run(onSettings)} icon={<Settings size={14} />}>Configurar hogar</Item>
+          <Item onClick={run(onSettings)} icon={<Settings size={14} />}>Configurar grupo</Item>
           <Item onClick={run(onInvite)} icon={<UserPlus size={14} />}>Invitar a una persona</Item>
           <Item onClick={run(onAddGuest)} icon={<UserPlus2 size={14} />}>Agregar invitado</Item>
           <button
@@ -68,9 +68,9 @@ export function HouseholdMenu({ inviteCode, copied, onSettings, onReport, onInvi
             <span className={clsx('text-[10px]', copied ? 'text-brand-300 font-semibold' : 'text-[#cfd9e0]')}>{copied ? 'Copiado' : 'Copiar'}</span>
           </button>
           <div className="border-t border-white/10 my-1" />
-          <Item onClick={run(onSwitch)} icon={<ArrowLeft size={14} />}>Cambiar de hogar</Item>
-          <Item onClick={run(onCreate)} icon={<PlusCircle size={14} />}>Nuevo hogar</Item>
-          <Item onClick={run(onJoin)} icon={<LogIn size={14} />}>Unirme a hogar</Item>
+          <Item onClick={run(onSwitch)} icon={<ArrowLeft size={14} />}>Cambiar de grupo</Item>
+          <Item onClick={run(onCreate)} icon={<PlusCircle size={14} />}>Nuevo grupo</Item>
+          <Item onClick={run(onJoin)} icon={<LogIn size={14} />}>Unirme a grupo</Item>
         </div>
       )}
     </div>

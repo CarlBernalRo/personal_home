@@ -11,8 +11,8 @@ import type { Db } from './db'
 export const COMMANDS: { command: string; description: string }[] = [
   { command: 'saldo', description: 'Tus cuentas y cuánto tienes en cada una' },
   { command: 'proximos', description: 'Pagos que vencen en los próximos 7 días' },
-  { command: 'debo', description: 'Lo que debes en tus hogares' },
-  { command: 'medeben', description: 'Lo que te deben en tus hogares' },
+  { command: 'debo', description: 'Lo que debes en tus grupos' },
+  { command: 'medeben', description: 'Lo que te deben en tus grupos' },
   { command: 'pendientes', description: 'Todo lo que tienes pendiente por hacer' },
   { command: 'resumen', description: 'Cómo vas este mes' },
   { command: 'cancelar', description: 'Cancelar el registro en curso' },
@@ -93,7 +93,7 @@ export async function households(db: Db, uid: string) {
     const names: Record<string, string> = h.memberNames ?? {}
     const name = (u: string | null) => (u ? (u === uid ? 'ti' : names[u] || 'alguien') : 'alguien sin definir')
     const report = buildHouseholdReport({
-      name: (h.name as string) ?? 'Hogar', members, guestIds: (h.guestIds as string[] | undefined) ?? [], nameOf: (u) => name(u ?? null),
+      name: (h.name as string) ?? 'Grupo', members, guestIds: (h.guestIds as string[] | undefined) ?? [], nameOf: (u) => name(u ?? null),
       expenses: [], debts: debts as any[], frozenPlan: (h.settlementPlan as any) ?? null, netted,
     })
     const person = (u: string) => report.people.find((p) => p.uid === u)
@@ -103,18 +103,18 @@ export async function households(db: Db, uid: string) {
 
 async function debo(db: Db, uid: string) {
   const hhs = await households(db, uid)
-  if (hhs.length === 0) return 'No perteneces a ningún hogar todavía.'
+  if (hhs.length === 0) return 'No perteneces a ningún grupo todavía.'
   const blocks = hhs.map(({ h, me }) => {
     const pays = me?.pays ?? []
     if (pays.length === 0) return ''
     return `<b>${esc(h.name)}</b>\n${pays.map((l) => `• a ${esc(l.name)}: <b>${cop(l.amount)}</b>`).join('\n')}`
   }).filter(Boolean)
-  return blocks.length ? `<b>💸 Lo que debes</b>\n\n${blocks.join('\n\n')}` : '🎉 No debes nada en tus hogares.'
+  return blocks.length ? `<b>💸 Lo que debes</b>\n\n${blocks.join('\n\n')}` : '🎉 No debes nada en tus grupos.'
 }
 
 async function medeben(db: Db, uid: string) {
   const hhs = await households(db, uid)
-  if (hhs.length === 0) return 'No perteneces a ningún hogar todavía.'
+  if (hhs.length === 0) return 'No perteneces a ningún grupo todavía.'
   const blocks = hhs.map(({ h, me }) => {
     const receives = me?.receives ?? []
     if (receives.length === 0) return ''

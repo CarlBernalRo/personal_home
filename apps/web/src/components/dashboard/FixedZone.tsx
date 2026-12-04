@@ -1,11 +1,15 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
+import { format } from 'date-fns'
+import { es } from 'date-fns/locale'
 import { CalendarCheck, CircleCheck, Clock, TriangleAlert, Zap, type LucideIcon } from 'lucide-react'
 import { clsx } from 'clsx'
 import type { DashboardData } from '@/hooks/useDashboardData'
 import { FIXED_EXPENSE_CATEGORIES, formatCOP } from '@/shared'
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
 import { STATUS_META, type StatusKey } from '@/components/fixed/status'
 import { DashCard, EmptyNote } from './shared'
 import { RankBars, type RankItem } from './RankBars'
+import { DetailModal, type Detail } from './DetailModal'
 
 const STATE_ICON: Partial<Record<StatusKey, LucideIcon>> = { paid: CircleCheck, overdue: TriangleAlert, 'due-soon': Clock, pending: CalendarCheck }
 
@@ -28,6 +32,29 @@ export function FixedZone({ fixedStats: s, entries }: Pick<DashboardData, 'fixed
       })
   }, [entries])
 
+  const [detail, setDetail] = useState<Detail | null>(null)
+  // the same buckets fixedSummary counts, so each list adds up to its figure
+  const stateOf = (e: (typeof entries)[number]): StatusKey =>
+    e.owed.length === 0 ? 'paid' : e.arrears.length > 0 || e.status === 'overdue' ? 'overdue' : e.status === 'due-soon' ? 'due-soon' : 'pending'
+  function show(title: string, match: (e: (typeof entries)[number]) => boolean) {
+    setDetail({
+      title,
+      caption: 'Suma de estos fijos',
+      tone: '#3987e5',
+      icon: CalendarCheck,
+      listTitle: 'Gastos fijos',
+      rows: entries.filter(match).map((e, i) => ({
+        key: `${e.fe.id}-${e.hostMonth}-${i}`,
+        label: e.fe.concept,
+        icon: FIXED_EXPENSE_CATEGORIES.find((c) => c.id === e.fe.category)?.icon,
+        color: FIXED_EXPENSE_CATEGORIES.find((c) => c.id === e.fe.category)?.color,
+        badge: { label: STATUS_META[stateOf(e)].label, className: STATUS_META[stateOf(e)].chip },
+        sub: [e.payment?.auto ? 'automático' : '', e.due ? format(e.due, "d 'de' MMM", { locale: es }) : ''].filter(Boolean).join(' · '),
+        amount: e.owed.length === 0 ? (e.payment?.paidAmount ?? 0) : e.total,
+      })),
+    })
+  }
+
   const pctCount = s.count > 0 ? Math.round((s.paid / s.count) * 100) : 0
   const pctAmount = s.totalAmount > 0 ? Math.round((s.paidAmount / s.totalAmount) * 100) : 0
 
@@ -40,23 +67,23 @@ export function FixedZone({ fixedStats: s, entries }: Pick<DashboardData, 'fixed
   ]
 
   return (
-    <DashCard title="Gastos fijos" eyebrow="Zona 1" info="Estado de tus gastos fijos del mes: cuántos van pagados, cuáles están vencidos y en qué categorías se va el dinero." icon={CalendarCheck} tone="#3987e5" to="/dinero" linkLabel="Ver en Mi dinero">
+    <DashCard title="Gastos fijos" info="Estado de tus gastos fijos del mes: cuántos van pagados, cuáles están vencidos y en qué categorías se va el dinero." icon={CalendarCheck} tone="#3987e5" to="/dinero" linkLabel="Ver en Mi dinero">
       {s.count === 0 ? (
         <EmptyNote icon={CalendarCheck}>No tienes gastos fijos este período.</EmptyNote>
       ) : (
         <>
           <div>
             <div className="flex items-end justify-between gap-3">
-              <p className="text-2xl font-bold font-mono text-[#f0fae8] tracking-tight">
-                {s.paid}<span className="text-sm font-normal text-[#cfd9e0]"> / {s.count} pagados</span>
-              </p>
-              <p className="text-right text-xs font-mono text-[#c7ccd1] min-w-0 truncate">
-                {formatCOP(s.paidAmount)} <span className="text-[#cfd9e0]">de {formatCOP(s.totalAmount)}</span>
+              <button type="button" onClick={() => show('Todos los gastos fijos', () => true)} className="text-3xl font-extrabold font-mono text-white tracking-tight leading-none hover:text-sky-300 transition">
+                <AnimatedNumber value={s.paid} format={String} sensitive={false} fromZero duration={700} /><span className="text-sm font-normal text-slate-400"> / {s.count} pagados</span>
+              </button>
+              <p className="text-right text-xs font-mono text-slate-300 min-w-0 truncate">
+                {formatCOP(s.paidAmount)} <span className="text-slate-500">de {formatCOP(s.totalAmount)}</span>
               </p>
             </div>
             {/* Thin segmented bar, 8px, no text: the chips below carry the figures */}
             <div
-              className="mt-2 flex gap-0.5 h-2 w-full"
+              className="grow-x mt-2 flex gap-0.5 h-2 w-full"
               role="img"
               aria-label={`${pctCount}% de los fijos pagados (${pctAmount}% del monto). ${states.map((x) => `${STATUS_META[x.key].label}: ${x.count}`).join(', ')}`}
             >
@@ -64,39 +91,44 @@ export function FixedZone({ fixedStats: s, entries }: Pick<DashboardData, 'fixed
                 <div key={x.key} className="h-full rounded-full" style={{ width: `${(x.count / s.count) * 100}%`, backgroundColor: STATUS_META[x.key].dot }} />
               ))}
             </div>
-            <ul className="mt-2.5 flex flex-wrap gap-1.5">
+            <ul className="stagger mt-2.5 flex flex-wrap gap-1.5">
               {states.map((x) => {
                 const Icon = STATE_ICON[x.key]
                 return (
-                  <li key={x.key} className={clsx('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold', STATUS_META[x.key].chip, x.count === 0 && 'opacity-50')}>
-                    {Icon && <Icon size={11} aria-hidden="true" />}
-                    {STATUS_META[x.key].label} <span className="font-mono">{x.count}</span>
+                  <li key={x.key}>
+                    <button type="button" disabled={x.count === 0} onClick={() => show(`Fijos · ${STATUS_META[x.key].label}`, (e) => stateOf(e) === x.key)} className={clsx('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold enabled:hover:brightness-125 disabled:opacity-50', STATUS_META[x.key].chip)}>
+                      {Icon && <Icon size={11} aria-hidden="true" />}
+                      {STATUS_META[x.key].label} <span className="font-mono">{x.count}</span>
+                    </button>
                   </li>
                 )
               })}
               {s.auto > 0 && (
-                <li className={clsx('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold', STATUS_META.auto.chip)}>
-                  <Zap size={11} aria-hidden="true" /> Automáticos <span className="font-mono">{s.auto}</span>
+                <li>
+                  <button type="button" onClick={() => show('Fijos pagados automáticamente', (e) => e.owed.length === 0 && !!e.payment?.auto)} className={clsx('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold hover:brightness-125', STATUS_META.auto.chip)}>
+                    <Zap size={11} aria-hidden="true" /> Automáticos <span className="font-mono">{s.auto}</span>
+                  </button>
                 </li>
               )}
             </ul>
           </div>
 
           {s.overdue > 0 && (
-            <p className="flex items-start gap-2 notch-sm border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+            <p className="sched-alert flex items-start gap-2 rounded-lg bg-rose-500/10 px-3 py-2 text-xs text-rose-200" style={{ '--alert': 'rgba(244,63,94,0.55)' } as React.CSSProperties}>
               <TriangleAlert size={14} className="flex-shrink-0 mt-px" aria-hidden="true" />
               <span>{s.overdue} {s.overdue === 1 ? 'pago vencido' : 'pagos vencidos'} por <span className="font-mono font-bold">{formatCOP(s.overdueAmount)}</span>. Aún debes {formatCOP(s.owedAmount)} en total.</span>
             </p>
           )}
 
           {byCategory.length > 0 && (
-            <div>
-              <p className="font-pixel text-[9px] uppercase text-[#cfd9e0] mb-2">Por categoría</p>
-              <RankBars items={byCategory} label="Gastos fijos por categoría" />
+            <div className="pt-1 border-t border-white/[0.06]">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Por categoría</p>
+              <RankBars items={byCategory} label="Gastos fijos por categoría" onSelect={(c) => show(`Fijos · ${c.label}`, (e) => ((e.fe.category as string) || 'otro') === c.key)} />
             </div>
           )}
         </>
       )}
+      <DetailModal detail={detail} onClose={() => setDetail(null)} />
     </DashCard>
   )
 }

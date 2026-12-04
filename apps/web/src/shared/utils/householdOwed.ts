@@ -101,7 +101,7 @@ export function householdDebtDays(
 ): Map<number, HouseholdDebtRow[]> {
   const days = new Map<number, HouseholdDebtRow[]>();
   const names = variable?.householdNames ?? {};
-  const nameOf = (id: string) => names[id] ?? 'Hogar';
+  const nameOf = (id: string) => names[id] ?? 'Grupo';
   const push = (day: number, row: HouseholdDebtRow) => days.set(day, [...(days.get(day) ?? []), row]);
   const mine = (variable?.householdLines ?? []).filter((l) => followsHousehold(b, l.householdId));
 

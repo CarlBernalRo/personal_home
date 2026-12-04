@@ -143,9 +143,9 @@ export function HouseholdPicker({
         <div>
           <div className="inline-flex items-center gap-1.5 px-2 py-0.5 mb-1 notch-sm bg-white/[0.04] border border-white/[0.08]">
             <Users size={11} className="text-brand-400" />
-            <span className="font-pixel text-[8px] text-brand-400 uppercase tracking-widest">Hogar</span>
+            <span className="font-pixel text-[8px] text-brand-400 uppercase tracking-widest">Cuentas compartidas</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">¿A cuál hogar quieres entrar?</h1>
+          <h1 className="text-2xl font-bold tracking-tight">¿A cuál grupo quieres entrar?</h1>
           <p className="text-xs text-[#d3dde3] mt-1">Un vistazo rápido antes de entrar en el detalle.</p>
         </div>
         {households.length > 0 && (
@@ -157,14 +157,14 @@ export function HouseholdPicker({
       </div>
 
       {households.length === 0 && !loading && (
-        <div className="notch bg-[#1f252c] border border-white/10 text-center py-14 px-6 space-y-4">
+        <div className="notch bg-[#181c36] border border-white/10 text-center py-14 px-6 space-y-4">
           <Users size={48} className="mx-auto text-brand-400/40" />
           <div>
-            <p className="text-sm font-bold text-[#f0fae8]">Sin hogares configurados</p>
-            <p className="text-xs text-[#cfd9e0] mt-1">Crea un hogar o únete con un código</p>
+            <p className="text-sm font-bold text-[#f0fae8]">Sin grupos configurados</p>
+            <p className="text-xs text-[#cfd9e0] mt-1">Crea un grupo o únete con un código</p>
           </div>
           <div className="flex gap-3 justify-center">
-            <Button onClick={onCreateNew} size="sm" notched><PlusCircle size={15} /> Crear hogar</Button>
+            <Button onClick={onCreateNew} size="sm" notched><PlusCircle size={15} /> Crear grupo</Button>
             <Button onClick={onJoin} variant="secondary" size="sm" notched><LogIn size={15} /> Unirme</Button>
           </div>
         </div>
@@ -172,14 +172,14 @@ export function HouseholdPicker({
 
       {showToolbar && (
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex gap-1 rounded-xl border border-white/[0.06] bg-[#282f38] p-1 text-xs" role="group" aria-label="Hogares activos o inactivos">
+          <div className="inline-flex gap-1 rounded-xl border border-white/[0.06] bg-[#1f2445] p-1 text-xs" role="group" aria-label="Grupos activos o inactivos">
             {([['active', 'Activos', activeList.length], ['inactive', 'Inactivos', inactiveList.length]] as const).map(([id, label, n]) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => setTab(id)}
                 aria-pressed={tab === id}
-                className={clsx('rounded-lg px-3 py-1.5 font-medium transition', tab === id ? 'border border-white/10 bg-[#1f252c] font-semibold text-white' : 'text-[#cfd9e0] hover:text-white')}
+                className={clsx('rounded-lg px-3 py-1.5 font-medium transition', tab === id ? 'border border-white/10 bg-[#181c36] font-semibold text-white' : 'text-[#cfd9e0] hover:text-white')}
               >
                 {label} <span className="font-mono text-[10px] opacity-70">({n})</span>
               </button>
@@ -191,8 +191,8 @@ export function HouseholdPicker({
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Buscar hogar"
-                aria-label="Buscar hogar"
+                placeholder="Buscar grupo"
+                aria-label="Buscar grupo"
                 className="w-full rounded-xl border px-8 py-1.5 text-xs outline-none"
               />
               {query && (
@@ -213,14 +213,14 @@ export function HouseholdPicker({
 
       {!loading && households.length > 0 && (
         list.length === 0 ? (
-          <div className="notch bg-[#1f252c] border border-white/10 text-center py-10 px-6">
-            <p className="text-sm font-bold text-[#f0fae8]">{query ? 'Ningún hogar coincide' : tab === 'inactive' ? 'No tienes hogares inactivos' : 'No tienes hogares activos'}</p>
+          <div className="notch bg-[#181c36] border border-white/10 text-center py-10 px-6">
+            <p className="text-sm font-bold text-[#f0fae8]">{query ? 'Ningún grupo coincide' : tab === 'inactive' ? 'No tienes grupos inactivos' : 'No tienes grupos activos'}</p>
             <p className="text-xs text-[#cfd9e0] mt-1">
-              {query ? 'Prueba con otro nombre.' : tab === 'inactive' ? 'Un hogar sin deudas se puede inactivar para sacarlo de la lista principal.' : 'Revisa los inactivos o crea uno nuevo.'}
+              {query ? 'Prueba con otro nombre.' : tab === 'inactive' ? 'Un grupo sin deudas se puede inactivar para sacarlo de la lista principal.' : 'Revisa los inactivos o crea uno nuevo.'}
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-3">
+          <div className="stagger grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-3">
             {list.map((h) => {
               const s = summaries[h.id]
               const archived = isArchived(h)
@@ -234,7 +234,7 @@ export function HouseholdPicker({
                 <div
                   key={h.id}
                   style={{ viewTransitionName: `vt-household-${h.id}` } as React.CSSProperties}
-                  className={clsx('notch group flex flex-col bg-[#1f252c] border shadow-xl transition-all', archived ? 'border-white/[0.06] opacity-75 hover:opacity-100' : 'border-white/10 hover:border-brand-400/50 glow-brand-hover')}
+                  className={clsx('notch group flex flex-col bg-[#181c36] border shadow-xl transition-all', archived ? 'border-white/[0.06] opacity-75 hover:opacity-100' : 'border-white/10 hover:border-brand-400/50 glow-brand-hover')}
                 >
                   <button type="button" onClick={() => goTo(() => onSelect(h.id))} className="flex-1 text-left p-4 space-y-3">
                     <div className="flex items-start justify-between gap-3">
@@ -257,11 +257,11 @@ export function HouseholdPicker({
                       <div className="flex items-center -space-x-2">
                         {shown.map((m) => (
                           <span key={m.uid} className="rounded-full p-[2px]" style={{ backgroundColor: ringOf(m) }} title={`${m.name} · ${statusText(m)}`}>
-                            <Avatar name={m.name} photoURL={m.photoURL} size={30} color={m.color} className="!ring-[#1f252c] !ring-2" />
+                            <Avatar name={m.name} photoURL={m.photoURL} size={30} color={m.color} className="!ring-[#181c36] !ring-2" />
                           </span>
                         ))}
                         {hidden.length > 0 && (
-                          <span className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-white/20 bg-[#282f38] font-mono text-[10px] font-bold text-[#dcf1eb]" title={hidden.map((m) => `${m.name} · ${statusText(m)}`).join('\n')}>
+                          <span className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-white/20 bg-[#1f2445] font-mono text-[10px] font-bold text-[#dcf1eb]" title={hidden.map((m) => `${m.name} · ${statusText(m)}`).join('\n')}>
                             +{hidden.length}
                           </span>
                         )}
@@ -302,7 +302,7 @@ export function HouseholdPicker({
                           type="button"
                           disabled={!settled}
                           onClick={() => onToggleArchive(h.id, true)}
-                          title={settled ? 'Sacarlo de la lista principal (se puede reactivar)' : 'Solo se puede inactivar cuando nadie debe nada en el hogar'}
+                          title={settled ? 'Sacarlo de la lista principal (se puede reactivar)' : 'Solo se puede inactivar cuando nadie debe nada en el grupo'}
                           className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#cfd9e0] enabled:hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition"
                         >
                           <Archive size={13} aria-hidden="true" /> Inactivar

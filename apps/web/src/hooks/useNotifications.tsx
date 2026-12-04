@@ -111,7 +111,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
             return {
               key: `invite|${i.id}`, source: 'invite', zone: 'hogar', severity: 'info',
               title: `${invite.invitedByName || 'Alguien'} te invitó a "${invite.householdName}"`,
-              body: 'Acepta para ver y compartir las cuentas de ese hogar.', link: '/hogar', read: false, createdAt: invite.createdAt, invite,
+              body: 'Acepta para ver y compartir las cuentas de ese grupo.', link: '/hogar', read: false, createdAt: invite.createdAt, invite,
             }
           }),
       )
@@ -285,7 +285,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     const members = ((hh?.members as string[] | undefined) ?? []).filter((uid) => !guestIds.includes(uid))
     await notifyHouseholdMembers(members, {
       fromUid: user.uid, zone: 'hogar', severity: 'success',
-      title: `${name} se unió a "${inv.householdName}"`, body: 'Ya puede ver y registrar cuentas en el hogar.', link: `/hogar?id=${id}`,
+      title: `${name} se unió a "${inv.householdName}"`, body: 'Ya puede ver y registrar cuentas en el grupo.', link: `/hogar?id=${id}`,
     }).catch(() => {})
     await refresh()
   }, [user, profile, setProfile, refresh])

@@ -13,7 +13,7 @@ export function AppLoader() {
           <svg className="boot-ring boot-ring-b" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="47" /></svg>
           <svg className="boot-mark" viewBox="0 0 64 64" aria-hidden="true">
             <path d="M12 0H64V52L52 64H0V12Z" fill="#52b69a" />
-            <path d="M32 11 55 30H48V53H16V30H9Z" fill="#1f252c" />
+            <path d="M32 11 55 30H48V53H16V30H9Z" fill="#181c36" />
             <rect className="boot-bar b1" x="22" y="40" width="6" height="8" rx="1.5" fill="#d9ed92" />
             <rect className="boot-bar b2" x="29" y="34" width="6" height="14" rx="1.5" fill="#d9ed92" />
             <rect className="boot-bar b3" x="36" y="28" width="6" height="20" rx="1.5" fill="#d9ed92" />

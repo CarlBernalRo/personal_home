@@ -65,7 +65,7 @@ export function BalanceChart({ balanceCurve, outlook }: Pick<DashboardData, 'bal
         <>
           <p className="text-[11px] text-[#cfd9e0]">Solo pagos fijos pendientes (sin reservas). Los puntos marcan los días con mayores pagos.</p>
           {model.short && (
-            <p className="flex items-start gap-1.5 text-xs font-semibold text-red-300">
+            <p className="sched-alert flex items-start gap-1.5 self-start rounded-lg bg-rose-500/10 px-3 py-2 text-xs font-semibold text-red-300" style={{ '--alert': 'rgba(244,63,94,0.55)' } as React.CSSProperties}>
               <TriangleAlert size={14} className="flex-shrink-0 mt-px" aria-hidden="true" />
               Te quedarías sin fondos el {format(model.short, "d 'de' MMMM", { locale: es })}.
             </p>
@@ -77,6 +77,12 @@ export function BalanceChart({ balanceCurve, outlook }: Pick<DashboardData, 'bal
           >
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={model.data} margin={{ top: 10, right: 12, bottom: 0, left: 0 }}>
+                <defs>
+                  <linearGradient id="balanceBiFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={SERIES.fixed} stopOpacity={0.32} />
+                    <stop offset="100%" stopColor={SERIES.fixed} stopOpacity={0.02} />
+                  </linearGradient>
+                </defs>
                 <CartesianGrid vertical={false} stroke={CHART.grid} />
                 <XAxis dataKey="label" tick={CHART.tick} tickLine={false} axisLine={{ stroke: CHART.axis }} minTickGap={28} />
                 <YAxis tick={CHART.tick} tickLine={false} axisLine={false} width={52} tickFormatter={compactCOP} domain={[(min: number) => Math.min(0, min), 'auto']} />
@@ -88,16 +94,15 @@ export function BalanceChart({ balanceCurve, outlook }: Pick<DashboardData, 'bal
                   dataKey="balance"
                   baseValue={0}
                   stroke={SERIES.fixed}
-                  strokeWidth={2}
+                  strokeWidth={2.25}
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  fill={SERIES.fixed}
-                  fillOpacity={0.1}
+                  fill="url(#balanceBiFill)"
                   dot={false}
                   activeDot={{ r: 5, fill: SERIES.fixed, stroke: SURFACE, strokeWidth: 2 }}
                 />
                 {model.marked.map((p) => (
-                  <ReferenceDot key={p.label} x={p.label} y={p.balance} r={4} fill="#f3f5f6" stroke={SURFACE} strokeWidth={2} ifOverflow="visible" />
+                  <ReferenceDot key={p.label} x={p.label} y={p.balance} r={4} fill="#eab308" stroke={SURFACE} strokeWidth={2} ifOverflow="visible" />
                 ))}
               </AreaChart>
             </ResponsiveContainer>

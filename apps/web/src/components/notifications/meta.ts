@@ -5,7 +5,7 @@ export const ZONE_LABEL: Record<NotificationZone, string> = {
   sueldo: 'Sueldo',
   fijos: 'Fijos',
   gastos: 'Gastos adicionales',
-  hogar: 'Hogar',
+  hogar: 'Cuentas compartidas',
   familia: 'Familia',
   recordatorios: 'Recordatorios',
 }

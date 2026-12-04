@@ -157,7 +157,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
               error && 'border-red-400',
               className,
             )}
-            style={{ backgroundColor: '#282f38', borderColor: error ? undefined : 'rgba(52,160,164,0.25)', color: '#f0fae8' }}
+            style={{ backgroundColor: '#1f2445', borderColor: error ? undefined : 'rgba(52,160,164,0.25)', color: '#f0fae8' }}
           >
             <span className="min-w-0 truncate">{selected?.label ?? ''}</span>
             <ChevronDown size={16} className={clsx('flex-shrink-0 text-[#cfd9e0] transition-transform', open && 'rotate-180')} aria-hidden="true" />
@@ -168,7 +168,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             <ul
               ref={list}
               role="listbox"
-              className="fixed z-[70] overflow-y-auto overscroll-contain rounded-xl border border-brand-500/25 bg-[#1f252c] p-1 shadow-[0_20px_50px_rgba(5,16,24,0.9)] scale-in"
+              className="fixed z-[70] overflow-y-auto overscroll-contain rounded-xl border border-brand-500/25 bg-[#181c36] p-1 shadow-[0_20px_50px_rgba(5,16,24,0.9)] scale-in"
               style={{ left: pos.left, width: pos.width, maxHeight: pos.maxH, ...(pos.up ? { bottom: window.innerHeight - pos.top } : { top: pos.top }) }}
             >
               {items}

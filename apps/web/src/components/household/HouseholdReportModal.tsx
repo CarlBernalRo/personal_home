@@ -90,16 +90,16 @@ export function HouseholdReportModal({ open, onClose, name, members, guestIds, n
       <div className="space-y-5">
         {/* the three numbers */}
         <div className="grid grid-cols-3 gap-2">
-          <div className="rounded-xl border border-white/10 bg-[#282f38] p-3">
+          <div className="rounded-xl border border-white/10 bg-[#1f2445] p-3">
             <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">Total gastado</p>
             <p className="mt-0.5 font-mono text-sm font-bold text-[#f3f5f6] sm:text-base">{formatCOP(report.total)}</p>
           </div>
-          <div className="rounded-xl border border-white/10 bg-[#282f38] p-3">
+          <div className="rounded-xl border border-white/10 bg-[#1f2445] p-3">
             <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">Falta por pagar</p>
             <p className={clsx('mt-0.5 font-mono text-sm font-bold sm:text-base', report.toMove > 0 ? 'text-amber-300' : 'text-emerald-300')}>{formatCOP(report.toMove)}</p>
             {report.plan.length > 0 && <p className="text-[9px] leading-tight text-[#cfd9e0]">en {report.plan.length} {report.plan.length === 1 ? 'pago' : 'pagos'}, compensando entre todos</p>}
           </div>
-          <div className="rounded-xl border border-white/10 bg-[#282f38] p-3">
+          <div className="rounded-xl border border-white/10 bg-[#1f2445] p-3">
             <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">Les toca pagar</p>
             <p className="mt-0.5 font-mono text-sm font-bold text-[#f3f5f6] sm:text-base">{payers} <span className="text-[10px] font-normal text-[#cfd9e0]">de {report.people.length}</span></p>
           </div>
@@ -137,7 +137,7 @@ export function HouseholdReportModal({ open, onClose, name, members, guestIds, n
             )}
           </div>
         ) : onCross && report.plan.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#282f38] px-3 py-2 text-[11px] leading-snug text-[#c7ccd1]">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#1f2445] px-3 py-2 text-[11px] leading-snug text-[#c7ccd1]">
             <span>Por ahora cada deuda se paga por separado. Si cruzan las cuentas, todo se compensa y cada quien hace solo los pagos de este plan.</span>
             <Button type="button" size="sm" notched onClick={onCross}>Cruzar cuentas</Button>
           </div>
@@ -170,7 +170,7 @@ export function HouseholdReportModal({ open, onClose, name, members, guestIds, n
                 ...p.receives.map((l) => ({ uid: l.from, name: l.name, amount: l.amount, out: false })),
               ]
               return (
-                <div key={p.uid} className="rounded-xl border border-white/10 bg-[#282f38]">
+                <div key={p.uid} className="rounded-xl border border-white/10 bg-[#1f2445]">
                   <div className="flex items-center gap-2.5 p-3">
                     <Avatar name={p.name} photoURL={photoOf(p.uid)} color={colorOf(p.uid)} size={34} />
                     <span className="min-w-0 flex-1">
@@ -187,7 +187,7 @@ export function HouseholdReportModal({ open, onClose, name, members, guestIds, n
 
                   {/* exactly who to pay, or who pays them */}
                   {lines.length > 0 && (
-                    <ul className="mx-3 mb-3 space-y-1 rounded-lg border border-white/[0.06] bg-[#1f252c] px-2.5 py-2">
+                    <ul className="mx-3 mb-3 space-y-1 rounded-lg border border-white/[0.06] bg-[#181c36] px-2.5 py-2">
                       <li className="text-[9px] font-bold uppercase tracking-wider text-[#cfd9e0]">{p.pays.length && p.receives.length ? 'Paga y le pagan' : p.pays.length ? 'Tiene que pagar' : 'Se lo pagan'}</li>
                       {lines.map((l) => (
                         <li key={`${l.out ? 'o' : 'i'}${l.uid}`} className="flex items-center gap-2">
@@ -215,7 +215,7 @@ export function HouseholdReportModal({ open, onClose, name, members, guestIds, n
                       { label: 'Ya pagó', value: p.paid, sub: '' },
                       { label: 'Recibió', value: p.received, sub: '' },
                     ].map((c) => (
-                      <div key={c.label} className="bg-[#282f38] px-2 py-2">
+                      <div key={c.label} className="bg-[#1f2445] px-2 py-2">
                         <p className="text-[9px] uppercase tracking-wider text-[#cfd9e0]">{c.label}</p>
                         <p className="font-mono text-xs font-semibold text-[#f0fae8]">{c.value > 0 ? formatCOP(c.value) : '—'}</p>
                         {c.sub && <p className="text-[9px] text-amber-300/80">{c.sub}</p>}

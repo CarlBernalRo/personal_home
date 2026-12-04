@@ -52,7 +52,7 @@ describe('deriveAlerts', () => {
   it('warns about the pay day and about overspending', () => {
     const alerts = deriveAlerts(base({
       pending: { date: today, amount: 2_895_169, ruleIndex: 0 },
-      ledger: { rows: new Map(), committed: 0, extraTotal: 0, variableSpent: 0, additionalSpent: 0, variableReserved: 0, carryIn: 0, remaining: -50_000 },
+      ledger: { rows: new Map(), committed: 0, extraTotal: 0, variableSpent: 0, additionalSpent: 0, variableReserved: 0, reservedItems: [], carryIn: 0, remaining: -50_000 },
     }));
     expect(alerts.map((a) => a.title)).toEqual(['Tus gastos superan tus ingresos', 'Hoy es día de pago']);
   });

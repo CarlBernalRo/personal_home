@@ -195,7 +195,7 @@ export function useSalary() {
     // an abono belongs to the budget that follows its household (a specific one wins over "all")
     const abonoSpends = household.abonos.filter((a) => movesMoney(a.date, a.accountId)).flatMap((a): VariableSpend[] => {
       const owner = linked.find((b) => b.householdIds?.includes(a.householdId)) ?? linked.find((b) => !b.householdIds?.length)
-      return owner ? [{ id: `abono|${a.id}`, budgetId: owner.id, date: a.date, amount: a.amount, concept: 'Abono en el hogar', accountId: a.accountId }] : []
+      return owner ? [{ id: `abono|${a.id}`, budgetId: owner.id, date: a.date, amount: a.amount, concept: 'Abono en el grupo', accountId: a.accountId }] : []
     })
     return [...own, ...abonoSpends]
   }, [spends, household.abonos, linked, movesMoney])

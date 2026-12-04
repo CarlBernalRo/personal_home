@@ -55,7 +55,7 @@ export function NotificationCard({ n, compact = false, historical = false, onNav
     setBusy(true)
     try {
       await acceptInvite(n)
-      showToast(`Te uniste a "${n.invite?.householdName ?? 'el hogar'}"`, 'success')
+      showToast(`Te uniste a "${n.invite?.householdName ?? 'el grupo'}"`, 'success')
     } catch (e) {
       showToast(e instanceof Error && e.message ? e.message : 'No se pudo aceptar la invitación', 'error')
     } finally { setBusy(false) }
@@ -80,7 +80,7 @@ export function NotificationCard({ n, compact = false, historical = false, onNav
       aria-label={`${SEVERITY_LABEL[n.severity]}: ${n.title}`}
       className={clsx(
         'relative overflow-hidden rounded-2xl border transition-colors',
-        n.read ? 'border-white/[0.06] bg-[#1f252c]/60 hover:border-white/15' : 'border-white/10 bg-[#282f38] hover:border-white/20',
+        n.read ? 'border-white/[0.06] bg-[#181c36]/60 hover:border-white/15' : 'border-white/10 bg-[#1f2445] hover:border-white/20',
       )}
     >
       {/* the colour of the severity, dimmer once read */}
@@ -96,12 +96,12 @@ export function NotificationCard({ n, compact = false, historical = false, onNav
           )}
         >
           <span
-            className={clsx('relative flex flex-shrink-0 items-center justify-center rounded-xl border', compact ? 'h-9 w-9' : 'h-10 w-10', n.read && 'opacity-70')}
-            style={{ color, borderColor: color + '44', backgroundColor: color + '1a' }}
+            className={clsx('relative flex flex-shrink-0 items-center justify-center rounded-xl border', compact ? 'h-9 w-9' : 'h-10 w-10', n.read && 'opacity-70', !n.read && n.severity === 'critical' && 'sched-alert')}
+            style={{ color, borderColor: color + '44', backgroundColor: color + '1a', '--alert': color + '8c' } as React.CSSProperties}
             aria-hidden="true"
           >
             <ZoneIcon size={compact ? 16 : 18} />
-            <span className="absolute -bottom-1 -right-1 rounded-full bg-[#1f252c] p-px"><SevIcon size={12} /></span>
+            <span className="absolute -bottom-1 -right-1 rounded-full bg-[#181c36] p-px"><SevIcon size={12} /></span>
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-2">
@@ -154,7 +154,7 @@ export function NotificationCard({ n, compact = false, historical = false, onNav
 
       {isInvite && (
         <div className={clsx('flex gap-2 px-4 pb-4', indent)}>
-          <Button type="button" size="sm" notched disabled={busy} onClick={accept} aria-label={`Aceptar invitación a ${n.invite?.householdName ?? 'el hogar'}`}>
+          <Button type="button" size="sm" notched disabled={busy} onClick={accept} aria-label={`Aceptar invitación a ${n.invite?.householdName ?? 'el grupo'}`}>
             <Check size={14} /> Aceptar
           </Button>
           <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={decline} aria-label="Rechazar invitación">

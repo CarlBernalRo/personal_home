@@ -58,7 +58,7 @@ export function planAbono(i: AbonoInput): AbonoPlan {
     const paidLines: { concept: string; amount: number }[] = [{ concept: target.concept, amount: applied }];
     const leftover = i.amount - applied;
     if (leftover > 0) {
-      const concept = i.concept || 'Abono al hogar';
+      const concept = i.concept || 'Abono al grupo';
       paidLines.push({ concept, amount: leftover });
       rows.push({ concept, amount: leftover, creditor, category: i.category, saldaId: null });
     }
@@ -80,7 +80,7 @@ export function planAbono(i: AbonoInput): AbonoPlan {
   const allocations = allocateAbono(i.amount, pending);
 
   if (allocations.length === 0) {
-    const concept = i.concept || 'Abono al hogar';
+    const concept = i.concept || 'Abono al grupo';
     return {
       rows: [{ concept, amount: i.amount, creditor, category: i.category, saldaId: null }],
       paidLines: [{ concept, amount: i.amount }],
@@ -99,7 +99,7 @@ export function planAbono(i: AbonoInput): AbonoPlan {
   }
   const spread = allocations.reduce((s, a) => s + a.amount, 0);
   if (i.amount > spread) {
-    const concept = i.concept || 'Abono al hogar';
+    const concept = i.concept || 'Abono al grupo';
     paidLines.push({ concept, amount: i.amount - spread });
     rows.push({ concept, amount: i.amount - spread, creditor, category: i.category, saldaId: null });
   }

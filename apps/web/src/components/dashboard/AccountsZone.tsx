@@ -1,6 +1,7 @@
 import { Landmark } from 'lucide-react'
 import { useMoneyMask } from '@/hooks/useMoneyMask'
 import { shareLabel } from '@/components/ui/SegmentedBar'
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
 import { topAccounts } from '@/shared'
 import { DashCard, EmptyNote } from './shared'
 
@@ -27,8 +28,8 @@ export function AccountsZone({ accounts: all }: Props) {
       ) : (
         <div className="space-y-4">
           <div className="flex items-end justify-between gap-3">
-            <p className="text-2xl font-bold font-mono text-sky-200 tracking-tight">{formatCOP(total)}</p>
-            <p className="text-[11px] text-[#cfd9e0] pb-1">en {accounts.length} {accounts.length === 1 ? 'cuenta' : 'cuentas'}</p>
+            <p className="text-2xl font-bold font-mono text-sky-200 tracking-tight"><AnimatedNumber value={total} /></p>
+            <p className="text-[11px] text-[#8a929a] pb-1">en {accounts.length} {accounts.length === 1 ? 'cuenta' : 'cuentas'}</p>
           </div>
           {sorted[0] && sorted[0].balance > 0 && accounts.length > 1 && positive > 0 && (
             <p className="text-xs text-[#d3dde3] -mt-2">

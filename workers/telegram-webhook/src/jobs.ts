@@ -117,7 +117,7 @@ export async function createServerNotices(d: JobDeps, users: Doc[], apply = true
       for (const { h, debts } of hhs) {
         // an inactive household has nothing pending, same as in the app's dashboard
         if (h.archivedAt) continue
-        householdNames[h.id] = h.name ?? 'Hogar'
+        householdNames[h.id] = h.name ?? 'Grupo'
         householdLines.push(...householdStanding(h, [], debts as any[], u.id).lines)
       }
 

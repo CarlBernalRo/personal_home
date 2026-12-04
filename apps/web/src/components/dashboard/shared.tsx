@@ -1,24 +1,25 @@
 import type { ReactNode } from 'react'
+import { TIP_SURFACE } from '@/components/ui/tooltipStyle'
 import { Link } from 'react-router-dom'
 import { ArrowRight, type LucideIcon } from 'lucide-react'
 import { IconTip } from '@/components/ui/IconTip'
 import { clsx } from 'clsx'
 
 /**
- * Categorical series colors, dark steps of the dataviz palette validated against #1f252c
- * (validated with validate_palette.js: adjacent CVD ΔE >= 8.4, normal vision ΔE >= 19.8, contrast >= 3:1). Fixed order: never re-sorted.
+ * Categorical series colors. Fixed order: never re-sorted.
+ * Known limit: yellow (reserved) and green (left) are hard to tell apart with protanopia, so they always carry a label.
  */
 export const SERIES = {
-  fixed: '#3987e5',
-  additional: '#d95926',
-  occasional: '#8f6fe0',
-  reserved: '#c98500',
-  left: '#199e70',
+  fixed: '#0ea5e9',
+  additional: '#8b5cf6',
+  occasional: '#ec4899',
+  reserved: '#eab308',
+  left: '#22c55e',
 } as const
 
-export const SURFACE = '#1f252c'
-/** Diverging poles for household balances (blue: they owe you, red: you owe). */
-export const POLE = { owedToMe: '#3987e5', owed: '#e66767' } as const
+export const SURFACE = '#181c36'
+/** Diverging poles for household balances (cyan: they owe you, rose: you owe). */
+export const POLE = { owedToMe: '#0ea5e9', owed: '#f43f5e' } as const
 
 /** Chrome tokens for recharts (axis text, hairline grid, baseline). */
 export const CHART = {
@@ -52,40 +53,56 @@ interface CardProps {
   children: ReactNode
 }
 
-/** Standard dashboard card: notched surface, icon chip, title and an optional link to the zone. */
-export function DashCard({ title, eyebrow, icon: Icon, tone = '#52b69a', to, linkLabel = 'Ver todo', className, info, children }: CardProps) {
+/** Standard dashboard card: Executive BI dark navy tile with clean typography, optional tooltip and action link. */
+export function DashCard({ title, eyebrow, icon: Icon, tone = '#0ea5e9', to, linkLabel = 'Ver todo', className, info, children }: CardProps) {
   return (
-    <section className={clsx('notch bg-[#1f252c] border border-white/10 p-4 sm:p-5 shadow-xl min-w-0 flex flex-col gap-4', className)}>
+    <section
+      className={clsx(
+        'h-full rounded-xl bg-[#181c36] border border-white/[0.08] hover:border-sky-400/30 transition-colors p-4 sm:p-5 min-w-0 flex flex-col gap-4 relative overflow-hidden',
+        className,
+      )}
+    >
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-[2px] opacity-80"
+        style={{ background: `linear-gradient(90deg, ${tone}, transparent 70%)` }}
+      />
       <header className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          {(() => {
-            const chip = (
-              <div
-                className="w-8 h-8 notch-sm flex items-center justify-center flex-shrink-0"
-                style={{ backgroundColor: tone + '26', border: `1px solid ${tone}55`, color: tone }}
-                aria-hidden={info ? undefined : true}
-              >
-                <Icon size={16} aria-hidden="true" />
-              </div>
-            )
-            return info
-              ? <IconTip text={info} className="inline-flex flex-shrink-0 cursor-help focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400">{chip}</IconTip>
-              : chip
-          })()}
-          <div className="min-w-0">
-            {eyebrow && <p className="font-pixel text-[9px] uppercase text-[#cfd9e0] truncate">{eyebrow}</p>}
-            <h2 className="text-sm font-bold text-[#f0fae8] tracking-tight truncate">{title}</h2>
+        <div className="min-w-0">
+          {eyebrow && (
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 truncate mb-0.5">
+              {eyebrow}
+            </p>
+          )}
+          <div className="flex items-center gap-1.5 min-w-0">
+            <h2 className="text-[15px] font-bold text-white tracking-tight truncate">{title}</h2>
+            {info && (
+              <IconTip text={info} className="inline-flex flex-shrink-0 cursor-help focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400">
+                <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-white/[0.08] text-[10px] font-bold text-slate-400 hover:text-white transition-colors">?</span>
+              </IconTip>
+            )}
           </div>
         </div>
-        {to && (
-          <Link
-            to={to}
-            aria-label={`${linkLabel}: ${title}`}
-            className="flex-shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-brand-400 hover:text-brand-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400 focus-visible:outline-offset-2 transition-colors"
-          >
-            {linkLabel} <ArrowRight size={13} />
-          </Link>
-        )}
+        <div className="flex items-center gap-2 flex-shrink-0">
+          {to && (
+            <Link
+              to={to}
+              aria-label={`${linkLabel}: ${title}`}
+              className="inline-flex items-center gap-1 rounded-lg bg-[#23284d] px-2.5 py-1 text-[11px] font-semibold text-sky-300 hover:bg-sky-500/20 hover:text-sky-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400 transition-colors"
+            >
+              {linkLabel} <ArrowRight size={12} />
+            </Link>
+          )}
+          {!to && (
+            <div
+              className="w-7 h-7 rounded-lg flex items-center justify-center bg-[#23284d]"
+              style={{ color: tone }}
+              aria-hidden="true"
+            >
+              <Icon size={14} />
+            </div>
+          )}
+        </div>
       </header>
       {children}
     </section>
@@ -117,7 +134,7 @@ export interface TipRow {
 /** Tooltip body in the app's theme: values lead, names follow. */
 export function TooltipBox({ title, rows, footer }: { title?: string; rows: TipRow[]; footer?: ReactNode }) {
   return (
-    <div className="notch-sm bg-[#282f38] border border-white/15 px-3 py-2 shadow-2xl min-w-[150px] max-w-[260px]">
+    <div className={`px-3.5 py-2.5 min-w-[150px] max-w-[260px] ${TIP_SURFACE}`}>
       {title && <p className="text-[11px] font-semibold text-[#c7ccd1] mb-1.5 capitalize">{title}</p>}
       <div className="space-y-1">
         {rows.map((r) => (

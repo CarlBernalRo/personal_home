@@ -1,5 +1,6 @@
 import { PiggyBank } from 'lucide-react'
 import { ProgressBar } from '@/components/ui/ProgressBar'
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
 import type { DashboardData } from '@/hooks/useDashboardData'
 import { formatCOP } from '@/shared'
 import { DashCard, EmptyNote } from './shared'
@@ -16,8 +17,8 @@ export function GoalsCard({ goals }: Pick<DashboardData, 'goals'>) {
         <EmptyNote icon={PiggyBank}>No tienes metas de ahorro registradas todavía.</EmptyNote>
       ) : (
         <>
-          <p className="text-xs text-[#d3dde3]">
-            Llevas <span className="font-mono font-semibold text-[#f0fae8]">{formatCOP(saved)}</span> de <span className="font-mono">{formatCOP(target)}</span>
+          <p className="text-xs text-[#9aa4ac]">
+            Llevas <span className="font-mono font-semibold text-[#f0fae8]"><AnimatedNumber value={saved} /></span> de <span className="font-mono"><AnimatedNumber value={target} /></span>
           </p>
           <ul className="space-y-3">
             {goals.slice(0, 4).map((g) => {

@@ -3,22 +3,22 @@
 @tailwind utilities;
 
 :root {
-  --brand: #34a0a4;
-  --brand-light: #52b69a;
-  --brand-dark: #168aad;
-  --brand-neon: #d9ed92;
-  --bg: #14181d;
-  --surface: #1f252c;
-  --surface-2: #282f38;
-  --surface-3: #323b46;
-  --text: #f0fae8;
-  --text-2: #dcf1eb;
-  --text-3: #97d4c3;
-  --border: rgba(52, 160, 164, 0.18);
-  --border-bright: rgba(82, 182, 154, 0.40);
-  --danger: #ef4444;
-  --warning: #fbbf24;
-  --success: #52b69a;
+  --brand: #0ea5e9;
+  --brand-light: #38bdf8;
+  --brand-dark: #0284c7;
+  --brand-neon: #7dd3fc;
+  --bg: #101325;
+  --surface: #181c36;
+  --surface-2: #1f2445;
+  --surface-3: #282e57;
+  --text: #f8fafc;
+  --text-2: #e2e8f0;
+  --text-3: #94a3b8;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-bright: rgba(56, 189, 248, 0.45);
+  --danger: #f43f5e;
+  --warning: #eab308;
+  --success: #22c55e;
 }
 
 @layer base {
@@ -26,16 +26,13 @@
   body {
     font-family: 'Inter', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
-    background-color: #14181d;
-    color: #f0fae8;
+    background-color: #101325;
+    color: #f8fafc;
     overflow-x: hidden;
     overscroll-behavior-y: none;
-    /* Subtle, atmospheric ambient gradients that keep dark mode deep and crisp */
+    /* Clean Executive Navy-Indigo BI canvas */
     background-image:
-      radial-gradient(ellipse 70% 45% at 50% -10%, rgba(82, 182, 154, 0.03) 0%, rgba(22, 138, 173, 0.01) 40%, transparent 70%),
-      radial-gradient(ellipse 60% 40% at 85% 90%, rgba(82, 182, 154, 0.025) 0%, transparent 65%),
-      radial-gradient(ellipse 50% 35% at 15% 40%, rgba(56, 189, 248, 0.02) 0%, transparent 60%);
-    background-attachment: fixed;
+      radial-gradient(ellipse 75% 45% at 50% -10%, rgba(56, 189, 248, 0.08) 0%, rgba(139, 92, 246, 0.05) 45%, transparent 75%);
   }
 }
 
@@ -76,7 +73,7 @@
   position: sticky; bottom: 0; z-index: 10; margin-top: auto !important;
   margin-left: calc(var(--mpl) * -1); margin-right: calc(var(--mpr) * -1); margin-bottom: calc(var(--mpb) * -1);
   padding: 0.75rem var(--mpr) var(--mpb) var(--mpl);
-  background: #1f252c; border-top: 1px solid rgba(255, 255, 255, 0.06);
+  background: #181c36; border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 /* the space that the row's margin used to give the last field */
 .modal-body :has(> .modal-actions) > :nth-last-child(2) { margin-bottom: 1rem; }
@@ -121,35 +118,30 @@
   to   { opacity: 1; transform: scale(1); }
 }
 
-/* ── Cybernetic Grid & Atmospheric Glow Accents ── */
+/* ── Glassmorphism Aurora Canvas & Soft Organic Radii ── */
 .cyber-grid {
-  background-size: 32px 32px;
-  background-image: 
-    linear-gradient(to right, rgba(52, 160, 164, 0.025) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(52, 160, 164, 0.025) 1px, transparent 1px);
+  background-image: none;
 }
 
 .radial-glow {
-  background-color: #14181d;
+  background-color: #101325;
   background-image:
-    radial-gradient(ellipse 70% 40% at 50% -10%, rgba(82, 182, 154, 0.14) 0%, rgba(22, 138, 173, 0.03) 40%, transparent 75%),
-    radial-gradient(circle 650px at 85% 90%, rgba(82, 182, 154, 0.025) 0%, transparent 70%),
-    radial-gradient(circle 500px at 15% 45%, rgba(56, 189, 248, 0.02) 0%, transparent 60%);
+    radial-gradient(ellipse 75% 45% at 50% -10%, rgba(56, 189, 248, 0.08) 0%, rgba(139, 92, 246, 0.05) 45%, transparent 75%);
 }
 
 .radial-glow-purple {
-  background: radial-gradient(circle at 50% -10%, rgba(82, 182, 154, 0.2) 0%, rgba(22, 138, 173, 0.06) 40%, transparent 70%);
+  background: radial-gradient(circle at 50% -10%, rgba(56, 189, 248, 0.14) 0%, rgba(139, 92, 246, 0.08) 40%, transparent 70%);
 }
 
-/* ── Retro-futuristic cut-corner notch geometry ── */
+/* Crisp BI card radii */
 .notch {
-  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  border-radius: 0.75rem;
 }
 .notch-sm {
-  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  border-radius: 0.5rem;
 }
 .notch-lg {
-  clip-path: polygon(22px 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%, 0 22px);
+  border-radius: 1rem;
 }
 
 /* ── Native input chrome that doesn't fit the theme ── */
@@ -198,74 +190,71 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
   opacity: 1;
 }
 
-/* ── Diamond / Rombo Checkbox Styling ── */
+/* ── Frosted Glass Checkbox Styling ── */
 input[type="checkbox"] {
   appearance: none;
   -webkit-appearance: none;
-  width: 16px;
-  height: 16px;
-  transform: rotate(45deg);
-  border: 1.5px solid rgba(82, 182, 154, 0.45) !important;
-  background-color: #1f252c !important;
+  width: 17px;
+  height: 17px;
+  border: 1.5px solid rgba(255, 255, 255, 0.28) !important;
+  background-color: rgba(255, 255, 255, 0.06) !important;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
-  border-radius: 2px !important;
-  margin: 3px 6px;
+  border-radius: 6px !important;
+  margin: 2px 4px;
   flex-shrink: 0;
   vertical-align: middle;
   position: relative;
 }
 
 input[type="checkbox"]:hover {
-  border-color: #52b69a !important;
-  box-shadow: 0 0 10px rgba(82, 182, 154, 0.5) !important;
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.22) !important;
 }
 
-/* Checked state: FILLED with vibrant teal and neon lime glow */
 input[type="checkbox"]:checked {
-  background-color: #34a0a4 !important;
-  border-color: #d9ed92 !important;
-  box-shadow: 0 0 12px rgba(82, 182, 154, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.3) !important;
+  background-color: #0ea5e9 !important;
+  border-color: #7dd3fc !important;
+  box-shadow: 0 0 10px rgba(14, 165, 233, 0.45) !important;
 }
 
-/* Crisp checkmark inside the diamond */
 input[type="checkbox"]:checked::after {
   content: "";
   display: block;
-  width: 4px;
-  height: 7px;
-  border: solid #14181d;
+  width: 5px;
+  height: 9px;
+  border: solid #ffffff;
   border-width: 0 2px 2px 0;
-  transform: rotate(-45deg) translate(-0.5px, -0.5px);
+  transform: rotate(42deg) translate(-0.5px, -0.5px);
 }
 
 input[type="checkbox"].text-purple-600,
 input[type="checkbox"].checkbox-purple {
-  border-color: rgba(82, 182, 154, 0.5) !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
 }
 input[type="checkbox"].text-purple-600:hover,
 input[type="checkbox"].checkbox-purple:hover {
-  border-color: #52b69a !important;
-  box-shadow: 0 0 10px rgba(82, 182, 154, 0.5) !important;
+  border-color: #a78bfa !important;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.22) !important;
 }
 input[type="checkbox"].text-purple-600:checked,
 input[type="checkbox"].checkbox-purple:checked {
-  background-color: #34a0a4 !important;
-  border-color: #d9ed92 !important;
-  box-shadow: 0 0 12px rgba(82, 182, 154, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.3) !important;
+  background-color: #8b5cf6 !important;
+  border-color: #ddd6fe !important;
+  box-shadow: 0 0 12px rgba(139, 92, 246, 0.55) !important;
 }
 input[type="checkbox"].text-purple-600:checked::after,
 input[type="checkbox"].checkbox-purple:checked::after {
   content: "";
   display: block;
-  width: 4px;
-  height: 7px;
-  border: solid #14181d;
+  width: 5px;
+  height: 9px;
+  border: solid #ffffff;
   border-width: 0 2px 2px 0;
-  transform: rotate(-45deg) translate(-0.5px, -0.5px);
+  transform: rotate(42deg) translate(-0.5px, -0.5px);
 }
 
 .glow-brand {
@@ -396,53 +385,68 @@ a:not(.sidebar-nav-item):hover svg:not(.animate-spin):not([data-static]):not(.si
   filter: drop-shadow(0 0 6px var(--nav-accent, #52b69a));
 }
 
-/* ── Global Dark Mode Theme Overrides (Palette: Teal / Ocean / Yale Blue) ── */
-body { color: #f0fae8; }
-.bg-white { background-color: #1f252c !important; }
-.bg-gray-50 { background-color: #282f38 !important; }
-.bg-gray-50\/60 { background-color: rgba(13, 38, 58, 0.6) !important; }
-.bg-gray-50\/80 { background-color: rgba(13, 38, 58, 0.8) !important; }
-.bg-gray-100 { background-color: #282f38 !important; }
-.bg-gray-200 { background-color: #323b46 !important; }
+/* ── Global Glassmorphism Theme Overrides ── */
+body { color: #f8fafc; }
+.bg-\[\#051018\] { background-color: #101325 !important; }
+.bg-\[\#0a1f2f\] {
+  background-color: #181c36 !important;
+  box-shadow: 0 4px 20px -6px rgba(0, 0, 0, 0.45);
+}
+.bg-\[\#0a1f2f\]\/50,
+.bg-\[\#0a1f2f\]\/90,
+.bg-\[\#0a1f2f\]\/95 {
+  background-color: #141830 !important;
+  box-shadow: 0 4px 20px -6px rgba(0, 0, 0, 0.45);
+}
+.bg-\[\#0d263a\] {
+  background-color: #1f2445 !important;
+}
+.bg-\[\#133e5f\] { background-color: #282e57 !important; }
+.bg-white { background-color: #181c36 !important; }
+.bg-gray-50 { background-color: rgba(255, 255, 255, 0.04) !important; }
+.bg-gray-50\/60 { background-color: rgba(255, 255, 255, 0.03) !important; }
+.bg-gray-50\/80 { background-color: rgba(255, 255, 255, 0.05) !important; }
+.bg-gray-100 { background-color: rgba(255, 255, 255, 0.07) !important; }
+.bg-gray-200 { background-color: rgba(255, 255, 255, 0.11) !important; }
 .bg-gray-900 { background-color: var(--brand) !important; }
 
-.border-gray-50 { border-color: rgba(82, 182, 154, 0.09) !important; }
-.border-gray-100 { border-color: rgba(52, 160, 164, 0.15) !important; }
-.border-gray-200 { border-color: rgba(52, 160, 164, 0.25) !important; }
-.border-gray-300 { border-color: rgba(82, 182, 154, 0.35) !important; }
-.border-red-200 { border-color: rgba(248, 113, 113, 0.35) !important; }
+.border-gray-50 { border-color: rgba(255, 255, 255, 0.06) !important; }
+.border-gray-100 { border-color: rgba(255, 255, 255, 0.10) !important; }
+.border-gray-200 { border-color: rgba(255, 255, 255, 0.14) !important; }
+.border-gray-300 { border-color: rgba(255, 255, 255, 0.22) !important; }
+.border-red-200 { border-color: rgba(251, 113, 133, 0.35) !important; }
 
-/* Crisp high-contrast typography hierarchy */
+/* Crisp high-contrast typography hierarchy on glass */
 .text-gray-900 { color: #ffffff !important; }
-.text-gray-800 { color: #f0fae8 !important; }
-.text-gray-700 { color: #dcf1eb !important; }
-.text-gray-600 { color: #bae2d7 !important; }
-.text-gray-500 { color: #97d4c3 !important; }
-.text-gray-400 { color: #75c5ae !important; }
-.text-gray-300 { color: #52b69a !important; }
-.text-gray-200 { color: #34a0a4 !important; }
+.text-gray-800 { color: #f8fafc !important; }
+.text-gray-700 { color: #e2e8f0 !important; }
+.text-gray-600 { color: #cbd5e1 !important; }
+.text-gray-500 { color: #94a3b8 !important; }
+.text-gray-400 { color: #64748b !important; }
+.text-gray-300 { color: #475569 !important; }
+.text-gray-200 { color: #334155 !important; }
 
-/* ── Universal Hover Fixes: NO light-mode white flashes in dark mode! ── */
+/* ── Universal Hover Fixes: NO light-mode white flashes! ── */
 .hover\:bg-gray-50:hover,
 .hover\:bg-gray-50\/60:hover,
 .hover\:bg-gray-50\/80:hover {
-  background-color: rgba(82, 182, 154, 0.09) !important;
+  background-color: rgba(255, 255, 255, 0.08) !important;
 }
 .hover\:bg-gray-100:hover {
-  background-color: rgba(82, 182, 154, 0.2) !important;
+  background-color: rgba(255, 255, 255, 0.11) !important;
 }
 .hover\:bg-gray-200:hover {
-  background-color: rgba(52, 160, 164, 0.18) !important;
+  background-color: rgba(255, 255, 255, 0.15) !important;
 }
 .hover\:bg-gray-800:hover {
-  background-color: #168aad !important;
+  background-color: #0d9488 !important;
 }
 .hover\:bg-white:hover,
 .hover\:bg-white\/5:hover {
-  background-color: rgba(255, 255, 255, 0.06) !important;
+  background-color: rgba(255, 255, 255, 0.07) !important;
 }
 .hover\:bg-white\/10:hover {
-  background-color: rgba(255, 255, 255, 0.10) !important;
+  background-color: rgba(255, 255, 255, 0.12) !important;
 }
 .hover\:text-gray-400:hover,
 .hover\:text-gray-500:hover,
@@ -452,19 +456,19 @@ body { color: #f0fae8; }
   color: #ffffff !important;
 }
 .hover\:border-gray-200:hover {
-  border-color: rgba(82, 182, 154, 0.40) !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
 }
 .hover\:border-gray-300:hover {
-  border-color: rgba(82, 182, 154, 0.55) !important;
+  border-color: rgba(255, 255, 255, 0.32) !important;
 }
 
 .interactive-hover {
-  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+  transition: background-color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .interactive-hover:hover {
-  background-color: rgba(82, 182, 154, 0.09) !important;
-  border-color: rgba(52, 160, 164, 0.35) !important;
-  box-shadow: 0 4px 20px -2px rgba(5, 16, 24, 0.7);
+  background-color: #1f2445 !important;
+  border-color: rgba(56, 189, 248, 0.35) !important;
+  box-shadow: 0 10px 28px -8px rgba(0, 0, 0, 0.6);
 }
 
 .bg-amber-50 { background-color: rgba(251, 191, 36, 0.12) !important; }
@@ -507,17 +511,17 @@ body { color: #f0fae8; }
 input:not([type="checkbox"]):not([type="radio"]),
 select,
 textarea {
-  background-color: #282f38 !important;
-  border-color: rgba(52, 160, 164, 0.25) !important;
-  color: #f0fae8 !important;
+  background-color: rgba(255, 255, 255, 0.05) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #f8fafc !important;
 }
 input:not([type="checkbox"]):not([type="radio"])::placeholder,
-textarea::placeholder { color: #52b69a !important; }
+textarea::placeholder { color: #64748b !important; }
 input:not([type="checkbox"]):not([type="radio"]):focus,
 select:focus,
 textarea:focus {
-  border-color: #52b69a !important;
-  box-shadow: 0 0 0 2px rgba(82, 182, 154, 0.30) !important;
+  border-color: #a78bfa !important;
+  box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.28) !important;
 }
 
 /* $/COP affixes inside a currency input */
@@ -531,11 +535,11 @@ textarea:focus {
   transform: translateY(-50%);
   font-size: 13px;
   font-weight: 600;
-  color: #52b69a;
+  color: #a78bfa;
   pointer-events: none;
 }
 .currency-affix-prefix { left: 12px; }
-.currency-affix-suffix { right: 12px; font-size: 11px; font-weight: 500; color: #34a0a4; }
+.currency-affix-suffix { right: 12px; font-size: 11px; font-weight: 500; color: #94a3b8; }
 
 /* ── Native View Transitions ── */
 ::view-transition-group(*) {
@@ -549,7 +553,7 @@ textarea:focus {
 
 /* Shimmer Skeleton */
 .skeleton {
-  background: linear-gradient(90deg, #1f252c 25%, #323b46 50%, #1f252c 75%);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04) 25%, rgba(255, 255, 255, 0.10) 50%, rgba(255, 255, 255, 0.04) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
 }
@@ -558,27 +562,23 @@ textarea:focus {
   to { background-position: -200% 0; }
 }
 
-/* Scrollbar polish - Theme: Teal / Ocean / Yale Blue */
+/* Scrollbar polish - Frosted Glass */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #14181d;
-  border-radius: 9999px;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #52b69a 0%, #34a0a4 50%, #168aad 100%);
+  background: rgba(255, 255, 255, 0.16);
   border-radius: 9999px;
-  border: 1.5px solid rgba(82, 182, 154, 0.4);
-  box-shadow: 0 0 8px rgba(52, 160, 164, 0.6);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, #d9ed92 0%, #52b69a 50%, #34a0a4 100%);
-  box-shadow: 0 0 12px rgba(82, 182, 154, 0.85);
+  background: rgba(94, 234, 212, 0.45);
 }
 
 ::-webkit-scrollbar-corner {
@@ -588,7 +588,7 @@ textarea:focus {
 @supports not selector(::-webkit-scrollbar) {
   * {
     scrollbar-width: thin;
-    scrollbar-color: #34a0a4 #14181d;
+    scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
   }
 }
 
@@ -674,7 +674,7 @@ textarea:focus {
      under the gradient border, and a soft glow around it */
   background:
     linear-gradient(120deg, rgba(118, 200, 147, 0.13), rgba(22, 138, 173, 0.05) 40%, transparent 70%) padding-box,
-    linear-gradient(#282f38, #282f38) padding-box,
+    linear-gradient(#1f2445, #1f2445) padding-box,
     var(--family-gradient) border-box;
   background-size: 100% 100%, 100% 100%, 250% 100%;
   background-position: 0 0, 0 0, 0% 50%;
@@ -694,6 +694,93 @@ textarea:focus {
 .family-ring {
   padding: 2px;
   border-radius: 9999px;
-  background: linear-gradient(140deg, #d9ed92, #52b69a, #168aad);
-  box-shadow: 0 0 10px rgba(118, 200, 147, 0.45);
+  background: linear-gradient(140deg, #ddd6fe, #a78bfa, #f472b6, #fbbf24);
 }
+
+/* ── Glassmorphism Surface & Card Utilities ── */
+.glass-panel {
+  background: #141830;
+  box-shadow: 0 8px 30px -12px rgba(0, 0, 0, 0.55);
+}
+
+.glass-card {
+  background: #181c36;
+  box-shadow: 0 4px 18px -6px rgba(0, 0, 0, 0.45);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+@media (hover: hover) {
+  .glass-card:hover {
+    transform: translateY(-1px);
+    background: #1c2140;
+    border-color: rgba(56, 189, 248, 0.35);
+    box-shadow: 0 10px 28px -8px rgba(0, 0, 0, 0.6);
+  }
+}
+
+.glass-pill {
+  background: rgba(255, 255, 255, 0.06);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.bar-fill-in {
+  transform-origin: left center;
+  animation: barFillIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes barFillIn {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+.stagger-in {
+  animation: slideUpShort 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--stagger, 0) * 35ms);
+}
+@keyframes slideUpShort {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar-fill-in, .stagger-in { animation: none !important; }
+  .glass-card { transition: none !important; }
+}
+
+/* Cronograma de gastos: circles arrive one after another, today breathes, the day in focus slides */
+@keyframes sched-pop { from { opacity: 0; transform: translateY(10px) scale(0.2); } to { opacity: 1; transform: none; } }
+@keyframes sched-rise { from { opacity: 0; transform: translateY(6px); } to { transform: none; } }
+@keyframes sched-pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+.sched-pop { animation: sched-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.sched-rise { animation: sched-rise 0.28s ease-out both; }
+.sched-pulse { animation: sched-pulse 2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .sched-pop, .sched-rise, .sched-pulse { animation: none; } }
+
+/* only what needs attention glows (overdue, about to be due): a halo that beats in its own colour */
+/* the halo is painted once and only its opacity beats: animating the shadow itself repainted on every frame.
+   :where() keeps an element that is already absolute or sticky as it was */
+@keyframes sched-alert { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
+:where(.sched-alert) { position: relative; }
+.sched-alert::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 18px 6px var(--alert);
+  animation: sched-alert 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) { .sched-alert::after { animation: none; opacity: 0.7; } }
+
+/* ── Entrances of the home: lists arrive one after another, bars grow, the donut draws itself ── */
+@keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes donut-draw { from { stroke-dasharray: 0 320; } }
+.grow-x, .bar-fill-in { transform-origin: left center; animation: grow-x 0.8s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.donut-draw { animation: donut-draw 1s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.stagger > * { animation: sched-rise 0.4s ease-out backwards; }
+.stagger > :nth-child(2) { animation-delay: 0.06s; }
+.stagger > :nth-child(3) { animation-delay: 0.12s; }
+.stagger > :nth-child(4) { animation-delay: 0.18s; }
+.stagger > :nth-child(5) { animation-delay: 0.24s; }
+.stagger > :nth-child(6) { animation-delay: 0.3s; }
+.stagger > :nth-child(7) { animation-delay: 0.36s; }
+.stagger > :nth-child(n + 8) { animation-delay: 0.42s; }
+@media (prefers-reduced-motion: reduce) { .grow-x, .bar-fill-in, .donut-draw, .stagger > * { animation: none; } }

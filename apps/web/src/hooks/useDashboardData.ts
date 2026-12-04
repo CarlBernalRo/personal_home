@@ -7,9 +7,19 @@ import { useMyHouseholds } from '@/hooks/useMyHouseholds'
 import { getHouseholdIds, getSavingsGoals } from '@/lib/firestore'
 import { useHouseholdOwed } from '@/hooks/useHouseholdOwed'
 import {
-  balanceTimeline, categoryTotals, cumulativeByDay, fixedSummary, monthBounds, monthKey, periodEntries, periodHistory, salaryLedgers,
+  balanceTimeline, categoryTotals, cumulativeByDay, entryKey, fixedSummary, isPaused, monthBounds, monthEntries, monthKey, monthRange, periodEntries, periodHistory, salaryLedgers,
   type BalancePoint, type CategoryTotal, type FixedSummary, type MonthEntry, type PeriodSummary,
 } from '@/shared'
+
+/** One thing inside a slice of "where the salary went". */
+export interface SplitItem {
+  key: string
+  label: string
+  amount: number
+  date?: Date
+  /** Category id: of the fixed expenses for `fixed`, of the personal ones for the rest. */
+  category?: string
+}
 
 export interface HouseholdBalance {
   id: string
@@ -39,7 +49,7 @@ export function useDashboardData() {
 
   const households = useMemo<HouseholdBalance[]>(
     () => ids.filter((id) => byHousehold.has(id)).map((id) => ({
-      id, name: householdList.find((h) => h.id === id)?.name ?? 'Hogar', owes: byHousehold.get(id)!.owes, owedToMe: byHousehold.get(id)!.owedToMe,
+      id, name: householdList.find((h) => h.id === id)?.name ?? 'Grupo', owes: byHousehold.get(id)!.owes, owedToMe: byHousehold.get(id)!.owedToMe,
     })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [idsKey, householdList, byHousehold],
@@ -80,11 +90,44 @@ export function useDashboardData() {
     const balanceCurve: BalancePoint[] = outlook ? balanceTimeline(outlook.cash, outlook.projection, today) : []
 
     const income = currentPeriod ? currentPeriod.amount + (ledger?.extraTotal ?? 0) : 0
-    return { salaryMonth, bounds, ledger, history, additional, categories, spendCurve, entries, fixedStats, balanceCurve, income }
+
+    // What each slice of the salary split is made of: the same records the ledger adds up
+    const split: Record<'fixed' | 'additional' | 'occasional' | 'reserved', SplitItem[]> = { fixed: [], additional: [], occasional: [], reserved: [] }
+    if (currentPeriod && ledger) {
+      const months = monthRange(monthKey(currentPeriod.start), monthKey(new Date(currentPeriod.end.getTime() - 86_400_000)))
+      for (const e of months.flatMap((m) => monthEntries(fixed.expenses, m, fixed.paymentIndex, today))) {
+        const amount = ledger.rows.get(entryKey(e))?.amount ?? 0
+        if (amount > 0) split.fixed.push({ key: entryKey(e), label: e.fe.concept as string, amount, date: e.due ?? undefined, category: e.fe.category as string })
+      }
+      const budgetOf = new Map(salary.variable.budgets.map((b) => [b.id, b]))
+      const categoryOf = new Map(personal.map((p) => [p.id as string, p.category as string]))
+      for (const x of salary.variable.spends) {
+        const day = new Date(x.date.getFullYear(), x.date.getMonth(), x.date.getDate())
+        if (day < currentPeriod.start || day >= currentPeriod.end) continue
+        const budget = x.budgetId ? budgetOf.get(x.budgetId) : undefined
+        split[x.budgetId ? 'occasional' : 'additional'].push({
+          key: x.id, label: x.concept || budget?.concept || 'Gasto', amount: x.amount, date: x.date, category: categoryOf.get(x.id) ?? budget?.category,
+        })
+      }
+      split.reserved = ledger.reservedItems.map((r) => ({
+        key: r.budgetId, label: budgetOf.get(r.budgetId)?.concept ?? 'Ocasional', amount: r.amount, category: budgetOf.get(r.budgetId)?.category,
+      }))
+      split.fixed.sort((a, b) => (a.date?.getTime() ?? 0) - (b.date?.getTime() ?? 0))
+      split.additional.sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0))
+      split.occasional.sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0))
+    }
+    return { salaryMonth, bounds, ledger, history, additional, categories, spendCurve, entries, fixedStats, balanceCurve, income, split }
   }, [salary, fixed.expenses, fixed.paymentIndex, outlook])
 
   const owed = owedData.standings.reduce((s, h) => s + h.owes, 0)
   const owedToMe = owedData.standings.reduce((s, h) => s + h.owedToMe, 0)
+
+  // Household debts are only taken out of what is left through an active occasional that follows that household
+  const month = derived.salaryMonth
+  const following = salary.variable.budgets.filter((b) => b.active && b.source === 'household-debt' && !isPaused(b, month))
+  const notDiscounted = !derived.ledger ? 0 : owedData.lines
+    .filter((l) => !following.some((b) => !b.householdIds?.length || b.householdIds.includes(l.householdId)))
+    .reduce((sum, l) => sum + l.remaining, 0)
 
   return {
     salary,
@@ -93,6 +136,10 @@ export function useDashboardData() {
     outlook,
     households,
     householdTotals: { owed, owedToMe },
+    /** What the user owes in households that the period's remaining money does not account for. */
+    notDiscounted,
+    /** Person by person and payment by payment, for the side panel. */
+    shared: { lines: owedData.lines, receivables: owedData.receivables, payables: owedData.payables },
     goals,
     ...derived,
     loading: salary.loading || fixed.loading || householdsLoading || goalsLoading,

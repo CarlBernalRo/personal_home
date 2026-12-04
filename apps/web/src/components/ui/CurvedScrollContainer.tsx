@@ -1,6 +1,19 @@
 import { useEffect, useRef, useState, type ReactNode, type HTMLAttributes } from 'react'
 import { clsx } from 'clsx'
 
+/** Standard frosted glass framed pane class shared by desktop split-pane pages. */
+export const FRAMED_PANE = 'rounded-3xl border border-white/[0.14] glass-panel'
+
+/** Standard scroll pane configuration for split-pane layouts. */
+export const PANE_SCROLL_PROPS = {
+  contentClassName: 'max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 lg:py-4 lg:!pl-4 lg:!pr-6',
+  corners: 'both' as const,
+  borderRadius: 24,
+  offset: 7,
+  variant: 'plain' as const,
+  themeColor: 'brand' as const,
+}
+
 export interface CurvedScrollContainerProps extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode
   height?: string | number
@@ -103,6 +116,9 @@ export function CurvedScrollContainer({
   const pointerIdRef = useRef<number | null>(null)
   const pathLengthRef = useRef(0)
   const thumbLengthRef = useRef(40)
+  /** The track as points, measured once per size: scrolling only picks the stretch the thumb covers. */
+  const pointsRef = useRef<string[]>([])
+  const geometryRef = useRef('')
 
   const activeColors = COLOR_MAP[themeColor] || {
     thumb: themeColor,
@@ -115,7 +131,8 @@ export function CurvedScrollContainer({
   const EXTRA_INSET = 2
   const MIN_START_RATIO = 0.8
   const MIN_THUMB = 26
-  const SEGMENTS = 50
+  // the track is sampled in short straight pieces: this long at most, so the corners stay round
+  const SEGMENT_PX = 2
 
   useEffect(() => {
     const container = containerRef.current
@@ -123,6 +140,8 @@ export function CurvedScrollContainer({
     const trackPath = trackPathRef.current
     const thumbPath = thumbPathRef.current
     if (!container || !content || !trackPath || !thumbPath) return
+
+    geometryRef.current = ''
 
     function updateThumb() {
       if (!content || !trackPath || !thumbPath) return
@@ -137,22 +156,14 @@ export function CurvedScrollContainer({
       if (pathLength <= 0) return
       setHasScroll(true)
 
-      const thumbLength = thumbLengthRef.current
+      const points = pointsRef.current
+      if (points.length < 2) return
+      const last = points.length - 1
+      const thumbPoints = Math.max(1, Math.min(last, Math.round((thumbLengthRef.current / pathLength) * last)))
       const scrollRatio = Math.max(0, Math.min(1, content.scrollTop / scrollableHeight))
-      const startOffset = (pathLength - thumbLength) * scrollRatio
-      const endOffset = startOffset + thumbLength
+      const start = Math.round((last - thumbPoints) * scrollRatio)
 
-      const points: string[] = []
-      for (let i = 0; i <= SEGMENTS; i++) {
-        const t = startOffset + ((endOffset - startOffset) / SEGMENTS) * i
-        const p = trackPath.getPointAtLength(t)
-        points.push(`${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
-      }
-
-      if (points.length > 0) {
-        const segmentD = `M ${points[0]} ${points.slice(1).map((pt) => `L ${pt}`).join(' ')}`
-        thumbPath.setAttribute('d', segmentD)
-      }
+      thumbPath.setAttribute('d', `M ${points.slice(start, start + thumbPoints + 1).join(' L ')}`)
     }
 
     function updatePath() {
@@ -166,6 +177,7 @@ export function CurvedScrollContainer({
       if (!scrollable) {
         thumbPath.setAttribute('d', '')
         trackPath.setAttribute('d', '')
+        geometryRef.current = ''
         return
       }
 
@@ -222,11 +234,22 @@ export function CurvedScrollContainer({
         `
       }
 
-      trackPath.setAttribute('d', d)
-      try {
-        pathLengthRef.current = trackPath.getTotalLength()
-      } catch {
-        pathLengthRef.current = 0
+      if (d !== geometryRef.current) {
+        geometryRef.current = d
+        trackPath.setAttribute('d', d)
+        try {
+          const length = trackPath.getTotalLength()
+          const segments = Math.max(1, Math.ceil(length / SEGMENT_PX))
+          pointsRef.current = Array.from({ length: segments + 1 }, (_, i) => {
+            const p = trackPath.getPointAtLength((length / segments) * i)
+            return `${p.x.toFixed(1)} ${p.y.toFixed(1)}`
+          })
+          pathLengthRef.current = length
+          if (length <= 0) geometryRef.current = ''
+        } catch {
+          pathLengthRef.current = 0
+          geometryRef.current = ''
+        }
       }
 
       const ratio = content.clientHeight / content.scrollHeight
@@ -235,11 +258,17 @@ export function CurvedScrollContainer({
       updateThumb()
     }
 
+    // however many things change at once, it measures once per frame
+    let frame = 0
+    const schedule = () => {
+      if (frame) return
+      frame = requestAnimationFrame(() => { frame = 0; updatePath() })
+    }
+
     // Measure initially and after frame/animation settle
     updatePath()
-    const rafId = requestAnimationFrame(() => updatePath())
-    const timer50 = setTimeout(() => updatePath(), 50)
-    const timer200 = setTimeout(() => updatePath(), 200)
+    schedule()
+    const timer200 = setTimeout(schedule, 200)
 
     const onScroll = () => updateThumb()
     content.addEventListener('scroll', onScroll, { passive: true })
@@ -247,9 +276,7 @@ export function CurvedScrollContainer({
     // The scroll area keeps its own size when the page around it changes width (e.g. hiding the side panel), but
     // its content reflows and gets taller or shorter: watching the content's children catches that, so the thumb is
     // redrawn right away instead of on the next scroll.
-    const ro = new ResizeObserver(() => {
-      updatePath()
-    })
+    const ro = new ResizeObserver(schedule)
     const observeAll = () => {
       ro.disconnect()
       ro.observe(container)
@@ -258,22 +285,22 @@ export function CurvedScrollContainer({
     }
     observeAll()
 
+    // only the direct children: anything deeper that changes the height resizes one of them
     const mo = new MutationObserver(() => {
       observeAll()
-      updatePath()
+      schedule()
     })
-    mo.observe(content, { childList: true, subtree: true, characterData: true })
+    mo.observe(content, { childList: true })
 
     // a layout change that animates (width transitions, view transitions) settles after the observers fired
-    const onSettled = () => updatePath()
+    const onSettled = schedule
     // only transitions of this container or of something around it can move it (hover effects inside can't)
-    const onTransitionEnd = (e: TransitionEvent) => { if (e.target instanceof Node && e.target.contains(container)) updatePath() }
+    const onTransitionEnd = (e: TransitionEvent) => { if (e.target instanceof Node && e.target.contains(container)) schedule() }
     window.addEventListener('resize', onSettled)
     document.addEventListener('transitionend', onTransitionEnd, true)
 
     return () => {
-      cancelAnimationFrame(rafId)
-      clearTimeout(timer50)
+      cancelAnimationFrame(frame)
       clearTimeout(timer200)
       content.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onSettled)
@@ -394,6 +421,7 @@ export function CurvedScrollContainer({
           stroke={isDragging ? activeColors.activeThumb : activeColors.thumb}
           strokeWidth={variant === 'plain' ? (isDragging ? 6 : 4) : (isDragging ? 6.5 : isHovered ? 5.5 : 4.5)}
           strokeLinecap="round"
+          strokeLinejoin="round"
           onPointerDown={onPointerDownThumb}
           className="cursor-grab active:cursor-grabbing pointer-events-auto transition-[stroke,stroke-width,filter] duration-150"
           style={{

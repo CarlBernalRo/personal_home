@@ -128,17 +128,17 @@ export default {
           900: '#c2def3',
         },
         brand: {
-          50:  '#f7fbe9', // lime_cream 900
-          100: '#dcf1eb', // ocean_mist 900
-          200: '#d9ed92', // lime_cream DEFAULT
-          300: '#76c893', // emerald DEFAULT
-          400: '#52b69a', // ocean_mist DEFAULT
-          500: '#34a0a4', // tropical_teal DEFAULT
-          600: '#168aad', // bondi_blue DEFAULT
-          700: '#1a759f', // cerulean DEFAULT
-          800: '#1e6091', // baltic_blue DEFAULT
-          900: '#184e77', // yale_blue DEFAULT
-          950: '#051018', // yale_blue 100
+          50:  '#f0f9ff',
+          100: '#e0f2fe',
+          200: '#bae6fd',
+          300: '#7dd3fc',
+          400: '#38bdf8',
+          500: '#0ea5e9',
+          600: '#0284c7',
+          700: '#0369a1',
+          800: '#075985',
+          900: '#0c4a6e',
+          950: '#101325',
         },
       },
       fontFamily: {

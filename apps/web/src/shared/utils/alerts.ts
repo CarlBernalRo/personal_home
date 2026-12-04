@@ -122,7 +122,7 @@ export function deriveAlerts(i: AlertInput): AppNotification[] {
   for (const l of i.householdLines.filter((x) => x.dueDate)) {
     const days = Math.round((startOfDay(l.dueDate!).getTime() - startOfDay(today).getTime()) / DAY_MS);
     if (days > SOON_DAYS) continue;
-    const hh = i.householdNames[l.householdId] ?? 'tu hogar';
+    const hh = i.householdNames[l.householdId] ?? 'tu grupo';
     add({
       key: `hh|${l.id}`, zone: 'hogar', severity: days < 0 ? 'critical' : 'warning',
       title: days < 0 ? `Deuda vencida en ${hh}` : `Una deuda en ${hh} vence ${relativeDay(l.dueDate!, today)}`,

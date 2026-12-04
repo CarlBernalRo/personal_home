@@ -1,16 +1,19 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AttachmentButton } from '@/components/pending/AttachmentButton'
 import { addMonths, format, startOfDay, startOfMonth } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { ListChecks } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ListChecks, Maximize2, Pause, Play } from 'lucide-react'
+import { clsx } from 'clsx'
 import type { DashboardData } from '@/hooks/useDashboardData'
 import { useFocusToday } from '@/hooks/useFocusToday'
 import { useHouseholdOwed } from '@/hooks/useHouseholdOwed'
 import { useMyHouseholds } from '@/hooks/useMyHouseholds'
-import { Modal } from '@/components/ui/Modal'
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
+import { useMoneyMask } from '@/hooks/useMoneyMask'
+import { DetailModal, type Detail } from './DetailModal'
 import { inkOn } from '@/components/ui/SegmentedBar'
 import { AccountChip } from '@/components/ui/AccountChip'
-import { amountFor, formatCOP, getStatus, monthKey, monthRange, occurrencesInMonth, PERSONAL_CATEGORIES, paymentKey, FIXED_EXPENSE_CATEGORIES } from '@/shared'
+import { amountFor, dueDateFor, getStatus, isPaused, monthKey, monthRange, occurrencesInMonth, PERSONAL_CATEGORIES, paymentKey, FIXED_EXPENSE_CATEGORIES } from '@/shared'
 import { STATUS_META, type StatusKey } from '@/components/fixed/status'
 import { DashCard, EmptyNote, SERIES } from './shared'
 
@@ -18,12 +21,12 @@ import { DashCard, EmptyNote, SERIES } from './shared'
 const MONTHS_SHOWN = 6
 const DAY_MS = 86_400_000
 /** Width of one day on the line: wide enough for a circle, so the line scrolls sideways. */
-const DAY_W = 34
+const DAY_W = 38
 /** A run of days with nothing in it is not drawn day by day: it is squeezed into one short break of this width. */
 const GAP_W = 24
 /** The left column with the name of each row, and the height of a row of circles. */
-const LABEL_W = 76
-const LANE_H = 30
+const LABEL_W = 100
+const LANE_H = 38
 const LANES_TOP = 46
 
 interface Item {
@@ -52,13 +55,20 @@ const HOUSEHOLD = '#38bdf8'
 /** Green, like "te queda": money that came in. */
 const INCOME = '#199e70'
 
-type Track = 'fixed' | 'additional' | 'household' | 'income'
+type Track = 'fixed' | 'additional' | 'occasional' | 'household' | 'income'
+
+/** Urgency from which a payment asks for attention: about to be due (4) or overdue (5). */
+const URGENT = 4
+const TRACK_ICON: Record<Track, string> = { income: 'money', fixed: 'receipt', additional: 'bag', occasional: 'repeat', household: 'housing' }
+/** How long each day stays in focus while the line plays by itself. */
+const PLAY_MS = 850
 
 interface Day {
   day: number
   date: Date
   fixed: Item[]
   additional: Item[]
+  occasional: Item[]
   household: Item[]
   income: Item[]
 }
@@ -75,6 +85,13 @@ const RANK: Record<string, number> = { overdue: 5, 'due-soon': 4, pending: 3, up
  */
 export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' | 'fixed'> }) {
   const { salary, fixed } = data
+  const money = useMoneyMask()
+  // the day under the pointer (or reached with the arrows / the player), and the type the user isolated
+  const [focus, setFocus] = useState<number | null>(null)
+  const [only, setOnly] = useState<Track | null>(null)
+  const [playing, setPlaying] = useState(false)
+  // walking the line (player or arrows, paused or not): the day it is on gets a border
+  const [walking, setWalking] = useState(false)
   const today = new Date()
   const [selected, setSelected] = useState<{ track: Track; day: number } | null>(null)
   const household = useHouseholdOwed(true)
@@ -91,7 +108,7 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
     const map = new Map<number, Day>()
     const at = (date: Date) => {
       const k = dayKey(date)
-      const d = map.get(k) ?? { day: k, date: new Date(k), fixed: [], additional: [], household: [], income: [] }
+      const d = map.get(k) ?? { day: k, date: new Date(k), fixed: [], additional: [], occasional: [], household: [], income: [] }
       map.set(k, d)
       return d
     }
@@ -126,7 +143,8 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
 
     // additional spends (the ones that count, and the older ones kept as history)
     for (const e of salary.personal as any[]) {
-      if (e.variableBudgetId) continue
+      // occasional spends and what the user put into shared expenses have their own rows
+      if (e.variableBudgetId || e.householdExpenseId) continue
       const date = e.date instanceof Date ? e.date : new Date(e.date)
       if (!inRange(date)) continue
       const counted = Boolean(e.tracked)
@@ -142,6 +160,44 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
         attachmentId: e.attachmentId as string | undefined,
       })
     }
+    // spends of the occasional (variable) expenses
+    const budgets = salary.budgets
+    for (const e of salary.personal as any[]) {
+      if (!e.variableBudgetId) continue
+      const date = e.date instanceof Date ? e.date : new Date(e.date)
+      if (!inRange(date)) continue
+      const budget = budgets.find((b) => b.id === e.variableBudgetId)
+      at(date).occasional.push({
+        id: e.id as string,
+        label: (e.description as string) || budget?.concept || 'Gasto ocasional',
+        sub: budget?.concept ?? 'Ocasional',
+        amount: e.amount as number,
+        color: SERIES.occasional,
+        state: '',
+        rank: 0,
+        accountId: e.accountId as string | undefined,
+        attachmentId: e.attachmentId as string | undefined,
+      })
+    }
+    // what is still to be spent of this period's occasional expenses, on their usual day (those without one have no date)
+    const period = salary.currentPeriod
+    if (period) {
+      const periodMonth = monthKey(new Date(period.end.getTime() - DAY_MS))
+      for (const b of budgets) {
+        if (!b.active || b.source === 'household-debt' || !b.paymentDay || isPaused(b, periodMonth)) continue
+        const due = monthRange(monthKey(period.start), periodMonth)
+          .map((m) => dueDateFor(b.paymentDay, m))
+          .find((d) => d && d.getTime() >= period.start.getTime() && d.getTime() < period.end.getTime())
+        const spent = salary.variable.spends
+          .filter((x) => x.budgetId === b.id && x.date >= period.start && x.date < period.end)
+          .reduce((sum, x) => sum + x.amount, 0)
+        if (!due || !inRange(due) || b.amount - spent <= 0) continue
+        at(due).occasional.push({
+          id: `budget|${b.id}`, label: b.concept, sub: 'Ocasional por gastar', amount: b.amount - spent,
+          color: STATUS_META.upcoming.dot, state: 'Estimado', rank: RANK.upcoming, accountId: b.accountId, planned: true,
+        })
+      }
+    }
     // money that came in: the confirmed salaries and the extra incomes
     for (const s of salary.salaries as any[]) {
       if (!inRange(s.date)) continue
@@ -152,13 +208,22 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
       at(x.date).income.push({ id: `ext|${x.id}`, label: x.concept, sub: 'Ingreso adicional', amount: x.amount, color: INCOME, state: 'Recibido', rank: 0, accountId: x.accountId, attachmentId: x.attachmentId })
     }
 
-    // household: the abonos the user paid (real money out) and the debts still to pay, on their agreed date
-    const houseName = (id: string) => householdList.find((h) => h.id === id)?.name ?? 'Hogar'
+    // household: what the user put into shared expenses and paid as abonos (real money out), and what is still owed
+    const houseName = (id: string) => householdList.find((h) => h.id === id)?.name ?? 'Grupo'
+    for (const e of salary.personal as any[]) {
+      if (!e.householdExpenseId) continue
+      const date = e.date instanceof Date ? e.date : new Date(e.date)
+      if (!inRange(date)) continue
+      at(date).household.push({
+        id: e.id as string, label: e.description as string, sub: 'Tu aporte a un gasto compartido', amount: e.amount as number,
+        color: HOUSEHOLD, state: 'Pagado', rank: 0, accountId: e.accountId as string | undefined, attachmentId: e.attachmentId as string | undefined,
+      })
+    }
     for (const a of household.abonos) {
       if (!inRange(a.date)) continue
       at(a.date).household.push({
         id: `abono|${a.id}`,
-        label: 'Abono en el hogar',
+        label: 'Abono en el grupo',
         sub: houseName(a.householdId),
         amount: a.amount,
         color: HOUSEHOLD,
@@ -169,10 +234,12 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
       })
     }
     for (const l of household.lines) {
-      if (!l.dueDate || !inRange(l.dueDate)) continue
-      const left = Math.round((startOfDay(l.dueDate).getTime() - startOfDay(today).getTime()) / DAY_MS)
-      const key: StatusKey = left < 0 ? 'overdue' : left <= 7 ? 'due-soon' : 'upcoming'
-      at(l.dueDate).household.push({
+      // a debt without an agreed date is owed already: it sits on today
+      const when = l.dueDate ?? startOfDay(today)
+      if (!inRange(when)) continue
+      const left = Math.round((startOfDay(when).getTime() - startOfDay(today).getTime()) / DAY_MS)
+      const key: StatusKey = !l.dueDate ? 'pending' : left < 0 ? 'overdue' : left <= 7 ? 'due-soon' : 'upcoming'
+      at(when).household.push({
         id: `debt|${l.id}`,
         label: l.concept,
         sub: `Deuda · ${houseName(l.householdId)}`,
@@ -181,11 +248,12 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
         state: STATUS_META[key].label,
         rank: RANK[key] ?? 0,
         planned: true,
+        note: l.dueDate ? undefined : 'sin fecha de pago',
       })
     }
     return [...map.values()].sort((a, b) => a.day - b.day)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fixed.expenses, fixed.paymentIndex, salary.personal, salary.salaries, salary.extras, household.abonos, household.lines, householdList, from.getTime()])
+  }, [fixed.expenses, fixed.paymentIndex, salary.personal, salary.salaries, salary.extras, salary.budgets, salary.variable, salary.currentPeriod, household.abonos, household.lines, householdList, from.getTime()])
 
   // The axis: only the days that have something (and today, so its mark has a place) take room; the empty stretches
   // between them are squeezed into a short break. `x` maps any date onto it, so months and salary periods follow along.
@@ -239,6 +307,102 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
     return { date: d.date, items, total: items.reduce((s, i) => s + i.amount, 0) }
   })()
 
+  // the focus rests on today: it only leaves while the pointer, the arrows or the player are on another day
+  const focusKey = focus ?? todayKey
+  const focused: Day = days.find((d) => d.day === focusKey) ?? { day: focusKey, date: new Date(focusKey), fixed: [], additional: [], occasional: [], household: [], income: [] }
+  const prevDay = [...days].reverse().find((d) => d.day < focusKey)
+  const nextDay = days.find((d) => d.day > focusKey)
+
+  // the days with something overdue, to jump to them
+  const lateDays = days.filter((d) => [...d.fixed, ...d.household].some((i) => i.rank === 5))
+  const lateCount = lateDays.reduce((n, d) => n + [...d.fixed, ...d.household].filter((i) => i.rank === 5).length, 0)
+
+  const total = (items: Item[]) => items.reduce((sum, i) => sum + (i.state.startsWith('Anterior') ? 0 : i.amount), 0)
+  // what had come in and gone out of the current period's money by the day in focus
+  const period = periods.find((p) => focusKey !== null && focusKey >= p.start.getTime() && focusKey < p.end.getTime())
+  const upTo = period ? days.filter((d) => d.day >= startOfDay(period.start).getTime() && d.day <= (focusKey as number)) : []
+  const runningIn = upTo.reduce((sum, d) => sum + total(d.income), 0)
+  const runningOut = upTo.reduce((sum, d) => sum + total([...d.fixed, ...d.additional, ...d.occasional, ...d.household].filter((i) => !i.planned)), 0)
+
+  const scrollTo = (key: number) => {
+    const el = scroller.current
+    const left = axis.left.get(key)
+    if (el && left !== undefined) el.scrollTo({ left: Math.max(0, left + DAY_W / 2 - el.clientWidth / 2), behavior: 'smooth' })
+  }
+  const go = (key: number) => {
+    setFocus(key)
+    scrollTo(key)
+  }
+  const step = (d: Day | undefined) => {
+    if (!d) return
+    setPlaying(false)
+    setWalking(true)
+    go(d.day)
+  }
+  /** Back to today. */
+  const rest = () => {
+    setPlaying(false)
+    setWalking(false)
+    setFocus(null)
+    scrollTo(todayKey)
+  }
+  /** The pointer or a click takes the focus; the player is not interrupted by circles passing under a still pointer. */
+  const look = (key: number) => {
+    if (playing) return
+    setWalking(false)
+    setFocus(key)
+  }
+
+  useEffect(() => {
+    if (!playing) return
+    const timer = setTimeout(() => {
+      // it walks one salary period and ends where it should be left: on today
+      if (nextDay && period && nextDay.day < period.end.getTime()) go(nextDay.day)
+      else rest()
+    }, PLAY_MS)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing, focusKey, days.length])
+
+  function play() {
+    if (playing) { setPlaying(false); return }
+    // paused half way: it goes on from there; otherwise it starts where the current period does
+    if (!walking) {
+      const current = periods.find((p) => todayKey >= p.start.getTime() && todayKey < p.end.getTime())
+      const first = (current && days.find((d) => d.day >= startOfDay(current.start).getTime())) || days[0]
+      if (!first) return
+      go(first.day)
+    }
+    setWalking(true)
+    setPlaying(true)
+  }
+
+  function detailOf(): Detail | null {
+    if (!picked || !selected) return null
+    const track = lanes.find((l) => l.track === selected.track)
+    const color = track?.color ?? SERIES.fixed
+    return {
+      title: `${track?.label ?? ''} · ${longDay(picked.date)}`,
+      caption: selected.track === 'income' ? 'Entró' : 'Total del día',
+      total: total(picked.items),
+      tone: color,
+      icon: ListChecks,
+      rows: picked.items.map((i) => ({
+        key: i.id, label: i.label, amount: i.amount, color: i.color, icon: TRACK_ICON[selected.track],
+        sub: [i.sub, i.state, i.note].filter(Boolean).join(' · '),
+        extra: i.accountId || i.attachmentId ? (
+          <span className="flex items-center justify-between gap-2">
+            <AccountChip account={salary.accounts.find((a: any) => a.id === i.accountId)} planned={i.planned} />
+            {i.attachmentId && <AttachmentButton compact attachmentId={i.attachmentId} />}
+          </span>
+        ) : undefined,
+      })),
+    }
+  }
+
+  // where the circles start arriving from
+  const todayCol = days.filter((d) => d.day < todayKey).length
+
   const circle = (track: Track, d: Day, items: Item[]) => {
     if (items.length === 0) return null
     // How many payments sit in each state (or color), most urgent first: the circle is split in those proportions
@@ -264,24 +428,29 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
     }
     const kind = track === 'fixed' ? (items.length === 1 ? 'gasto fijo' : 'gastos fijos')
       : track === 'income' ? (items.length === 1 ? 'ingreso' : 'ingresos')
-      : track === 'household' ? (items.length === 1 ? 'movimiento del hogar' : 'movimientos del hogar')
+      : track === 'household' ? (items.length === 1 ? 'movimiento del grupo' : 'movimientos del grupo')
+      : track === 'occasional' ? (items.length === 1 ? 'gasto ocasional' : 'gastos ocasionales')
       : (items.length === 1 ? 'gasto adicional' : 'gastos adicionales')
     const mix = mixed ? ` (${parts.map((g) => `${g.count} ${g.state ? plural(g.state, g.count) : 'adicionales'}`).join(', ')})` : ''
-    const total = items.reduce((sum, i) => sum + i.amount, 0)
-    const label = `${format(d.date, "d 'de' MMMM", { locale: es })} · ${items.length} ${kind}${mix} · ${formatCOP(total)}`
+    const label = `${format(d.date, "d 'de' MMMM", { locale: es })} · ${items.length} ${kind}${mix} · ${money(items.reduce((sum, i) => sum + i.amount, 0))}`
+    const on = d.day === focusKey
+    // parts come most urgent first
+    const alert = parts[0].rank >= URGENT ? parts[0].color : null
     return (
       <button
         key={track}
         type="button"
-        onClick={() => setSelected({ track, day: d.day })}
+        onClick={() => { setPlaying(false); setSelected({ track, day: d.day }) }}
+        onMouseEnter={() => look(d.day)}
+        onFocus={() => look(d.day)}
         title={label}
         aria-label={label}
-        className="w-[26px] h-[26px] rounded-full flex items-center justify-center ring-2 ring-[#1f252c] hover:scale-110 hover:brightness-110 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-        style={mixed ? { background: `conic-gradient(${stops.join(', ')})` } : { backgroundColor: parts[0].color }}
+        className={clsx('relative z-10 flex items-center justify-center rounded-full transition-all duration-200 hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white', on ? 'h-[32px] w-[32px]' : 'h-[26px] w-[26px]', alert && 'sched-alert')}
+        style={{ ...(mixed ? { background: `conic-gradient(${stops.join(', ')})` } : { backgroundColor: parts[0].color }), ...(alert ? ({ '--alert': alert } as React.CSSProperties) : {}) }}
       >
         {mixed ? (
           // a dark center keeps the number readable over any mix of colors; the ring shows the proportions
-          <span className="w-[16px] h-[16px] rounded-full bg-[#1f252c] flex items-center justify-center text-[11px] font-bold font-mono text-white">{items.length}</span>
+          <span className="w-[16px] h-[16px] rounded-full bg-[#181c36] flex items-center justify-center text-[11px] font-bold font-mono text-white">{items.length}</span>
         ) : (
           <span className="text-[12px] font-bold font-mono" style={{ color: inkOn(parts[0].color) }}>{items.length}</span>
         )}
@@ -294,7 +463,8 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
     { track: 'income', label: 'Ingresos', color: INCOME },
     { track: 'fixed', label: 'Gastos fijos', color: SERIES.fixed },
     { track: 'additional', label: 'Adicionales', color: SERIES.additional },
-    { track: 'household', label: 'Hogar', color: HOUSEHOLD },
+    { track: 'occasional', label: 'Ocasionales', color: SERIES.occasional },
+    { track: 'household', label: 'Compartidos', color: HOUSEHOLD },
   ] as { track: Track; label: string; color: string }[]).filter((l) => days.some((d) => d[l.track].length > 0))
   const axisY = LANES_TOP + lanes.length * LANE_H + 2
   const chartH = axisY + 24
@@ -305,23 +475,78 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
       eyebrow="Histórico completo"
       icon={ListChecks}
       tone="#52b69a"
-      info="Tus gastos a lo largo del tiempo en una sola línea. Cada círculo es un día con pagos y dice cuántos son: el de gastos fijos va coloreado por su estado de pago y el de gastos adicionales en naranja, el del hogar en azul cielo (abonos que pagaste y deudas con fecha límite) y los ingresos (sueldo e ingresos adicionales) en verde. Si un día tiene de varios tipos, aparecen varios círculos. Haz clic en uno para ver el detalle. Desliza para recorrer los meses."
+      info="Pasa el cursor por un día para verlo arriba, usa las flechas o el botón de reproducir para recorrerlos y toca el nombre de una fila para resaltarla. Cada círculo es un día con pagos y dice cuántos son: el de gastos fijos va coloreado por su estado de pago y el de adicionales en violeta, el de ocasionales en rosa (lo gastado y lo que falta, en su día usual), el de compartidos en azul cielo (tus aportes, abonos y deudas por pagar; las que no tienen fecha salen hoy) y los ingresos (sueldo e ingresos adicionales) en verde. Si un día tiene de varios tipos, aparecen varios círculos. Haz clic en uno para ver el detalle. Desliza para recorrer los meses."
     >
       {days.length === 0 ? (
         <EmptyNote icon={ListChecks}>Aún no hay gastos para dibujar.</EmptyNote>
       ) : (
-        <div>
-          <p className="-mt-1 mb-2 text-[11px] leading-snug text-[#cfd9e0]">
-            El número es la cantidad de movimientos del día; si hay varios estados, el círculo se reparte en proporción.
-          </p>
+        <div onMouseLeave={() => { if (!playing && !walking) setFocus(null) }}>
+          {focused && (
+            <div className="mb-3 rounded-2xl border border-white/10 bg-gradient-to-br from-sky-500/[0.12] via-violet-500/[0.07] to-transparent p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <button type="button" onClick={() => step(prevDay)} disabled={!prevDay} className="rounded-full border border-white/15 p-1.5 text-slate-200 enabled:hover:bg-white/10 disabled:opacity-30" aria-label="Día anterior con movimientos"><ChevronLeft size={15} /></button>
+                  <button type="button" onClick={play} className="rounded-full bg-sky-400 p-2 text-[#06131d] transition hover:scale-110 hover:bg-sky-300" aria-label={playing ? 'Pausar el recorrido' : 'Recorrer el período'}>{playing ? <Pause size={15} /> : <Play size={15} />}</button>
+                  <button type="button" onClick={() => step(nextDay)} disabled={!nextDay} className="rounded-full border border-white/15 p-1.5 text-slate-200 enabled:hover:bg-white/10 disabled:opacity-30" aria-label="Día siguiente con movimientos"><ChevronRight size={15} /></button>
+                  <p className="ml-1 text-sm font-bold capitalize text-white">{longDay(focused.date)}{focused.day === todayKey && <span className="ml-2 rounded-full bg-sky-400 px-2 py-0.5 align-middle text-[9px] font-bold uppercase text-[#06131d]">Hoy</span>}</p>
+                </div>
+                {lateCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      // each click goes to the next one
+                      step(lateDays.find((d) => d.day > focusKey) ?? lateDays[0])
+                    }}
+                    className="sched-alert rounded-full bg-rose-500/20 px-3 py-1 text-[11px] font-bold text-rose-300 hover:bg-rose-500/30"
+                    style={{ '--alert': 'rgba(244,63,94,0.55)' } as React.CSSProperties}
+                  >
+                    {lateCount} {lateCount === 1 ? 'pago vencido' : 'pagos vencidos'} · ver
+                  </button>
+                )}
+                {period && (
+                  <dl className="flex gap-4 text-right">
+                    <div><dt className="text-[10px] uppercase tracking-wider text-slate-400">Entró hasta aquí</dt><dd className="font-mono text-sm font-bold text-emerald-300"><AnimatedNumber value={runningIn} format={money} /></dd></div>
+                    <div><dt className="text-[10px] uppercase tracking-wider text-slate-400">Salió hasta aquí</dt><dd className="font-mono text-sm font-bold text-white"><AnimatedNumber value={runningOut} format={money} /></dd></div>
+                  </dl>
+                )}
+              </div>
+              <ul key={focused.day} className="mt-3 flex min-h-[48px] flex-wrap items-center gap-2">
+                {lanes.every((l) => focused[l.track].length === 0) && <li className="sched-rise text-xs text-slate-400">Sin movimientos este día.</li>}
+                {lanes.filter((l) => focused[l.track].length > 0).map((l, i) => {
+                  const urgent = focused[l.track].reduce<Item | null>((top, x) => (x.rank >= URGENT && x.rank > (top?.rank ?? 0) ? x : top), null)
+                  return (
+                  <li key={l.track} className="sched-rise" style={{ animationDelay: `${i * 60}ms` }}>
+                    <button type="button" onClick={() => { setPlaying(false); setSelected({ track: l.track, day: focused.day }) }} className={clsx('flex items-center gap-2.5 rounded-xl bg-[#181c36] px-3 py-2 text-left transition hover:-translate-y-0.5', urgent && 'sched-alert')} style={urgent ? ({ '--alert': urgent.color } as React.CSSProperties) : undefined}>
+                      <span className="h-8 w-1 rounded-full" style={{ backgroundColor: l.color }} aria-hidden="true" />
+                      <span>
+                        <span className="block max-w-[200px] truncate text-[11px] text-slate-400">{focused[l.track].length === 1 ? focused[l.track][0].label : `${l.label} · ${focused[l.track].length}`}</span>
+                        <span className="block font-mono text-sm font-bold text-white">{money(focused[l.track].reduce((sum, x) => sum + x.amount, 0))}</span>
+                      </span>
+                      {urgent && <span className="rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase" style={{ backgroundColor: `${urgent.color}30`, color: urgent.color }}>{urgent.state}</span>}
+                      <Maximize2 size={12} className="text-slate-500" aria-hidden="true" />
+                    </button>
+                  </li>
+                  )
+                })}
+              </ul>
+            </div>
+          )}
           <div className="flex">
             {/* the Y axis: what each row of circles is */}
-            <div className="relative flex-shrink-0" style={{ width: LABEL_W, height: chartH }} aria-hidden="true">
+            <div className="relative flex-shrink-0" style={{ width: LABEL_W, height: chartH }} role="group" aria-label="Resaltar un tipo">
               {lanes.map((l, i) => (
-                <span key={l.track} className="absolute left-0 flex items-center gap-1.5 text-[10px] font-semibold leading-none text-[#c7ccd1]" style={{ top: LANES_TOP + i * LANE_H, height: LANE_H - 4, width: LABEL_W - 4 }}>
+                <button
+                  type="button"
+                  key={l.track}
+                  onClick={() => setOnly((o) => (o === l.track ? null : l.track))}
+                  aria-pressed={only === l.track}
+                  title={only === l.track ? 'Ver todos' : `Resaltar ${l.label.toLowerCase()}`}
+                  className={clsx('absolute left-0 flex items-center gap-1.5 rounded-lg px-1.5 text-left text-[10px] font-semibold leading-none transition', only === l.track ? 'bg-white/10 text-white' : 'text-[#c7ccd1] hover:bg-white/5', only && only !== l.track && 'opacity-40')}
+                  style={{ top: LANES_TOP + i * LANE_H, height: LANE_H - 4, width: LABEL_W - 4 }}
+                >
                   <span className="h-2 w-2 flex-shrink-0 rounded-full" style={{ backgroundColor: l.color }} />
                   <span className="truncate">{l.label}</span>
-                </span>
+                </button>
               ))}
             </div>
             <div ref={scroller} className="min-w-0 flex-1 overflow-x-auto scrollbar-none pb-1">
@@ -329,7 +554,7 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
                 {/* today's line goes first so it sits under the period ranges and the circles */}
                 {todayX >= 0 && (
                   <>
-                    <span className="absolute w-px bg-white/70 pointer-events-none" style={{ left: todayX, top: 44, bottom: 0 }} aria-hidden="true" />
+                    <span className="sched-pulse absolute w-0.5 -translate-x-1/2 rounded-full bg-gradient-to-b from-sky-300 to-violet-400 pointer-events-none" style={{ left: todayX, top: 44, bottom: 0, boxShadow: '0 0 12px 2px rgba(56,189,248,0.7)' }} aria-hidden="true" />
                     <span className="absolute bottom-0 -translate-x-1/2 rounded bg-white/90 px-1 text-[9px] font-bold uppercase text-[#06131d] pointer-events-none" style={{ left: todayX }}>Hoy</span>
                   </>
                 )}
@@ -347,16 +572,30 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
                   const right = Math.min(axisW, x(p.end))
                   if (right <= left) return null
                   return (
-                    <span key={p.id} className="absolute top-5 h-5 rounded border border-white/10 bg-[#1f252c] px-1.5 text-[9px] font-mono leading-5 text-[#cfd9e0] truncate" style={{ left, width: right - left - 2 }}>
+                    <button
+                      type="button"
+                      key={p.id}
+                      onClick={() => step(days.find((d) => d.day >= startOfDay(p.start).getTime()))}
+                      className={clsx('absolute top-5 h-5 truncate rounded-full border px-2 text-left font-mono text-[9px] leading-[18px] transition hover:brightness-125', period?.id === p.id ? 'border-sky-400/60 bg-sky-500/20 text-white' : 'border-white/10 bg-white/[0.05] text-[#cfd9e0]')}
+                      style={{ left, width: right - left - 2 }}
+                    >
                       {format(p.start, 'd MMM', { locale: es })} – {format(new Date(p.end.getTime() - DAY_MS), 'd MMM', { locale: es })}
-                    </span>
+                    </button>
                   )
                 })}
 
                 {/* one band per row, so each circle can be read against the label at the left */}
                 {lanes.map((l, i) => (
-                  <span key={l.track} className="absolute left-0 right-0 rounded-md bg-white/[0.035] pointer-events-none" style={{ top: LANES_TOP + i * LANE_H, height: LANE_H - 4 }} aria-hidden="true" />
+                  <span key={l.track} className="absolute left-0 right-0 rounded-full pointer-events-none transition-opacity duration-300" style={{ top: LANES_TOP + i * LANE_H, height: LANE_H - 4, background: `linear-gradient(90deg, ${l.color}14, ${l.color}08)`, opacity: only && only !== l.track ? 0.25 : 1 }} aria-hidden="true" />
                 ))}
+
+                {walking && axis.left.has(focusKey) && (
+                  <span
+                    className="pointer-events-none absolute rounded-xl border-2 border-sky-300 transition-all duration-500 ease-out"
+                    style={{ left: x(focused.date) + 1, width: DAY_W - 2, top: LANES_TOP - 5, height: axisY - LANES_TOP + 26 }}
+                    aria-hidden="true"
+                  />
+                )}
 
                 {/* the line of days, with the day number under every day that has something */}
                 <span className="absolute left-0 right-0 h-px bg-white/15" style={{ top: axisY }} aria-hidden="true" />
@@ -366,20 +605,23 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
                     key={b.at}
                     title={`${b.days} ${b.days === 1 ? 'día' : 'días'} sin movimientos`}
                     aria-label={`${b.days} ${b.days === 1 ? 'día' : 'días'} sin movimientos`}
-                    className="absolute h-[18px] -translate-x-1/2 cursor-default bg-[#1f252c] px-0.5 text-[12px] font-bold leading-[18px] tracking-[-0.08em] text-[#7d8a94]"
+                    className="absolute h-[18px] -translate-x-1/2 cursor-default bg-[#181c36] px-0.5 text-[12px] font-bold leading-[18px] tracking-[-0.08em] text-[#7d8a94]"
                     style={{ left: b.at, top: axisY - 9 }}
                   >
                     ···
                   </span>
                 ))}
-                {days.map((d) => (
+                {days.map((d, col) => (
                   <div key={d.day}>
                     {lanes.map((l, i) => d[l.track].length > 0 && (
-                      <div key={l.track} className="absolute flex items-center justify-center" style={{ left: x(d.date), width: DAY_W, top: LANES_TOP + i * LANE_H, height: LANE_H - 4 }}>
-                        {circle(l.track, d, d[l.track])}
+                      <div key={l.track} className="absolute transition-opacity duration-300" style={{ left: x(d.date), width: DAY_W, top: LANES_TOP + i * LANE_H, height: LANE_H - 4, opacity: only && only !== l.track ? 0.18 : 1 }}>
+                        {/* arrives after its neighbours; the delay stops growing so a long line doesn't take forever */}
+                        <div className="sched-pop flex h-full items-center justify-center" style={{ animationDelay: `${Math.min(900, Math.abs(col - Math.max(0, todayCol)) * 40 + i * 30)}ms` }}>
+                          {circle(l.track, d, d[l.track])}
+                        </div>
                       </div>
                     ))}
-                    <span className="absolute text-center text-[10px] font-mono text-[#cfd9e0]" style={{ left: x(d.date), width: DAY_W, top: axisY + 5 }}>{d.date.getDate()}</span>
+                    <button type="button" onClick={() => step(d)} className={clsx('absolute text-center text-[10px] font-mono transition hover:text-white', d.day === focusKey ? 'font-bold text-white' : 'text-[#cfd9e0]')} style={{ left: x(d.date), width: DAY_W, top: axisY + 5 }}>{d.date.getDate()}</button>
                   </div>
                 ))}
               </div>
@@ -397,7 +639,10 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
               <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: SERIES.additional }} aria-hidden="true" /> Gasto adicional
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: HOUSEHOLD }} aria-hidden="true" /> Abono al hogar
+              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: HOUSEHOLD }} aria-hidden="true" /> Pagado en grupos
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: SERIES.occasional }} aria-hidden="true" /> Gasto ocasional
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: INCOME }} aria-hidden="true" /> Ingreso
@@ -406,35 +651,7 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
         </div>
       )}
 
-      {picked && selected && (
-        <Modal open onClose={() => setSelected(null)} title={selected.track === 'fixed' ? 'Gastos fijos del día' : selected.track === 'income' ? 'Ingresos del día' : selected.track === 'household' ? 'Hogar del día' : 'Gastos adicionales del día'}>
-          <p className="text-xs text-[#d3dde3] capitalize -mt-1">{longDay(picked.date)}</p>
-          <ul className="space-y-2">
-            {picked.items.map((i) => (
-              <li key={i.id} className="flex items-start justify-between gap-3 rounded-lg border border-white/10 bg-[#282f38] px-3 py-2.5">
-                <span className="flex items-start gap-2.5 min-w-0">
-                  <span className="mt-1 w-2.5 h-2.5 rounded-[3px] flex-shrink-0" style={{ backgroundColor: i.color }} aria-hidden="true" />
-                  <span className="min-w-0">
-                    <span className="block text-sm font-semibold text-[#f0fae8] break-words">{i.label}</span>
-                    <span className="block text-[11px] text-[#cfd9e0]">{[i.sub, i.state, i.note].filter(Boolean).join(' · ')}</span>
-                    <AccountChip account={salary.accounts.find((a: any) => a.id === i.accountId)} planned={i.planned} className="mt-0.5" />
-                  </span>
-                </span>
-                <span className="flex items-center gap-2 flex-shrink-0">
-                  {i.attachmentId && <AttachmentButton compact attachmentId={i.attachmentId} />}
-                  <span className={`font-mono text-sm font-bold whitespace-nowrap ${selected.track === 'income' ? 'text-emerald-300' : 'text-rose-300'}`}>{selected.track === 'income' ? '+' : '−'}{formatCOP(i.amount)}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-          {picked.items.length > 1 && (
-            <p className="flex justify-between gap-3 border-t border-white/10 pt-2 text-xs font-mono">
-              <span className="text-[#d3dde3]">Total del día</span>
-              <span className="font-bold text-[#f3f5f6]">{formatCOP(picked.total)}</span>
-            </p>
-          )}
-        </Modal>
-      )}
+      <DetailModal detail={detailOf()} onClose={() => setSelected(null)} />
     </DashCard>
   )
 }

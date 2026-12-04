@@ -57,14 +57,14 @@ export default function LoginPage() {
   const activeError = localError || authError
 
   return (
-    <div className="min-h-screen bg-[#14181d] flex items-center justify-center p-4 sm:p-6 text-[#f0fae8] relative overflow-hidden cyber-grid radial-glow">
+    <div className="min-h-screen bg-[#101325] flex items-center justify-center p-4 sm:p-6 text-[#f0fae8] relative overflow-hidden cyber-grid radial-glow">
       {/* Difuminado ambiental sutil con la paleta de colores */}
       <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[650px] h-[350px] bg-tropical_teal/[0.05] blur-[150px] rounded-full pointer-events-none" />
       <div className="absolute -bottom-20 right-1/4 w-[500px] h-[350px] bg-baltic_blue/[0.07] blur-[150px] rounded-full pointer-events-none" />
 
       <div className="w-full max-w-[420px] z-10 fade-in">
         {/* Main Card */}
-        <div className="bg-[#1f252c] border border-brand-500/25 notch shadow-2xl p-7 sm:p-8 space-y-6">
+        <div className="bg-[#181c36] border border-brand-500/25 notch shadow-2xl p-7 sm:p-8 space-y-6">
 
           {/* Header Brand */}
           <div className="text-center space-y-2">
@@ -80,7 +80,7 @@ export default function LoginPage() {
           </div>
 
           {/* Interactive Mode Switcher (Sober Segmented Control) */}
-          <div className="bg-[#282f38] p-1 rounded-xl flex border border-white/[0.06] text-xs">
+          <div className="bg-[#1f2445] p-1 rounded-xl flex border border-white/[0.06] text-xs">
             <button
               type="button"
               onClick={() => {
@@ -91,7 +91,7 @@ export default function LoginPage() {
               className={clsx(
                 'flex-1 py-2 px-3 rounded-lg font-medium transition-all flex items-center justify-center gap-2',
                 mode === 'user'
-                  ? 'bg-[#1f252c] text-[#f3f5f6] shadow-sm font-semibold border border-white/10'
+                  ? 'bg-[#181c36] text-[#f3f5f6] shadow-sm font-semibold border border-white/10'
                   : 'text-[#cfd9e0] hover:text-[#f3f5f6]',
               )}
             >
@@ -109,7 +109,7 @@ export default function LoginPage() {
               className={clsx(
                 'flex-1 py-2 px-3 rounded-lg font-medium transition-all flex items-center justify-center gap-2',
                 mode === 'admin'
-                  ? 'bg-[#1f252c] text-[#f3f5f6] shadow-sm font-semibold border border-white/10'
+                  ? 'bg-[#181c36] text-[#f3f5f6] shadow-sm font-semibold border border-white/10'
                   : 'text-[#cfd9e0] hover:text-[#f3f5f6]',
               )}
             >
@@ -192,7 +192,7 @@ export default function LoginPage() {
                     onChange={(e) => setAdminEmail(e.target.value)}
                     placeholder="admin"
                     required
-                    className="w-full bg-[#282f38] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-[#f3f5f6] placeholder-[#cfd9e0] outline-none focus:border-purple-400 transition"
+                    className="w-full bg-[#1f2445] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-[#f3f5f6] placeholder-[#cfd9e0] outline-none focus:border-purple-400 transition"
                   />
                 </div>
 
@@ -207,7 +207,7 @@ export default function LoginPage() {
                       onChange={(e) => setAdminPassword(e.target.value)}
                       placeholder="••••••••••••"
                       required
-                      className="w-full bg-[#282f38] border border-white/10 rounded-xl pl-3.5 pr-10 py-2.5 text-sm text-[#f3f5f6] placeholder-[#cfd9e0] outline-none focus:border-purple-400 transition"
+                      className="w-full bg-[#1f2445] border border-white/10 rounded-xl pl-3.5 pr-10 py-2.5 text-sm text-[#f3f5f6] placeholder-[#cfd9e0] outline-none focus:border-purple-400 transition"
                     />
                     <button
                       type="button"

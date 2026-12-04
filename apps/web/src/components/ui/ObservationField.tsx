@@ -14,7 +14,7 @@ export function ObservationField({ value, onChange, label = 'Observación', plac
         rows={2}
         maxLength={500}
         placeholder={placeholder}
-        className="w-full resize-y rounded-xl border border-white/10 bg-[#282f38] px-3 py-2 text-sm text-[#f3f5f6] placeholder-[#cfd9e0] outline-none transition focus:border-brand-400"
+        className="w-full resize-y rounded-xl border border-white/10 bg-[#1f2445] px-3 py-2 text-sm text-[#f3f5f6] placeholder-[#cfd9e0] outline-none transition focus:border-brand-400"
       />
     </div>
   )

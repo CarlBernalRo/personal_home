@@ -313,7 +313,7 @@ export function HouseholdExpenseModal({ open, onClose, householdId, members, gue
               <label className="text-sm font-medium text-[#dcf1eb]">Monto total</label>
               <div className="currency-field has-suffix">
                 <span className="currency-affix-prefix">$</span>
-                <MoneyInput placeholder="0" {...register('amount')} className="w-full rounded-xl border border-brand-500/20 bg-[#1f252c] px-3 py-2.5 text-sm text-white outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20" aria-label="Monto total en pesos colombianos" />
+                <MoneyInput placeholder="0" {...register('amount')} className="w-full rounded-xl border border-brand-500/20 bg-[#181c36] px-3 py-2.5 text-sm text-white outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20" aria-label="Monto total en pesos colombianos" />
                 <span className="currency-affix-suffix">COP</span>
               </div>
               {errors.amount?.message && <p className="text-xs text-red-400">{errors.amount.message}</p>}
@@ -340,7 +340,7 @@ export function HouseholdExpenseModal({ open, onClose, householdId, members, gue
               <p className="text-sm font-medium text-[#dcf1eb]">Toca a quienes les toca pagar una parte</p>
               <p className="text-xs text-[#cfd9e0]">Es decir, entre quiénes se divide el gasto. Más adelante eliges aparte quién puso el dinero — no tienen que ser las mismas personas.</p>
             </div>
-            {members.length <= 1 && <p className="text-xs text-[#cfd9e0]">Todavía no hay nadie más en este hogar — agrega un invitado con el botón "+".</p>}
+            {members.length <= 1 && <p className="text-xs text-[#cfd9e0]">Todavía no hay nadie más en este grupo — agrega un invitado con el botón "+".</p>}
 
             <div className="flex flex-wrap gap-3">
               {members.map((m) => {
@@ -412,12 +412,12 @@ export function HouseholdExpenseModal({ open, onClose, householdId, members, gue
                 const on = payerIds.has(m.uid)
                 return (
                   <div key={m.uid} className="space-y-1.5">
-                    <div className={`flex items-center gap-3 rounded-xl border p-2.5 transition ${on ? 'border-brand-400/50 bg-brand-500/10' : 'border-white/10 bg-[#282f38]'}`}>
+                    <div className={`flex items-center gap-3 rounded-xl border p-2.5 transition ${on ? 'border-brand-400/50 bg-brand-500/10' : 'border-white/10 bg-[#1f2445]'}`}>
                       <button
                         type="button"
                         aria-pressed={on}
                         onClick={() => togglePayer(m.uid)}
-                        className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md border transition ${on ? 'border-brand-400 bg-brand-500 text-[#14181d]' : 'border-white/20 text-transparent'}`}
+                        className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md border transition ${on ? 'border-brand-400 bg-brand-500 text-[#101325]' : 'border-white/20 text-transparent'}`}
                       ><Check size={14} /></button>
                       <span className="min-w-0 flex-1 truncate text-sm text-[#f0fae8]">{m.name}{isGuest(m.uid) ? <span className="ml-1.5 text-[10px] text-[#cfd9e0]">invitado</span> : null}</span>
                       {on && (
@@ -427,7 +427,7 @@ export function HouseholdExpenseModal({ open, onClose, householdId, members, gue
                             placeholder="0"
                             value={payerAmounts[m.uid] ?? ''}
                             onChange={(e) => { const v = e.target.value; setPayerAmounts((prev) => ({ ...prev, [m.uid]: v })) }}
-                            className="w-full rounded-lg border border-brand-500/20 bg-[#1f252c] px-2.5 py-1.5 text-sm text-white outline-none focus:border-brand-500"
+                            className="w-full rounded-lg border border-brand-500/20 bg-[#181c36] px-2.5 py-1.5 text-sm text-white outline-none focus:border-brand-500"
                             aria-label={`Monto puesto por ${m.name}`}
                           />
                         </div>
@@ -459,7 +459,7 @@ export function HouseholdExpenseModal({ open, onClose, householdId, members, gue
 
         {step === 4 && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#282f38] px-3 py-2">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#1f2445] px-3 py-2">
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-[#f3f5f6]">{basics.description}</p>
                 <p className="text-[11px] text-[#d3dde3]">{format(new Date(basics.date + 'T12:00:00'), 'dd MMM yyyy')}</p>
@@ -475,7 +475,7 @@ export function HouseholdExpenseModal({ open, onClose, householdId, members, gue
               <Select label="Modo de reparto" options={SPLIT_OPTIONS} value={splitMode} onChange={(e) => setSplitMode(e.target.value as SplitMode)} />
               {splitMode === 'equal' ? (
                 amount > 0 && (
-                  <p className="text-xs text-[#d3dde3] bg-[#282f38] border border-white/10 rounded-xl p-3">
+                  <p className="text-xs text-[#d3dde3] bg-[#1f2445] border border-white/10 rounded-xl p-3">
                     A cada uno de los {participantIds.length} le corresponden <span className="font-semibold font-mono text-amber-300">{formatCOP(Math.round(amount / participantIds.length))}</span>.
                   </p>
                 )
@@ -491,7 +491,7 @@ export function HouseholdExpenseModal({ open, onClose, householdId, members, gue
                             type="number" min="0" step="any" placeholder="0" onKeyDown={preventNegativeNumberKey}
                             value={shareValues[uid] ?? ''}
                             onChange={(e) => setShareValues((prev) => ({ ...prev, [uid]: e.target.value }))}
-                            className="w-full rounded-lg border border-brand-500/20 bg-[#1f252c] px-2.5 py-1.5 text-sm text-white outline-none focus:border-brand-500"
+                            className="w-full rounded-lg border border-brand-500/20 bg-[#181c36] px-2.5 py-1.5 text-sm text-white outline-none focus:border-brand-500"
                             aria-label={`Porcentaje para ${nameOf(uid)}`}
                           />
                         ) : (
@@ -499,7 +499,7 @@ export function HouseholdExpenseModal({ open, onClose, householdId, members, gue
                             placeholder="0"
                             value={shareValues[uid] ?? ''}
                             onChange={(e) => { const v = e.target.value; setShareValues((prev) => ({ ...prev, [uid]: v })) }}
-                            className="w-full rounded-lg border border-brand-500/20 bg-[#1f252c] px-2.5 py-1.5 text-sm text-white outline-none focus:border-brand-500"
+                            className="w-full rounded-lg border border-brand-500/20 bg-[#181c36] px-2.5 py-1.5 text-sm text-white outline-none focus:border-brand-500"
                             aria-label={`Monto para ${nameOf(uid)}`}
                           />
                         )}
@@ -516,7 +516,7 @@ export function HouseholdExpenseModal({ open, onClose, householdId, members, gue
                 <div>
                   <p className="font-pixel text-[9px] uppercase tracking-widest text-brand-400">Balance por persona</p>
                   <p className="mb-1 text-[11px] text-[#cfd9e0]">Lo que puso cada uno contra lo que le tocaba. <span className="text-brand-300">Verde</span> = le deben, <span className="text-amber-300">ámbar</span> = debe.</p>
-                  <div className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-[#282f38]">
+                  <div className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-[#1f2445]">
                     {balanceRows.map((row) => (
                       <div key={row.uid} className="flex items-center gap-2 px-3 py-1.5">
                         <span className="min-w-0 flex-1 truncate text-xs text-[#dcf1eb]">{nameOf(row.uid)}{row.uid === currentUserUid ? ' (tú)' : ''}</span>

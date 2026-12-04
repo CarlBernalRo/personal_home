@@ -12,7 +12,7 @@ export function AutoManualCard({ projection }: { projection: PayProjection }) {
   if (auto.length === 0 && manual.length === 0) return null
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#1f252c] p-4 sm:p-5 space-y-3 shadow-xl">
+    <div className="rounded-2xl border border-white/10 bg-[#181c36] p-4 sm:p-5 space-y-3 shadow-xl">
       <p className="text-xs font-semibold text-[#d3dde3]">Automático vs manual · hasta el {shortDate(projection.nextPay.date)}</p>
 
       <div className="grid grid-cols-2 gap-2">
@@ -29,7 +29,7 @@ export function AutoManualCard({ projection }: { projection: PayProjection }) {
       </div>
 
       {auto.length > 0 && (
-        <div className="space-y-1 border-t border-white/10 pt-2">
+        <div className="stagger space-y-1 border-t border-white/10 pt-2">
           <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">Ten el saldo para estos débitos</p>
           {auto.map((o) => (
             <div key={o.id} className="flex items-center justify-between gap-2 text-xs">

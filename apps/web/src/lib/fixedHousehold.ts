@@ -76,7 +76,7 @@ async function run(uid: string) {
       // shares whose payment no longer exists
       for (const stale of byMonth.values()) await deleteHouseholdExpense(stale.id, link.householdId, { keepPayments: true })
     } catch (e) {
-      console.error(`No se pudo compartir "${fe.concept}" con su hogar:`, e)
+      console.error(`No se pudo compartir "${fe.concept}" con su grupo:`, e)
     }
   }
 }

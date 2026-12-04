@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { CalendarCog, CalendarX2, Check, Pencil, Trash2, X } from 'lucide-react'
+import { Calculator, CalendarCog, CalendarX2, Check, Landmark, Pencil, ReceiptText, Tag, Trash2, TrendingDown, TrendingUp, X, Zap } from 'lucide-react'
+import { AppIcon } from '@/components/ui/AppIcon'
+import { FactGrid, InfoNote, PaymentHero, dueText } from '@/components/ui/PaymentDetail'
+import { STATUS_META, entryStatusKey } from '@/components/fixed/status'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { clsx } from 'clsx'
@@ -22,7 +25,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { removeAttachment, saveAttachment, withAttachment } from '@/lib/attachments'
 import { addFixedExpensePayments, deleteFixedExpensePayment, deleteFixedExpense, archiveFixedExpense, updateFixedExpensePayment } from '@/lib/firestore'
 import { syncFixedHouseholdShares } from '@/lib/fixedHousehold'
-import { formatCOP, paymentKey, amountFor, effectiveDue, monthKey, type MonthEntry, type OwedLine } from '@/shared'
+import { FIXED_EXPENSE_CATEGORIES, formatCOP, paymentKey, amountFor, effectiveDue, monthKey, type MonthEntry, type OwedLine } from '@/shared'
 import type { SalaryState } from '@/hooks/useSalary'
 import { TagChip } from '@/components/ui/TagPicker'
 import { useTags } from '@/hooks/useTags'
@@ -121,7 +124,7 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
   // For a scheduled (one-off) expense: change the schedule itself, or remove it
   const scheduledIcons = selected?.fe.oneTime ? (
     <>
-      <span className="w-px h-6 bg-white/15" aria-hidden="true" />
+      <span className="w-px h-6 bg-white/15 first:hidden" aria-hidden="true" />
       <IconActionButton icon={CalendarCog} tone="edit" label="Editar el gasto programado: concepto, fecha, monto o cuenta" onClick={() => { const fe = selected.fe; close(); setProgramming({ editing: fe }) }} />
       <IconActionButton icon={CalendarX2} tone="danger" label="Eliminar el gasto programado (si ya lo pagaste, el pago se conserva)" onClick={() => deleteScheduled(selected.fe)} />
     </>
@@ -250,6 +253,12 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
     }
   }
 
+  const category = FIXED_EXPENSE_CATEGORIES.find((c) => c.id === selected?.fe.category)
+  const heroIcon = category ? <AppIcon name={category.icon} size={26} /> : <ReceiptText size={26} />
+  const statusKey = entry ? entryStatusKey(entry) : 'pending'
+  const statusChip = (key: typeof statusKey) => <span className={clsx('inline-block rounded-md border px-2 py-1 text-[10px] font-bold uppercase tracking-wider', STATUS_META[key].chip)}>{STATUS_META[key].label}</span>
+  const toPayTotal = lines.filter((l) => checked.includes(l.occMonth)).reduce((sum, l) => sum + l.amount, 0)
+
   return (
       <Modal
         open={!!selected}
@@ -258,20 +267,27 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
       >
         {selected && selected.owed.length === 0 && selectedPayment ? (
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-brand-300 text-sm font-semibold">
-                <Check size={16} /> {(selectedPayment as any).auto ? 'Pagado automáticamente' : 'Pagado'}
-              </div>
-              <div className="flex items-center gap-2">
-                {canEditPayment && !editPay && <IconActionButton icon={Pencil} tone="edit" label="Editar este pago: corregir monto, fecha o cuenta" onClick={startEditPayment} />}
-                {!(selectedPayment as any).auto && !editPay && <IconActionButton icon={Trash2} tone="danger" label="Eliminar este pago: vuelve a quedar pendiente y la cuenta recupera el dinero" onClick={handleUnpay} />}
-                {scheduledIcons}
-              </div>
-            </div>
+            {(() => {
+              const auto = !!(selectedPayment as any).auto
+              const paidOn = selectedPayment.paymentDate instanceof Date ? selectedPayment.paymentDate : new Date(selectedPayment.paymentDate)
+              return (
+                <PaymentHero
+                  tone={STATUS_META[auto ? 'auto' : 'paid'].dot}
+                  icon={heroIcon}
+                  badge={statusChip(auto ? 'auto' : 'paid')}
+                  aside={<>
+                    {canEditPayment && !editPay && <IconActionButton icon={Pencil} tone="edit" label="Editar este pago: corregir monto, fecha o cuenta" onClick={startEditPayment} />}
+                    {!auto && !editPay && <IconActionButton icon={Trash2} tone="danger" label="Eliminar este pago: vuelve a quedar pendiente y la cuenta recupera el dinero" onClick={handleUnpay} />}
+                    {scheduledIcons}
+                  </>}
+                  label="Pagaste"
+                  figure={formatCOP(selectedPayment.paidAmount)}
+                  caption={<span className="inline-flex items-center gap-1"><Check size={13} aria-hidden="true" /> El {format(paidOn, "d 'de' MMMM yyyy", { locale: es })}</span>}
+                />
+              )
+            })()}
             {(selectedPayment as any).auto && (
-              <p className="text-xs text-cyan-200">
-                Este gasto se debita automáticamente de tu cuenta: se marcó como pagado el día de pago.
-              </p>
+              <InfoNote icon={<Zap size={15} />} tone="#22d3ee">Este gasto se debita automáticamente de tu cuenta: se marcó como pagado el día de pago.</InfoNote>
             )}
             {editPay ? (
               <div className="space-y-3 rounded-xl border border-brand-400/30 bg-brand-500/5 p-3">
@@ -289,7 +305,7 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
                     rows={2}
                     maxLength={500}
                     placeholder="Opcional"
-                    className="w-full bg-[#282f38] border border-white/10 rounded-xl px-3 py-2 text-sm text-[#f3f5f6] placeholder-[#cfd9e0] outline-none focus:border-brand-400 transition resize-y"
+                    className="w-full bg-[#1f2445] border border-white/10 rounded-xl px-3 py-2 text-sm text-[#f3f5f6] placeholder-[#cfd9e0] outline-none focus:border-brand-400 transition resize-y"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -316,20 +332,26 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
                   <IconActionButton icon={Check} tone="success" label={savingPay ? 'Guardando…' : 'Guardar la corrección del pago'} onClick={saveEditPayment} disabled={savingPay} />
                 </div>
               </div>
-            ) : (
-              <p className="text-sm font-mono">
-                {formatCOP(selectedPayment.paidAmount)} el{' '}
-                {format(selectedPayment.paymentDate instanceof Date ? selectedPayment.paymentDate : new Date(selectedPayment.paymentDate), "d 'de' MMMM yyyy", { locale: es })}
-              </p>
-            )}
-            <p className="text-xs text-[#d3dde3]">
-              Estimado: <span className="font-mono">{formatCOP(amountFor(selected.fe, selected.month))}</span>
-            </p>
-            {(selectedPayment as any).accountId && (
-              <p className="text-xs text-[#d3dde3]">
-                Pagado desde: <span className="font-semibold text-[#f3f5f6]">{accounts.find((a) => a.id === (selectedPayment as any).accountId)?.name ?? 'una cuenta que ya no existe'}</span>
-              </p>
-            )}
+            ) : null}
+            {(() => {
+              const estimate = amountFor(selected.fe, selected.month)
+              const diff = selectedPayment.paidAmount - estimate
+              const accId = (selectedPayment as any).accountId as string | undefined
+              const acc = accounts.find((a) => a.id === accId)
+              return (
+                <FactGrid facts={[
+                  { label: 'Estimado', value: <span className="font-mono">{formatCOP(estimate)}</span>, icon: <Calculator size={17} /> },
+                  estimate > 0 && {
+                    label: 'Frente al estimado',
+                    value: diff === 0 ? 'Igual' : <span className="font-mono">{formatCOP(Math.abs(diff))} {diff > 0 ? 'de más' : 'de menos'}</span>,
+                    icon: diff > 0 ? <TrendingUp size={17} /> : <TrendingDown size={17} />,
+                    color: diff > 0 ? '#f59e0b' : '#22c55e',
+                  },
+                  !!accId && { label: 'Pagado desde', value: acc?.name ?? 'Una cuenta que ya no existe', icon: <Landmark size={17} />, color: (acc as any)?.color },
+                  !!category && { label: 'Categoría', value: category.label, icon: <Tag size={17} />, color: category.color },
+                ]} />
+              )
+            })()}
             <FixedTags fe={expenses.find((e) => e.id === selected.fe.id) ?? selected.fe} />
             <NotesCard notes={(expenses.find((e) => e.id === selected.fe.id) ?? selected.fe).notes} />
             {!editPay && <PaymentComment comment={(selectedPayment as any).notes} />}
@@ -340,7 +362,15 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
           </div>
         ) : selected ? (
           <form onSubmit={payForm.handleSubmit(onPay)} className="space-y-4">
-            {selected.fe.oneTime && <div className="flex items-center justify-end gap-2">{scheduledIcons}</div>}
+            <PaymentHero
+              tone={STATUS_META[statusKey].dot}
+              icon={heroIcon}
+              badge={statusChip(statusKey)}
+              aside={scheduledIcons ?? undefined}
+              label="Total a pagar"
+              figure={formatCOP(toPayTotal)}
+              caption={[entry?.due ? `${dueText(entry.due)} · ${format(entry.due, "d 'de' MMMM", { locale: es })}` : '', category?.label ?? ''].filter(Boolean).join(' · ')}
+            />
             <div className="space-y-2">
               <p className="text-xs text-[#d3dde3]">
                 {lines.length > 1 ? 'Marca los pagos que vas a registrar como pagados:' : 'Se registrará este pago:'}
@@ -352,7 +382,7 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
                     key={l.occMonth}
                     className={clsx(
                       'flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border cursor-pointer select-none transition',
-                      isChecked ? 'bg-brand-500/10 border-brand-500/40' : 'bg-[#282f38] border-white/10',
+                      isChecked ? 'bg-brand-500/10 border-brand-500/40' : 'bg-[#1f2445] border-white/10',
                     )}
                   >
                     <span className="flex items-center gap-2.5 text-sm text-[#f3f5f6] capitalize">
@@ -377,7 +407,7 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
                           const amount = Number(e.target.value) || 0
                           setLines((prev) => prev.map((x) => (x.occMonth === l.occMonth ? { ...x, amount } : x)))
                         }}
-                        className="w-32 rounded-lg border border-brand-500/30 bg-[#1f252c] px-2.5 py-1.5 text-right text-sm font-mono tabular-nums text-white outline-none focus:border-brand-500"
+                        className="w-32 rounded-lg border border-brand-500/30 bg-[#181c36] px-2.5 py-1.5 text-right text-sm font-mono tabular-nums text-white outline-none focus:border-brand-500"
                       />
                     ) : (
                       <span className="font-mono text-sm tabular-nums">{formatCOP(l.amount)}</span>
@@ -385,12 +415,12 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
                   </label>
                 )
               })}
-              <p className="text-xs text-[#c7ccd1] font-mono flex justify-between border-t border-white/10 pt-2">
+              {lines.length > 1 && <p className="text-xs text-[#c7ccd1] font-mono flex justify-between border-t border-white/10 pt-2">
                 <span>Total a pagar</span>
                 <strong className="text-[#f3f5f6]">
-                  {formatCOP(lines.filter((l) => checked.includes(l.occMonth)).reduce((sum, l) => sum + l.amount, 0))}
+                  {formatCOP(toPayTotal)}
                 </strong>
-              </p>
+              </p>}
               {selected.fe.isVariable && (
                 <p className="text-[11px] text-amber-200/90">Monto variable: escribe lo que realmente pagaste en cada mes (el estimado de este mes es {formatCOP(amountFor(selected.fe, selected.month))}).</p>
               )}
@@ -440,7 +470,7 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
                 rows={2}
                 maxLength={500}
                 placeholder="ej. pagué con retraso, referencia del recibo…"
-                className="w-full bg-[#282f38] border border-white/10 rounded-xl px-3 py-2 text-sm text-[#f3f5f6] placeholder-[#cfd9e0] outline-none focus:border-brand-400 transition resize-y"
+                className="w-full bg-[#1f2445] border border-white/10 rounded-xl px-3 py-2 text-sm text-[#f3f5f6] placeholder-[#cfd9e0] outline-none focus:border-brand-400 transition resize-y"
               />
             </div>
             <AttachmentPicker file={payFile} onChange={setPayFile} />

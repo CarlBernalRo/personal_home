@@ -403,8 +403,8 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
         </div>
       )}
 
-      <div className="bg-[#1f252c] border border-white/10 notch-sm overflow-hidden">
-        <div className="grid grid-cols-7 border-b border-white/10 bg-[#282f38]">
+      <div className="bg-[#181c36] border border-white/10 notch-sm overflow-hidden">
+        <div className="grid grid-cols-7 border-b border-white/10 bg-[#1f2445]">
           {WEEKDAYS.map((d, i) => (
             <div
               key={d}
@@ -508,7 +508,7 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
       {/* Mobile: detail of the tapped day */}
       <div className="sm:hidden">
         {pickedDate ? (
-          <div className="bg-[#1f252c] border border-white/10 notch-sm p-3 space-y-2">
+          <div className="bg-[#181c36] border border-white/10 notch-sm p-3 space-y-2">
             <div className="flex items-baseline justify-between gap-2">
               <p className="text-xs font-semibold text-[#f0fae8] capitalize">{format(pickedDate, "EEEE d 'de' MMMM", { locale: es })}</p>
               {dayTotal(pickedItems) > 0 && (
@@ -565,7 +565,7 @@ function DayNumber({ day, isToday, weekend }: { day: number; isToday: boolean; w
       className={clsx(
         'inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full font-mono text-[11px] leading-none',
         isToday
-          ? 'bg-brand-400 text-[#1f252c] font-bold shadow-[0_0_10px_rgba(82,182,154,0.7)]'
+          ? 'bg-brand-400 text-[#181c36] font-bold shadow-[0_0_10px_rgba(82,182,154,0.7)]'
           : weekend ? 'text-brand-300/70' : 'text-[#d3dde3]',
       )}
       aria-label={isToday ? `Hoy, día ${day}` : undefined}
@@ -722,7 +722,7 @@ function Legend() {
         <span className={pill}><Zap size={10} className="text-cyan-300" /> Débito automático</span>
         <span className={clsx(pill, 'border-dashed border-amber-400/40 text-amber-200')}><CalendarClock size={10} /> Ocasional (recordatorio)</span>
         <span className={clsx(pill, 'border-amber-400/40 bg-amber-500/10 text-amber-200')}><Receipt size={10} /> Gasto ocasional registrado</span>
-        <span className={clsx(pill, 'border-dashed border-amber-400/40 text-amber-200')}><Home size={10} /> Deuda de hogar</span>
+        <span className={clsx(pill, 'border-dashed border-amber-400/40 text-amber-200')}><Home size={10} /> Deuda de grupo</span>
         <span className={clsx(pill, 'border-dashed border-slate-300/40 text-slate-200')}><Bell size={10} /> Recordatorio</span>
         <span className={clsx(pill, 'family-row text-[#dcf1eb]')}>Compartido por tu familia</span>
       </div>
@@ -769,7 +769,7 @@ function MoveMenu({ state, viewMonth, onClose, onMove }: {
     }
   }
 
-  const selectCls = 'w-full bg-[#282f38] border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white outline-none focus:border-brand-400'
+  const selectCls = 'w-full bg-[#1f2445] border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white outline-none focus:border-brand-400'
 
   const content = (
     <>
@@ -804,7 +804,7 @@ function MoveMenu({ state, viewMonth, onClose, onMove }: {
             <button
               disabled={busy}
               onClick={() => run(null)}
-              className="flex-1 text-[11px] font-semibold px-2 py-1.5 rounded-lg bg-[#282f38] border border-white/10 text-[#c7ccd1] hover:bg-white/10 transition disabled:opacity-50"
+              className="flex-1 text-[11px] font-semibold px-2 py-1.5 rounded-lg bg-[#1f2445] border border-white/10 text-[#c7ccd1] hover:bg-white/10 transition disabled:opacity-50"
             >
               Restablecer
             </button>
@@ -834,7 +834,7 @@ function MoveMenu({ state, viewMonth, onClose, onMove }: {
       <div className="fixed inset-0 z-40" onClick={onClose} />
       <div
         role="dialog"
-        className="fixed z-50 p-3 space-y-3 bg-[#1f252c] border border-white/15 rounded-xl shadow-2xl"
+        className="fixed z-50 p-3 space-y-3 bg-[#181c36] border border-white/15 rounded-xl shadow-2xl"
         style={{ top: state.top, left: state.left, width: MENU_WIDTH }}
       >
         {content}

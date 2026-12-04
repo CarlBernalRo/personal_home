@@ -124,10 +124,10 @@ export function SidebarDragGhost() {
   const target = drag.over && drag.over !== drag.from ? (drag.over === 'tray' ? 'Soltar en Más accesos' : 'Soltar en la barra') : 'Arrastra a la barra o a Más accesos'
   return createPortal(
     <div className="pointer-events-none fixed z-[90] flex items-center gap-2" style={{ left: drag.x + 10, top: drag.y - 16 }}>
-      <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-brand-400/60 bg-[#282f38] text-brand-300 shadow-[0_8px_24px_rgba(0,0,0,0.6)]">
+      <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-brand-400/60 bg-[#1f2445] text-brand-300 shadow-[0_8px_24px_rgba(0,0,0,0.6)]">
         <Icon size={18} />
       </span>
-      <span className={clsx('whitespace-nowrap rounded-lg px-2 py-1 text-[11px] font-semibold shadow-lg', drag.over && drag.over !== drag.from ? 'bg-brand-500 text-white' : 'bg-[#282f38] text-[#c7ccd1] border border-white/10')}>{target}</span>
+      <span className={clsx('whitespace-nowrap rounded-lg px-2 py-1 text-[11px] font-semibold shadow-lg', drag.over && drag.over !== drag.from ? 'bg-brand-500 text-white' : 'bg-[#1f2445] text-[#c7ccd1] border border-white/10')}>{target}</span>
     </div>,
     document.body,
   )
@@ -139,7 +139,7 @@ function MainIcon({ item, badge, move }: { item: SidebarItem; badge: number; mov
   const dragging = useDrag((s) => s.drag?.item.to === item.to)
   const { to, label, icon: Icon, end, accent, glow, gradient } = item
   return (
-    <SideTip label={`${label} · arrástralo para moverlo`}>
+    <SideTip label={label}>
       <NavLink
         to={to}
         end={end}
@@ -157,7 +157,7 @@ function MainIcon({ item, badge, move }: { item: SidebarItem; badge: number; mov
           <div className="icon-box flex items-center justify-center transition-all w-8 h-8 rounded-lg">
             <Icon size={18} className={clsx('sidebar-icon flex-shrink-0 transition-all duration-300', isActive ? 'text-brand-400' : 'text-[#cfd9e0]')} />
             {badge > 0 && (
-              <span className={clsx('absolute right-0.5 top-0.5 h-4 min-w-[16px] rounded-full px-1 text-center font-mono text-[9px] font-bold leading-4 ring-2 ring-[#1f252c]', to === '/notificaciones' ? 'bg-red-500 text-white' : 'bg-sky-500 text-[#191e24]')} aria-hidden="true">
+              <span className={clsx('absolute right-0.5 top-0.5 h-4 min-w-[16px] rounded-full px-1 text-center font-mono text-[9px] font-bold leading-4 ring-2 ring-[#181c36]', to === '/notificaciones' ? 'bg-red-500 text-white' : 'bg-sky-500 text-[#141830]')} aria-hidden="true">
                 {badgeText(badge)}
               </span>
             )}
@@ -255,7 +255,7 @@ export function SidebarTray({ items }: { items: SidebarItem[] }) {
       {/* points left while closed, right once open */}
       <ChevronLeft size={18} className={clsx('transition-transform duration-200', open && 'rotate-180')} />
       {total > 0 && (
-        <span className={clsx('absolute -right-1 -top-1 h-4 min-w-[16px] rounded-full px-1 text-center font-mono text-[9px] font-bold leading-4 ring-2 ring-[#1f252c]', hasUnread ? 'bg-red-500 text-white' : 'bg-sky-500 text-[#191e24]')} aria-hidden="true">
+        <span className={clsx('absolute -right-1 -top-1 h-4 min-w-[16px] rounded-full px-1 text-center font-mono text-[9px] font-bold leading-4 ring-2 ring-[#181c36]', hasUnread ? 'bg-red-500 text-white' : 'bg-sky-500 text-[#141830]')} aria-hidden="true">
           {badgeText(total)}
         </span>
       )}
@@ -264,12 +264,12 @@ export function SidebarTray({ items }: { items: SidebarItem[] }) {
 
   return (
     <div className="relative flex justify-center" ref={wrapRef} data-drop="tray">
-      {open || drag ? button : <SideTip label={`${label} · arrastra un ícono para moverlo`}>{button}</SideTip>}
+      {open || drag ? button : <SideTip label={label}>{button}</SideTip>}
       {open && (
         <div
           role="menu"
           aria-label="Más accesos"
-          className={clsx('absolute bottom-0 left-full ml-2 z-50 flex items-center justify-center gap-1.5 rounded-2xl border bg-[#1f252c] p-2 shadow-[0_25px_60px_rgba(5,16,24,0.9)] scale-in', drag?.over === 'tray' && drag.from === 'main' ? 'border-brand-400' : 'border-brand-500/25')}
+          className={clsx('absolute bottom-0 left-full ml-2 z-50 flex items-center justify-center gap-1.5 rounded-2xl border bg-[#181c36] p-2 shadow-[0_25px_60px_rgba(5,16,24,0.9)] scale-in', drag?.over === 'tray' && drag.from === 'main' ? 'border-brand-400' : 'border-brand-500/25')}
           style={{ minWidth: width }}
         >
           {tray.map((item) => <TrayIcon key={item.to} item={item} move={move} panelOffset={width + 8} />)}

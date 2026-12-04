@@ -48,7 +48,7 @@ export function OcasionalModal({ open, editing, onClose, salary }: Props) {
     const amount = Number(form.amount)
     const day = form.day.trim() === '' ? null : Number(form.day)
     if (!form.concept.trim()) return setError('Escribe el nombre del gasto')
-    if (form.linked && form.scope === 'specific' && form.householdIds.length === 0) return setError('Elige al menos un hogar')
+    if (form.linked && form.scope === 'specific' && form.householdIds.length === 0) return setError('Elige al menos un grupo')
     if (!form.linked && !(amount > 0)) return setError('Ingresa un monto aproximado mayor a 0')
     if (day !== null && (!Number.isInteger(day) || day < 1 || day > 31)) return setError('El día de pago debe estar entre 1 y 31')
     setSaving(true)
@@ -94,14 +94,14 @@ export function OcasionalModal({ open, editing, onClose, salary }: Props) {
           <label className="flex items-center gap-3 text-xs text-[#c7ccd1] cursor-pointer select-none">
             <input type="checkbox" className="cursor-pointer" checked={form.linked} onChange={(e) => { setForm({ ...form, linked: e.target.checked }); setError(null) }} />
             <span>
-              Es lo que debo en mis hogares
-              <span className="block text-[10px] text-[#cfd9e0]">El valor se calcula con lo que debes en los hogares que elijas, y tus abonos ahí cuentan como pagos. Las deudas con fecha acordada se pintan en esa fecha.</span>
+              Es lo que debo en mis grupos
+              <span className="block text-[10px] text-[#cfd9e0]">El valor se calcula con lo que debes en los grupos que elijas, y tus abonos ahí cuentan como pagos. Las deudas con fecha acordada se pintan en esa fecha.</span>
             </span>
           </label>
           {form.linked ? (
-            <div className="rounded-xl border border-white/10 bg-[#282f38] p-3 space-y-2">
-              <p className="text-xs font-semibold text-[#c7ccd1]">¿De qué hogares?</p>
-              {([['all', 'Todos los hogares asociados'], ['specific', 'Hogares específicos']] as const).map(([value, label]) => (
+            <div className="rounded-xl border border-white/10 bg-[#1f2445] p-3 space-y-2">
+              <p className="text-xs font-semibold text-[#c7ccd1]">¿De qué grupos?</p>
+              {([['all', 'Todos los grupos asociados'], ['specific', 'Grupos específicos']] as const).map(([value, label]) => (
                 <label key={value} className="flex items-center gap-3 text-xs text-[#c7ccd1] cursor-pointer select-none">
                   {/* either/or: choosing one unticks the other, and the chosen one can't be unticked */}
                   <input type="checkbox" className="cursor-pointer" checked={form.scope === value} onChange={() => { setForm({ ...form, scope: value }); setError(null) }} />
@@ -110,7 +110,7 @@ export function OcasionalModal({ open, editing, onClose, salary }: Props) {
               ))}
               {form.scope === 'specific' && (
                 <div className="pl-6 space-y-1.5">
-                  {myHouseholds.filter((h) => !h.archived).length === 0 && <p className="text-[11px] text-[#cfd9e0]">No encontré hogares asociados a tu cuenta.</p>}
+                  {myHouseholds.filter((h) => !h.archived).length === 0 && <p className="text-[11px] text-[#cfd9e0]">No encontré grupos asociados a tu cuenta.</p>}
                   {myHouseholds.filter((h) => !h.archived).map((h) => (
                     <label key={h.id} className="flex items-center gap-3 text-xs text-[#c7ccd1] cursor-pointer select-none">
                       <input

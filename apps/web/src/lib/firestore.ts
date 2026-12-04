@@ -597,7 +597,7 @@ export async function deleteHousehold(householdId: string, userId: string) {
   // The rules only let whoever created the household delete it. Checked first: otherwise the records below would be
   // wiped and the final delete refused, leaving a household that is empty for everyone.
   const hh = await getDoc(doc(db, 'households', householdId))
-  if (hh.exists() && hh.data().createdBy !== userId) throw new Error('Solo quien creó el hogar puede eliminarlo')
+  if (hh.exists() && hh.data().createdBy !== userId) throw new Error('Solo quien creó el grupo puede eliminarlo')
   await updateDoc(doc(db, 'users', userId), { householdIds: arrayRemove(householdId) })
   const q    = query(collection(db, 'householdDebts'), where('householdId', '==', householdId))
   const snap = await getDocs(q)
@@ -1026,7 +1026,7 @@ export async function createHouseholdExpense(
   if (ownContribution && !opts.fixedLink) {
     const accountId = data.registeredByAccountId || undefined
     batch.set(doc(collection(db, 'expenses')), {
-      userId: data.registeredBy, description: `Aporte a "${data.description}" (hogar)`, amount: ownContribution.amount,
+      userId: data.registeredBy, description: `Aporte a "${data.description}" (grupo)`, amount: ownContribution.amount,
       householdExpenseId: expenseRef.id, category: 'otro', date: Timestamp.fromDate(data.date), type: 'variable', isRecurring: false, tracked: true,
       ...(accountId ? { accountId } : {}), createdAt: serverTimestamp(),
     })
@@ -1076,7 +1076,7 @@ export async function confirmExpenseContribution(expenseId: string, memberId: st
     }
 
     tx.set(doc(collection(db, 'expenses')), {
-      userId: memberId, description: `Aporte a "${description}" (hogar)`, amount: c.amount, householdExpenseId: expenseId,
+      userId: memberId, description: `Aporte a "${description}" (grupo)`, amount: c.amount, householdExpenseId: expenseId,
       category: 'otro', date: Timestamp.fromDate(date),
       type: 'variable', isRecurring: false, tracked: true, ...(accountId ? { accountId } : {}), createdAt: serverTimestamp(),
     })
@@ -1552,11 +1552,11 @@ export async function confirmPendingMovement(pm: PendingMovement, accountId?: st
     const fe = await getDoc(doc(db, 'fixedExpenses', pm.fixedExpenseId)).catch(() => null)
     fixedShared = ((fe?.exists() ? fe.data().sharedWith : null) as string[] | null) ?? []
   } else if (pm.kind === 'abono') {
-    if (!pm.householdId) throw new Error('Falta saber a qué hogar corresponde')
+    if (!pm.householdId) throw new Error('Falta saber a qué grupo corresponde')
     hh = await getHousehold(pm.householdId)
     members = ((hh?.members as string[] | undefined) ?? [])
-    if (!hh || !members.includes(pm.userId)) throw new Error('Ya no perteneces a ese hogar. Descarta este movimiento.')
-    if (pm.creditorId && !members.includes(pm.creditorId)) throw new Error('La persona a la que pagaste ya no está en el hogar. Descarta este movimiento.')
+    if (!hh || !members.includes(pm.userId)) throw new Error('Ya no perteneces a ese grupo. Descarta este movimiento.')
+    if (pm.creditorId && !members.includes(pm.creditorId)) throw new Error('La persona a la que pagaste ya no está en el grupo. Descarta este movimiento.')
     // the debts as they are NOW: another payment may have changed what is owed since the screenshot was sent
     const debts = householdDebtsWithCredit((await getHouseholdDebts(pm.householdId, true)) as any[], members, { netted: isNettedHousehold(hh) })
     if (pm.targetDebtId && !debts.some((d) => d.id === pm.targetDebtId && isPendingDebt(d))) throw new Error('Esa deuda ya está saldada. Descarta este movimiento.')
@@ -1567,12 +1567,12 @@ export async function confirmPendingMovement(pm: PendingMovement, accountId?: st
   } else if (pm.kind === 'received') {
     // one person of the household paid another (the user, or anyone else): the abono the household screen writes when
     // "¿Quién abona?" is someone other than the person registering it. Old ones (no creditor) were paid to the user.
-    if (!pm.householdId || !pm.debtorId) throw new Error('Falta saber quién pagó y en qué hogar')
+    if (!pm.householdId || !pm.debtorId) throw new Error('Falta saber quién pagó y en qué grupo')
     receiver = pm.creditorId ?? pm.userId
     hh = await getHousehold(pm.householdId)
     members = ((hh?.members as string[] | undefined) ?? [])
-    if (!hh || !members.includes(pm.userId)) throw new Error('Ya no perteneces a ese hogar. Descarta este movimiento.')
-    if (!members.includes(pm.debtorId) || !members.includes(receiver)) throw new Error('Esa persona ya no está en el hogar. Descarta este movimiento.')
+    if (!hh || !members.includes(pm.userId)) throw new Error('Ya no perteneces a ese grupo. Descarta este movimiento.')
+    if (!members.includes(pm.debtorId) || !members.includes(receiver)) throw new Error('Esa persona ya no está en el grupo. Descarta este movimiento.')
     const debts = householdDebtsWithCredit((await getHouseholdDebts(pm.householdId, true)) as any[], members, { netted: isNettedHousehold(hh) })
     if (pm.targetDebtId && !debts.some((d) => d.id === pm.targetDebtId && isPendingDebt(d))) throw new Error('Esa deuda ya está saldada. Descarta este movimiento.')
     plan = planAbono({ debts, members, debtor: pm.debtorId, creditor: receiver, targetDebtId: pm.targetDebtId ?? null, amount: pm.amount, category: 'otros_hogar' })
@@ -1614,7 +1614,7 @@ export async function confirmPendingMovement(pm: PendingMovement, accountId?: st
       // exactly what confirming a payment received does. Paid to someone else, none of the user's money moves: a real
       // member confirms it in their app like any payment made to them; a guest can't, so theirs is taken as it is.
       const guestIds = (hh!.guestIds as string[] | undefined) ?? []
-      const fromName = ((hh!.memberNames as Record<string, string> | undefined) ?? {})[pm.debtorId!] || 'alguien del hogar'
+      const fromName = ((hh!.memberNames as Record<string, string> | undefined) ?? {})[pm.debtorId!] || 'alguien del grupo'
       const incomeRef = doc(collection(db, 'incomes'))
       if (receiver === pm.userId) {
         tx.set(incomeRef, {
@@ -1710,9 +1710,9 @@ async function confirmPendingSharedExpense(pm: PendingMovement, account: string 
   if (!pm.householdId || !pm.split || !pm.payers?.length) throw new Error('Faltan datos del gasto compartido')
   const hh = await getHousehold(pm.householdId)
   const members = ((hh?.members as string[] | undefined) ?? [])
-  if (!hh || !members.includes(pm.userId)) throw new Error('Ya no perteneces a ese hogar. Descarta este movimiento.')
+  if (!hh || !members.includes(pm.userId)) throw new Error('Ya no perteneces a ese grupo. Descarta este movimiento.')
   const gone = [...pm.split.shares.map((s) => s.memberId), ...pm.payers.map((p) => p.memberId)].filter((m) => !members.includes(m))
-  if (gone.length) throw new Error('Alguien del reparto ya no está en el hogar. Descarta este movimiento y regístralo desde Hogar.')
+  if (gone.length) throw new Error('Alguien del reparto ya no está en el grupo. Descarta este movimiento y regístralo desde Cuentas compartidas.')
   const pmRef = doc(db, 'pendingMovements', pm.id)
   const snap = await getDoc(pmRef)
   if (!snap.exists()) throw new Error('Ese movimiento ya no existe')

@@ -9,8 +9,8 @@ const KIND = {
   income: { label: 'Ingreso', icon: Wallet, border: 'border-l-emerald-400', iconBox: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300', chip: 'text-emerald-300', sign: '+' },
   fixed: { label: 'Gasto fijo', icon: CalendarClock, border: 'border-l-sky-400', iconBox: 'border-sky-400/30 bg-sky-400/10 text-sky-300', chip: 'text-sky-300', sign: '-' },
   occasional: { label: 'Gasto adicional', icon: ShoppingBag, border: 'border-l-amber-400', iconBox: 'border-amber-400/30 bg-amber-400/10 text-amber-300', chip: 'text-amber-300', sign: '-' },
-  abono: { label: 'Abono al hogar', icon: Home, border: 'border-l-violet-400', iconBox: 'border-violet-400/30 bg-violet-400/10 text-violet-300', chip: 'text-violet-300', sign: '-' },
-  received: { label: 'Pago en el hogar', icon: Home, border: 'border-l-emerald-400', iconBox: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300', chip: 'text-emerald-300', sign: '+' },
+  abono: { label: 'Abono al grupo', icon: Home, border: 'border-l-violet-400', iconBox: 'border-violet-400/30 bg-violet-400/10 text-violet-300', chip: 'text-violet-300', sign: '-' },
+  received: { label: 'Pago en el grupo', icon: Home, border: 'border-l-emerald-400', iconBox: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300', chip: 'text-emerald-300', sign: '+' },
   shared: { label: 'Gasto compartido', icon: Home, border: 'border-l-violet-400', iconBox: 'border-violet-400/30 bg-violet-400/10 text-violet-300', chip: 'text-violet-300', sign: '-' },
 } as const
 
@@ -27,7 +27,7 @@ export function PendingMovementCard({ pm, onNavigate }: { pm: PendingMovement; o
       onClick={() => { navigate('/pendientes'); onNavigate?.() }}
       aria-label={`${k.label}: ${pm.concept || k.label}, ${formatCOP(pm.amount)}`}
       className={clsx(
-        'w-full flex items-start gap-3 rounded-2xl border border-white/10 border-l-4 bg-[#282f38] p-3 text-left transition hover:bg-[#282f38]/70',
+        'w-full flex items-start gap-3 rounded-2xl border border-white/10 border-l-4 bg-[#1f2445] p-3 text-left transition hover:bg-[#1f2445]/70',
         'focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400 focus-visible:outline-offset-2',
         k.border,
       )}

@@ -19,7 +19,7 @@ const ZONES: { id: string; label: string; hint: string }[] = [
   { id: 'sueldo', label: 'Sueldo', hint: 'Día de pago y presupuesto' },
   { id: 'fijos',  label: 'Fijos',  hint: 'Pagos por vencer o vencidos' },
   { id: 'gastos', label: 'Gastos', hint: 'Presupuestos variables' },
-  { id: 'hogar',  label: 'Hogar',  hint: 'Deudas, abonos y pagos recibidos' },
+  { id: 'hogar',  label: 'Cuentas compartidas',  hint: 'Deudas, abonos y pagos recibidos' },
   { id: 'familia', label: 'Familia', hint: 'Solicitudes para entrar y transferencias de tus familiares' },
   { id: 'recordatorios', label: 'Recordatorios', hint: 'El día de cada recordatorio tuyo o compartido contigo' },
 ]
@@ -133,13 +133,13 @@ export function TelegramForm() {
   const urgent = remaining < 60_000
 
   return (
-    <div className="rounded-2xl bg-[#1f252c] border border-white/10 p-5 sm:p-6 space-y-3 shadow-xl">
+    <div className="rounded-2xl bg-[#181c36] border border-white/10 p-5 sm:p-6 space-y-3 shadow-xl">
       <div className="flex items-center gap-2">
         <Send size={14} className="text-brand-400" />
         <p className="font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold">Avisos por Telegram</p>
       </div>
       <p className="text-xs text-[#cfd9e0]">
-        Recibe en Telegram las mismas notificaciones de la app: pagos recibidos, deudas y abonos del hogar, vencimientos. Los avisos llegan cada hora, no al instante.
+        Recibe en Telegram las mismas notificaciones de la app: pagos recibidos, deudas y abonos del grupo, vencimientos. Los avisos llegan cada hora, no al instante.
       </p>
 
       {!BOT ? (
@@ -155,12 +155,12 @@ export function TelegramForm() {
             </button>
           </div>
 
-          <div className="space-y-2">
+          <div className="stagger space-y-2">
             <p className="text-xs font-semibold text-[#d3dde3]">¿De qué quieres recibir avisos?</p>
             {ZONES.map((z) => {
               const on = zones.includes(z.id)
               return (
-                <label key={z.id} className={clsx('flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border cursor-pointer select-none transition', on ? 'bg-brand-500/10 border-brand-500/40' : 'bg-[#282f38] border-white/10')}>
+                <label key={z.id} className={clsx('flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border cursor-pointer select-none transition', on ? 'bg-brand-500/10 border-brand-500/40' : 'bg-[#1f2445] border-white/10')}>
                   <span className="min-w-0">
                     <span className="block text-sm text-[#f3f5f6]">{z.label}</span>
                     <span className="block text-[11px] text-[#cfd9e0]">{z.hint}</span>
@@ -173,7 +173,7 @@ export function TelegramForm() {
           <FormActions onSave={saveZones} onCancel={() => setZones(saved)} saving={busy} disabled={!dirty} saveLabel="Guardar los avisos que quiero recibir" />
         </div>
       ) : waiting ? (
-        <div className="overflow-hidden rounded-2xl border border-sky-300/20 bg-[#282f38]">
+        <div className="overflow-hidden rounded-2xl border border-sky-300/20 bg-[#1f2445]">
           {/* status + countdown */}
           <div className="flex items-center justify-between gap-3 px-4 pt-3.5">
             <p className="flex items-center gap-2 text-sm font-semibold text-sky-100">
@@ -205,7 +205,7 @@ export function TelegramForm() {
                 type="button"
                 onClick={() => copy(`/start ${code}`, 'Mensaje copiado')}
                 title="Copiar el mensaje"
-                className="flex w-full items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#1f252c] px-3 py-2 text-left font-mono text-[13px] text-[#f3f5f6] transition hover:border-sky-300/40"
+                className="flex w-full items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#181c36] px-3 py-2 text-left font-mono text-[13px] text-[#f3f5f6] transition hover:border-sky-300/40"
               >
                 <span className="truncate">/start {code}</span>
                 <Copy size={13} className="flex-shrink-0 text-[#cfd9e0]" />
@@ -227,7 +227,7 @@ export function TelegramForm() {
           <Button type="button" notched disabled={busy} onClick={generate}><Link2 size={14} /> Generar código nuevo</Button>
         </div>
       ) : (
-        <div className="space-y-3 rounded-2xl border border-white/10 bg-[#282f38] p-4">
+        <div className="space-y-3 rounded-2xl border border-white/10 bg-[#1f2445] p-4">
           <p className="text-xs text-[#c7ccd1]">
             Genera un código, ábrelo en Telegram y toca <b>Iniciar</b>. El código es personal, dura 5 minutos y sirve una sola vez.
           </p>

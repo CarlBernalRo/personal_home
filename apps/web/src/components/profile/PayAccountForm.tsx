@@ -7,7 +7,7 @@ import { useAuthStore } from '@/store/auth'
 import { getAccounts, updateUserProfile } from '@/lib/firestore'
 import { formatCOP } from '@/shared'
 
-const selectCls = 'w-full bg-[#282f38] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-[#f3f5f6] outline-none focus:border-brand-400 transition'
+const selectCls = 'w-full bg-[#1f2445] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-[#f3f5f6] outline-none focus:border-brand-400 transition'
 
 /** The account offered first whenever a payment is made; it can still be changed at that moment. */
 export function PayAccountForm() {
@@ -42,7 +42,7 @@ export function PayAccountForm() {
   }
 
   return (
-    <div className="rounded-2xl bg-[#1f252c] border border-white/10 p-5 sm:p-6 space-y-3 shadow-xl">
+    <div className="rounded-2xl bg-[#181c36] border border-white/10 p-5 sm:p-6 space-y-3 shadow-xl">
       <div className="flex items-center gap-2">
         <Landmark size={14} className="text-brand-400" />
         <p className="font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold">Cuenta para pagos</p>

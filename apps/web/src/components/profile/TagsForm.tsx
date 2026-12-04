@@ -9,7 +9,7 @@ import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { useTags } from '@/hooks/useTags'
 import { TAG_COLORS } from '@/shared'
 
-const card = 'rounded-2xl bg-[#1f252c] border border-white/10 p-5 sm:p-6 space-y-4 shadow-xl'
+const card = 'rounded-2xl bg-[#181c36] border border-white/10 p-5 sm:p-6 space-y-4 shadow-xl'
 
 function ColorRow({ value, onChange }: { value: string; onChange: (c: string) => void }) {
   return (
@@ -69,7 +69,7 @@ export function TagsForm() {
         {tags.length === 0 ? (
           <p className="text-sm text-[#d3dde3]">Aún no tienes etiquetas. También puedes crearlas al editar un gasto.</p>
         ) : (
-          <ul className="divide-y divide-white/[0.06]">
+          <ul className="stagger divide-y divide-white/[0.06]">
             {tags.map((t) => (
               <li key={t.id} className="py-2.5">
                 {editing?.id === t.id ? (

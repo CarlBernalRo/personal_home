@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
 import { useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -10,7 +11,7 @@ import { clsx } from 'clsx'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { Input } from '@/components/ui/Input'
-import { SkeletonList } from '@/components/ui/Skeleton'
+import { Skeleton, SkeletonBlock, SkeletonList } from '@/components/ui/Skeleton'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { MobileSectionBar, useMobileSections } from '@/components/ui/MobileSections'
 import { CurvedScrollContainer } from '@/components/ui/CurvedScrollContainer'
@@ -60,7 +61,7 @@ const joinSchema      = z.object({ code: z.string().min(6).max(6) })
 type HHForm   = z.infer<typeof householdSchema>
 type JoinForm = z.infer<typeof joinSchema>
 
-const framed = 'rounded-3xl border border-white/10 bg-[#191e24]/85'
+const framed = 'rounded-3xl border border-white/[0.14] glass-panel'
 const scrollProps = {
   contentClassName: 'max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 lg:py-4 lg:!pl-4 lg:!pr-6',
   corners: 'both' as const,
@@ -211,8 +212,8 @@ export default function HouseholdPage() {
         // make sure my own photo is in every household I belong to (the others see me with it)
         syncMemberPhotos(hhs as any[], user!.uid, user!.photoURL)
       } catch (err) {
-        console.error('Error cargando hogares:', err)
-        showToast('No se pudieron cargar los hogares', 'error')
+        console.error('Error cargando grupos:', err)
+        showToast('No se pudieron cargar los grupos', 'error')
       } finally {
         setLoading(false)
       }
@@ -369,8 +370,8 @@ export default function HouseholdPage() {
     try {
       id = (await createHousehold(user.uid, data.name, myDisplayName, user.photoURL)).id
     } catch (err) {
-      console.error('Error creando hogar:', err)
-      showToast('Error al crear hogar', 'error')
+      console.error('Error creando grupo:', err)
+      showToast('Error al crear grupo', 'error')
       setSaving(false)
       return
     }
@@ -383,10 +384,10 @@ export default function HouseholdPage() {
       setHouseholds(hhs)
       setActiveId(id)
       hhForm.reset(); setOpenCreate(false)
-      showToast('Hogar creado', 'success')
+      showToast('Grupo creado', 'success')
     } catch (err) {
-      console.error('Hogar creado, pero falló al refrescar la vista:', err)
-      showToast('Hogar creado — recarga la página para verlo', 'info')
+      console.error('Grupo creado, pero falló al refrescar la vista:', err)
+      showToast('Grupo creado — recarga la página para verlo', 'info')
       hhForm.reset(); setOpenCreate(false)
     } finally {
       setSaving(false)
@@ -400,7 +401,7 @@ export default function HouseholdPage() {
     try {
       id = (await joinHousehold(user.uid, data.code, myDisplayName, user.photoURL)).id
     } catch (err: any) {
-      console.error('Error al unirse al hogar:', err)
+      console.error('Error al unirse al grupo:', err)
       joinForm.setError('code', { message: err?.message ?? 'Código inválido' })
       setSaving(false)
       return
@@ -412,10 +413,10 @@ export default function HouseholdPage() {
       setHouseholds(hhs)
       setActiveId(id)
       joinForm.reset(); setOpenJoin(false)
-      showToast('Te uniste al hogar', 'success')
+      showToast('Te uniste al grupo', 'success')
     } catch (err) {
-      console.error('Te uniste al hogar, pero falló al refrescar la vista:', err)
-      showToast('Te uniste al hogar — recarga la página para verlo', 'info')
+      console.error('Te uniste al grupo, pero falló al refrescar la vista:', err)
+      showToast('Te uniste al grupo — recarga la página para verlo', 'info')
       joinForm.reset(); setOpenJoin(false)
     } finally {
       setSaving(false)
@@ -513,19 +514,19 @@ export default function HouseholdPage() {
   // Putting a household away hides it from the main list and the dashboard for everyone; nothing is deleted.
   async function handleToggleArchive(id: string, archive: boolean) {
     if (!user) return
-    const name = (households.find((h) => h.id === id)?.name as string) || 'este hogar'
+    const name = (households.find((h) => h.id === id)?.name as string) || 'este grupo'
     const ok = await ask(
       archive
         ? `¿Inactivar "${name}"? Sale de la lista principal y del inicio para todos sus integrantes. No se borra nada y se puede reactivar cuando quieras.`
         : `¿Reactivar "${name}"? Vuelve a la lista principal para todos sus integrantes.`,
-      { title: archive ? 'Inactivar hogar' : 'Reactivar hogar', confirmLabel: archive ? 'Inactivar' : 'Reactivar' },
+      { title: archive ? 'Inactivar grupo' : 'Reactivar grupo', confirmLabel: archive ? 'Inactivar' : 'Reactivar' },
     )
     if (!ok) return
     try {
       await setHouseholdArchived(id, archive, user.uid)
       showToast(archive ? `"${name}" quedó inactivo` : `"${name}" está activo otra vez`, 'success')
     } catch {
-      showToast('No se pudo cambiar el estado del hogar', 'error')
+      showToast('No se pudo cambiar el estado del grupo', 'error')
     }
   }
 
@@ -536,13 +537,13 @@ export default function HouseholdPage() {
       await renameHousehold(activeId, renameVal.trim())
       setHouseholds((prev) => prev.map((h) => h.id === activeId ? { ...h, name: renameVal.trim() } : h))
       setOpenSettings(false)
-      showToast('Hogar renombrado', 'edit')
+      showToast('Grupo renombrado', 'edit')
     } catch { showToast('Error al renombrar', 'error') }
     finally { setSaving(false) }
   }
 
   async function handleAddGuest(name: string) {
-    if (!activeId) throw new Error('Elige un hogar primero')
+    if (!activeId) throw new Error('Elige un grupo primero')
     const { id: guestId } = await addGuestMember(activeId, name)
     // the live listener on the household may have brought the guest in already: never list them twice
     const withGuest = (ids: string[] | undefined) => [...new Set([...(ids ?? []), guestId])]
@@ -574,7 +575,7 @@ export default function HouseholdPage() {
 
   async function handleDeleteHousehold() {
     if (!user || !activeId) return
-    if (!(await ask('¿Eliminar el hogar? Esto borrará TODOS los registros de deudas compartidas y no se puede deshacer.', { title: 'Eliminar hogar', confirmLabel: 'Eliminar hogar' }))) return
+    if (!(await ask('¿Eliminar el grupo? Esto borrará TODOS los registros de deudas compartidas y no se puede deshacer.', { title: 'Eliminar grupo', confirmLabel: 'Eliminar grupo' }))) return
     setSaving(true)
     try {
       await deleteHousehold(activeId, user.uid)
@@ -585,8 +586,8 @@ export default function HouseholdPage() {
       setActiveId((hhs[0]?.id as string) ?? null)
       setDebts([])
       setOpenSettings(false)
-      showToast('Hogar eliminado', 'delete')
-    } catch (e: any) { showToast(e?.message ?? 'Error al eliminar hogar', 'error') }
+      showToast('Grupo eliminado', 'delete')
+    } catch (e: any) { showToast(e?.message ?? 'Error al eliminar grupo', 'error') }
     finally { setSaving(false) }
   }
 
@@ -987,9 +988,16 @@ export default function HouseholdPage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col gap-5 lg:flex-row fade-in">
-        <div className="h-64 lg:w-[32%] rounded-3xl skeleton" />
-        <div className="h-64 lg:flex-1 rounded-3xl skeleton" />
+      <div className="flex flex-col gap-5 fade-in lg:flex-row lg:h-full lg:min-h-0" role="status" aria-label="Cargando cuentas compartidas">
+        <div className="space-y-4 rounded-3xl border border-white/[0.14] glass-panel p-4 lg:w-[32%] lg:min-w-[340px] lg:overflow-hidden">
+          <Skeleton className="h-8 w-2/3" />
+          <Skeleton className="h-10 w-full" />
+          <SkeletonList count={3} />
+        </div>
+        <div className="space-y-4 rounded-3xl border border-white/[0.14] glass-panel p-4 lg:flex-1 lg:overflow-hidden">
+          <SkeletonBlock figure lines={1} />
+          <SkeletonList count={4} />
+        </div>
       </div>
     )
   }
@@ -1001,17 +1009,17 @@ export default function HouseholdPage() {
         onClick={() => withTransition(() => setActiveId(null))}
         className="flex items-center gap-1.5 text-xs font-semibold text-[#d3dde3] hover:text-white transition mb-2"
       >
-        <ArrowLeft size={13} /> Hogares
+        <ArrowLeft size={13} /> Cuentas compartidas
       </button>
       {household.archivedAt && (
         <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-[#c7ccd1]">
-          <span>Este hogar está inactivo: no aparece en la lista principal ni en el inicio.</span>
+          <span>Este grupo está inactivo: no aparece en la lista principal ni en el inicio.</span>
           <button type="button" onClick={() => handleToggleArchive(activeId as string, false)} className="font-semibold text-brand-300 hover:text-brand-200 whitespace-nowrap">Reactivar</button>
         </div>
       )}
       <div className="inline-flex items-center gap-1.5 px-2 py-0.5 mb-1 notch-sm bg-white/[0.04] border border-white/[0.08]">
         <Home size={11} className="text-brand-400" />
-        <span className="font-pixel text-[8px] text-brand-400 uppercase tracking-widest">Hogar</span>
+        <span className="font-pixel text-[8px] text-brand-400 uppercase tracking-widest">Cuentas compartidas</span>
       </div>
       <h1 className="text-2xl font-bold tracking-tight break-words">{household.name as string}</h1>
       <p className="hidden lg:block text-xs text-[#d3dde3] mt-1">Cuentas compartidas: gastos que se dividen, abonos y cruces entre ustedes.</p>
@@ -1024,7 +1032,7 @@ export default function HouseholdPage() {
       <button
         type="button"
         onClick={() => setOpenReport(true)}
-        className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#282f38] px-3 py-2 text-xs font-semibold text-[#c7ccd1] transition hover:bg-white/10 hover:text-white"
+        className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#1f2445] px-3 py-2 text-xs font-semibold text-[#c7ccd1] transition hover:bg-white/10 hover:text-white"
         title="Cuánto debe cada persona"
         aria-label="Reporte"
       >
@@ -1063,7 +1071,7 @@ export default function HouseholdPage() {
         className="flex-1 min-w-[150px] max-lg:min-w-[30%] max-lg:px-2"
         title={crossed
           ? (myPlanPays ? 'Registrar tus pagos según el plan' : 'Según el plan no tienes pagos pendientes')
-          : (myOwes > 0 ? 'Abonar a tus deudas del hogar' : 'Cuentas al día: no tienes nada que abonar')}
+          : (myOwes > 0 ? 'Abonar a tus deudas del grupo' : 'Cuentas al día: no tienes nada que abonar')}
       >
         <Coins size={15} className="text-brand-400" /> Abonar
       </Button>
@@ -1100,7 +1108,7 @@ export default function HouseholdPage() {
             {actions}
           </div>
           <MobileSectionBar
-            label="Secciones del hogar"
+            label="Secciones del grupo"
             anchor={sections.anchor}
             active={selectedDebt ? null : mobileView}
             onOpen={openSection}
@@ -1128,13 +1136,13 @@ export default function HouseholdPage() {
                 <PendingContributionsCard items={myPendingContributions} accounts={accounts} onDone={() => { reloadDebts(); loadAccounts() }} />
 
                 {people.length <= 1 && (
-                  <div className="rounded-xl border border-white/10 bg-[#282f38] p-3">
+                  <div className="rounded-xl border border-white/10 bg-[#1f2445] p-3">
                     <p className="text-sm text-[#f0fae8]">Ningún co-titular unido aún.</p>
                     <p className="text-xs text-brand-300 font-mono mt-1">Código: {household.inviteCode as string}</p>
                   </div>
                 )}
 
-                <div className="notch bg-[#1f252c] border border-white/10 shadow-xl divide-y divide-white/10 overflow-clip">
+                <div className="stagger notch bg-[#181c36] border border-white/10 shadow-xl divide-y divide-white/10 overflow-clip">
                   <PersonCard
                     bare
                     name={myName}
@@ -1168,7 +1176,7 @@ export default function HouseholdPage() {
                       bare
                       key={uid}
                       name={nameOf(uid)}
-                      role={isGuest(uid) ? 'Sin cuenta en la app' : multi ? 'Integrante del hogar' : 'Co-titular hogar'}
+                      role={isGuest(uid) ? 'Sin cuenta en la app' : multi ? 'Integrante del grupo' : 'Co-titular grupo'}
                       isGuest={isGuest(uid)}
                       photoURL={photoOf(uid)}
                       color={colorOf(uid)}
@@ -1205,7 +1213,7 @@ export default function HouseholdPage() {
             <div className="max-lg:hidden flex flex-wrap items-center justify-between gap-3 flex-shrink-0">
               {!selectedDebt ? (
                 <p className="font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold">
-                  Historial del hogar
+                  Historial del grupo
                 </p>
               ) : (
                 <p className="font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold">
@@ -1238,13 +1246,20 @@ export default function HouseholdPage() {
               ) : (
                 <>
                   <div className="flex-shrink-0 border-b border-white/10 p-5 space-y-3">
+                    {debtsLoading ? (
+                      <div className="space-y-2" aria-hidden="true">
+                        <Skeleton className="h-3 w-44" />
+                        <Skeleton className="h-8 w-52" />
+                        <Skeleton className="h-2 w-full" />
+                      </div>
+                    ) : (<>
                     <div className="flex items-end justify-between gap-3">
                       <div>
                         <p className="font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold flex items-center gap-1.5">
-                          Actividad total del hogar
-                          <Tip text="Todo lo que se ha registrado alguna vez, en bruto, antes de restar abonos o cruces — distinto del Balance del hogar, que ya muestra lo pendiente hoy." />
+                          Actividad total del grupo
+                          <Tip text="Todo lo que se ha registrado alguna vez, en bruto, antes de restar abonos o cruces — distinto del Balance del grupo, que ya muestra lo pendiente hoy." />
                         </p>
-                        <p className="text-2xl font-bold font-mono tabular-nums text-brand-300">{formatCOP(totalGen)}</p>
+                        <p className="text-2xl font-bold font-mono tabular-nums text-brand-300"><AnimatedNumber value={totalGen} format={formatCOP} sensitive={false} fromZero duration={900} /></p>
                       </div>
                       <span className="text-xs font-mono text-[#cfd9e0]">{allRows.length} {allRows.length === 1 ? 'movimiento' : 'movimientos'}</span>
                     </div>
@@ -1259,12 +1274,13 @@ export default function HouseholdPage() {
                             <button type="button" onClick={() => setOpenReport(true)} className="inline-flex items-center gap-1 font-mono font-bold text-amber-300 hover:underline" title="Ver el reporte de cuentas">
                               {formatCOP(settlement.toMove)} por pagar entre todos
                             </button>
-                            <Tip text={nettedHousehold ? 'Es lo que realmente tiene que cambiar de manos para que todos queden a mano: este hogar cruzó sus cuentas, así que ya descuenta lo que unos se deben con otros.' : 'Es la suma de lo que cada quien todavía le debe a cada otro, deuda por deuda. Nada se compensa solo: cruzar dos deudas se elige en Caminos.'} />
+                            <Tip text={nettedHousehold ? 'Es lo que realmente tiene que cambiar de manos para que todos queden a mano: este grupo cruzó sus cuentas, así que ya descuenta lo que unos se deben con otros.' : 'Es la suma de lo que cada quien todavía le debe a cada otro, deuda por deuda. Nada se compensa solo: cruzar dos deudas se elige en Caminos.'} />
                           </span>
                         </div>
                         <ProgressBar value={progress} size="sm" />
                       </div>
                     )}
+                    </>)}
                   </div>
 
                   <div className="max-lg:hidden flex-shrink-0 flex items-center gap-1.5 border-b border-white/10 px-5 py-2" role="tablist" aria-label="Vista del historial">
@@ -1348,9 +1364,9 @@ export default function HouseholdPage() {
       )}
 
       {/* Create / join stay reachable from the picker (no household yet) and from the menu (one open) */}
-      <Modal open={openCreate} onClose={() => setOpenCreate(false)} title="Crear hogar">
+      <Modal open={openCreate} onClose={() => setOpenCreate(false)} title="Crear grupo">
         <form onSubmit={hhForm.handleSubmit(onCreateHousehold)} className="space-y-4">
-          <Input label="Nombre del hogar" placeholder="ej. Mi casa, Apartamento, Familia…" {...hhForm.register('name')} error={hhForm.formState.errors.name?.message} />
+          <Input label="Nombre del grupo" placeholder="ej. Mi casa, Apartamento, Familia…" {...hhForm.register('name')} error={hhForm.formState.errors.name?.message} />
           <div className="modal-actions flex gap-2">
             <Button type="button" variant="secondary" className="flex-1" onClick={() => setOpenCreate(false)}>Cancelar</Button>
             <Button type="submit" notched className="flex-1" disabled={saving}>{saving ? 'Creando…' : 'Crear'}</Button>
@@ -1358,7 +1374,7 @@ export default function HouseholdPage() {
         </form>
       </Modal>
 
-      <Modal open={openJoin} onClose={() => setOpenJoin(false)} title="Unirme a un hogar">
+      <Modal open={openJoin} onClose={() => setOpenJoin(false)} title="Unirme a un grupo">
         <form onSubmit={joinForm.handleSubmit(onJoinHousehold)} className="space-y-4">
           <Input label="Código de invitación" placeholder="ABC123" maxLength={6} className="uppercase" {...joinForm.register('code')} error={joinForm.formState.errors.code?.message} />
           <div className="modal-actions flex gap-2">

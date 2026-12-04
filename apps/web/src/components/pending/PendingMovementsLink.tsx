@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { SkeletonRows } from '@/components/ui/Skeleton'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { Inbox, PackageCheck } from 'lucide-react'
@@ -83,7 +84,7 @@ export function PendingMovementsLink({ variant = 'mobile', panelOffset = 0, tipP
     >
       <Inbox size={variant === 'mobile' ? 19 : 17} />
       {n > 0 && (
-        <span className="absolute -right-1 -top-1 h-4 min-w-[16px] rounded-full bg-sky-500 px-1 text-center font-mono text-[9px] font-bold leading-4 text-[#191e24] ring-2 ring-[#1f252c]" aria-hidden="true">
+        <span className="absolute -right-1 -top-1 h-4 min-w-[16px] rounded-full bg-sky-500 px-1 text-center font-mono text-[9px] font-bold leading-4 text-[#141830] ring-2 ring-[#181c36]" aria-hidden="true">
           {badge}
         </span>
       )}
@@ -97,7 +98,7 @@ export function PendingMovementsLink({ variant = 'mobile', panelOffset = 0, tipP
       {open && isMobile && (
         <Modal open onClose={() => setOpen(false)} title={n > 0 ? `Pendientes por confirmar · ${n}` : 'Pendientes por confirmar'}>
           {loading && latest.length === 0 ? (
-            <p className="text-xs text-[#cfd9e0] text-center py-8">Cargando…</p>
+            <SkeletonRows />
           ) : latest.length === 0 ? (
             <div className="text-center py-6 px-4">
               <PackageCheck size={26} className="mx-auto text-[#cfd9e0] mb-2" aria-hidden="true" />
@@ -112,7 +113,7 @@ export function PendingMovementsLink({ variant = 'mobile', panelOffset = 0, tipP
           <button
             type="button"
             onClick={() => { navigate('/pendientes'); setOpen(false) }}
-            className="block w-full text-center rounded-xl border border-white/10 bg-[#282f38] px-4 py-2.5 text-xs font-semibold text-brand-300"
+            className="block w-full text-center rounded-xl border border-white/10 bg-[#1f2445] px-4 py-2.5 text-xs font-semibold text-brand-300"
           >
             Ver todas
           </button>
@@ -124,7 +125,7 @@ export function PendingMovementsLink({ variant = 'mobile', panelOffset = 0, tipP
           ref={panelRef}
           role="dialog"
           aria-label="Pendientes por confirmar"
-          className="fixed z-[60] flex flex-col rounded-2xl border border-brand-500/25 bg-[#1f252c] shadow-[0_25px_60px_rgba(5,16,24,0.9)] scale-in overflow-hidden"
+          className="fixed z-[60] flex flex-col rounded-2xl border border-brand-500/25 bg-[#181c36] shadow-[0_25px_60px_rgba(5,16,24,0.9)] scale-in overflow-hidden"
           style={{ top: pos.top, left: pos.left, maxHeight: pos.maxH, width: pos.narrow ? `calc(100vw - ${MARGIN * 2}px)` : PANEL_W }}
         >
           <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-white/[0.08] flex-shrink-0">
@@ -134,7 +135,7 @@ export function PendingMovementsLink({ variant = 'mobile', panelOffset = 0, tipP
           </div>
           <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-2">
             {loading && latest.length === 0 ? (
-              <p className="text-xs text-[#cfd9e0] text-center py-8">Cargando…</p>
+              <SkeletonRows />
             ) : latest.length === 0 ? (
               <div className="text-center py-8 px-4">
                 <PackageCheck size={26} className="mx-auto text-[#cfd9e0] mb-2" aria-hidden="true" />

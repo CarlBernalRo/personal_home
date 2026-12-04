@@ -132,5 +132,12 @@ export function useHouseholdOwed(enabled: boolean) {
     return standings[i]?.receivables.map((x) => ({ ...x, photo: photos[x.from] ?? null, color: memberColor(members, x.from), myColor: memberColor(members, user?.uid ?? '') })) ?? []
   }), [records, standings, user])
 
-  return { owed, owedAt, undatedOwedAt, lines, receivables, abonos, standings, loading }
+  /** Whom the user owes, in every household. */
+  const payables = useMemo(() => records.flatMap((r, i) => {
+    const members = (r.household.members as string[] | undefined) ?? []
+    const photos = (r.household.memberPhotos as Record<string, string | null> | undefined) ?? {}
+    return standings[i]?.payables.map((x) => ({ ...x, photo: photos[x.to] ?? null, color: memberColor(members, x.to) })) ?? []
+  }), [records, standings])
+
+  return { owed, owedAt, undatedOwedAt, lines, receivables, payables, abonos, standings, loading }
 }

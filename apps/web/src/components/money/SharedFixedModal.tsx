@@ -1,6 +1,9 @@
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { clsx } from 'clsx'
+import { CalendarClock, Calculator, ReceiptText, Tag, Users } from 'lucide-react'
+import { AppIcon } from '@/components/ui/AppIcon'
+import { FactGrid, InfoNote, PaymentHero, dueText } from '@/components/ui/PaymentDetail'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import { Avatar } from '@/components/ui/Avatar'
@@ -24,20 +27,23 @@ export function SharedFixedModal({ entry, onClose }: { entry: TimelineEntry | nu
   return (
     <Modal open onClose={onClose} title={title}>
       <div className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <span className={clsx('inline-block rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-wider border', STATUS_META[sk].chip)}>{STATUS_META[sk].label}</span>
-          <span className="inline-flex items-center gap-2 text-xs font-semibold text-rose-300">
-            <Avatar name={owner.name} photoURL={owner.photo} size={22} /> Gasto de {owner.name}
-          </span>
-        </div>
-        <p className="text-sm font-mono">
-          {pay
-            ? <>{formatCOP(pay.paidAmount)} el {format(pay.paymentDate instanceof Date ? pay.paymentDate : new Date(pay.paymentDate as any), "d 'de' MMMM yyyy", { locale: es })}</>
-            : <>{formatCOP(entry.total)}{entry.due ? ` · vence el ${format(entry.due, "d 'de' MMMM", { locale: es })}` : ''}</>}
-        </p>
-        <p className="text-xs text-[#d3dde3]">Estimado: <span className="font-mono">{formatCOP(amountFor(entry.fe, entry.hostMonth))}</span></p>
-        {cat && <p className="text-xs text-[#d3dde3]">Categoría: <span className="font-semibold text-[#f3f5f6]">{cat.label}</span></p>}
-        <p className="text-xs text-[#d3dde3]">{owner.name} te lo comparte desde su familia: lo paga y lo administra en su app, y no se cuenta en tu dinero.</p>
+        <PaymentHero
+          tone={STATUS_META[sk].dot}
+          icon={cat ? <AppIcon name={cat.icon} size={26} /> : <ReceiptText size={26} />}
+          badge={<span className={clsx('inline-block rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-wider border', STATUS_META[sk].chip)}>{STATUS_META[sk].label}</span>}
+          aside={<span className="inline-flex items-center gap-2 text-xs font-semibold text-rose-300"><Avatar name={owner.name} photoURL={owner.photo} size={26} /> Gasto de {owner.name}</span>}
+          label={pay ? 'Pagó' : 'Por pagar'}
+          figure={formatCOP(pay ? pay.paidAmount : entry.total)}
+          caption={pay
+            ? `El ${format(pay.paymentDate instanceof Date ? pay.paymentDate : new Date(pay.paymentDate as any), "d 'de' MMMM yyyy", { locale: es })}`
+            : entry.due ? `${dueText(entry.due)} · ${format(entry.due, "d 'de' MMMM", { locale: es })}` : 'Sin fecha de vencimiento'}
+        />
+        <FactGrid facts={[
+          { label: 'Estimado', value: <span className="font-mono">{formatCOP(amountFor(entry.fe, entry.hostMonth))}</span>, icon: <Calculator size={17} /> },
+          !!cat && { label: 'Categoría', value: cat.label, icon: <Tag size={17} />, color: cat.color },
+          !pay && !!entry.due && { label: 'Vencimiento', value: <span className="capitalize">{format(entry.due, "EEEE d 'de' MMMM", { locale: es })}</span>, icon: <CalendarClock size={17} />, color: STATUS_META[sk].dot },
+        ]} />
+        <InfoNote icon={<Users size={15} />}>{owner.name} te lo comparte desde su familia: lo paga y lo administra en su app, y no se cuenta en tu dinero.</InfoNote>
         <div className="modal-actions flex gap-2 pt-2"><Button type="button" variant="secondary" className="flex-1" onClick={onClose}>Cerrar</Button></div>
       </div>
     </Modal>

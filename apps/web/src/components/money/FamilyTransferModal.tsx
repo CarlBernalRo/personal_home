@@ -85,7 +85,7 @@ export function FamilyTransferModal({ open, onClose, family, salary }: Props) {
           <div className="flex flex-wrap gap-2">
             {others.map((u) => (
               <button key={u} type="button" onClick={() => { setTo(u); setError(null) }} aria-pressed={to === u}
-                className={clsx('inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition', to === u ? 'border-brand-400 bg-brand-500/15 text-white' : 'border-white/10 bg-[#282f38] text-[#c7ccd1] hover:text-white')}>
+                className={clsx('inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition', to === u ? 'border-brand-400 bg-brand-500/15 text-white' : 'border-white/10 bg-[#1f2445] text-[#c7ccd1] hover:text-white')}>
                 <Avatar name={family.memberNames[u] ?? '?'} photoURL={family.memberPhotos[u]} size={24} />
                 {family.memberNames[u] ?? 'Integrante'}
                 {family.relations[u] && <span className="text-[10px] font-normal text-[#cfd9e0]">{family.relations[u]}</span>}

@@ -46,43 +46,44 @@ const BASE_NAV: NavItemDef[] = [
     label: 'Inicio',
     icon: LayoutDashboard,
     end: true,
-    accent: '#52b69a',
-    glow: 'rgba(82, 182, 154, 0.5)',
-    gradient: 'linear-gradient(145deg, rgba(82, 182, 154, 0.16), rgba(16, 37, 31, 0.08))',
+    accent: '#0ea5e9',
+    glow: 'rgba(14, 165, 233, 0.5)',
+    gradient: 'linear-gradient(145deg, rgba(14, 165, 233, 0.20), rgba(20, 24, 48, 0.10))',
   },
   {
     to: '/dinero',
     label: 'Mi dinero',
     icon: CircleDollarSign,
-    accent: '#d9ed92',
-    glow: 'rgba(217, 237, 146, 0.5)',
-    gradient: 'linear-gradient(145deg, rgba(217, 237, 146, 0.16), rgba(54, 66, 11, 0.08))',
+    accent: '#8b5cf6',
+    glow: 'rgba(139, 92, 246, 0.5)',
+    gradient: 'linear-gradient(145deg, rgba(139, 92, 246, 0.20), rgba(20, 24, 48, 0.10))',
   },
   {
     to: '/hogar',
-    label: 'Hogar',
+    label: 'Cuentas compartidas',
+    shortLabel: 'Cuentas',
     icon: UsersRound,
-    accent: '#168aad',
-    glow: 'rgba(22, 138, 173, 0.5)',
-    gradient: 'linear-gradient(145deg, rgba(22, 138, 173, 0.16), rgba(4, 27, 34, 0.08))',
+    accent: '#38bdf8',
+    glow: 'rgba(56, 189, 248, 0.5)',
+    gradient: 'linear-gradient(145deg, rgba(56, 189, 248, 0.20), rgba(20, 24, 48, 0.10))',
   },
   {
     to: '/finanzas',
     label: 'Finanzas',
     icon: Wallet,
     inTray: true,
-    accent: '#76c893',
-    glow: 'rgba(118, 200, 147, 0.5)',
-    gradient: 'linear-gradient(145deg, rgba(118, 200, 147, 0.16), rgba(18, 45, 28, 0.08))',
+    accent: '#22c55e',
+    glow: 'rgba(34, 197, 94, 0.5)',
+    gradient: 'linear-gradient(145deg, rgba(34, 197, 94, 0.18), rgba(20, 24, 48, 0.10))',
   },
   {
     to: '/notificaciones',
     label: 'Notificaciones',
     icon: Bell,
     desktopOnly: true,
-    accent: '#f87171',
-    glow: 'rgba(248, 113, 113, 0.45)',
-    gradient: 'linear-gradient(145deg, rgba(248, 113, 113, 0.14), rgba(40, 10, 10, 0.06))',
+    accent: '#f43f5e',
+    glow: 'rgba(244, 63, 94, 0.45)',
+    gradient: 'linear-gradient(145deg, rgba(244, 63, 94, 0.18), rgba(20, 24, 48, 0.10))',
   },
   {
     to: '/pendientes',
@@ -90,9 +91,9 @@ const BASE_NAV: NavItemDef[] = [
     shortLabel: 'Pendientes',
     icon: Inbox,
     desktopOnly: true,
-    accent: '#38bdf8',
-    glow: 'rgba(56, 189, 248, 0.5)',
-    gradient: 'linear-gradient(145deg, rgba(56, 189, 248, 0.16), rgba(8, 36, 56, 0.08))',
+    accent: '#eab308',
+    glow: 'rgba(234, 179, 8, 0.5)',
+    gradient: 'linear-gradient(145deg, rgba(234, 179, 8, 0.18), rgba(20, 24, 48, 0.10))',
   },
 ]
 
@@ -179,7 +180,7 @@ function ProfileMenu({ variant, collapsed = false }: { variant: 'sidebar' | 'mob
 
   const dropdown = open && !isMobile && (
     <div className={clsx(
-      'absolute w-52 bg-[#1f252c] border border-brand-500/25 rounded-2xl shadow-2xl py-1.5 z-50 scale-in backdrop-blur-md',
+      'absolute w-52 bg-[#181c36] border border-brand-500/25 rounded-2xl shadow-2xl py-1.5 z-50 scale-in backdrop-blur-md',
       variant === 'sidebar' ? 'bottom-0 left-full ml-5' : 'right-0 mt-2',
     )}>
       <div className="px-3.5 py-2 border-b border-white/10 mb-1">
@@ -281,11 +282,11 @@ export default function Layout() {
     <ConfirmProvider>
     <NotificationsProvider>
       <PendingMovementsPrompt />
-      <div className="h-dvh bg-[#14181d] text-[#f0fae8] flex overflow-hidden">
+      <div className="h-dvh bg-[#060913] text-[#f8fafc] flex overflow-hidden">
 
-        {/* Desktop vertical sidebar */}
+        {/* Desktop vertical sidebar (Frosted Glass) */}
         <aside className={clsx(
-          'hidden md:flex md:flex-col flex-shrink-0 bg-[#1f252c] border-r border-brand-500/20 transition-[width] duration-200 z-20',
+          'hidden md:flex md:flex-col flex-shrink-0 glass-panel border-r border-white/[0.12] transition-[width] duration-200 z-20',
           collapsed ? 'w-[68px]' : 'w-56',
         )}>
           {/* Top Logo */}
@@ -326,16 +327,20 @@ export default function Layout() {
         </aside>
 
         {/* Right column: mobile header + routed content + mobile bottom nav */}
-        <div className="flex-1 flex flex-col min-w-0 overflow-hidden cyber-grid radial-glow relative">
+        <div className="flex-1 flex flex-col min-w-0 overflow-hidden radial-glow relative">
 
-          {/* Difuminado ambiental sutil con la paleta de colores */}
-          <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
-            <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[700px] h-[300px] bg-tropical_teal/[0.04] blur-[150px] rounded-full" />
-            <div className="absolute -bottom-20 right-10 w-[500px] h-[350px] bg-baltic_blue/[0.06] blur-[150px] rounded-full" />
-          </div>
+          {/* Subtle executive BI background glow */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 pointer-events-none z-0"
+            style={{
+              backgroundImage:
+                'radial-gradient(520px 380px at 32% 0%, rgba(14,165,233,0.075), transparent 70%), radial-gradient(480px 420px at 80% 38%, rgba(139,92,246,0.065), transparent 70%)',
+            }}
+          />
 
           {/* Mobile top bar */}
-          <header className="md:hidden bg-[#1f252c]/90 backdrop-blur-md border-b border-brand-500/20 px-4 py-2.5 flex items-center justify-between sticky top-0 z-30 flex-shrink-0">
+          <header className="md:hidden glass-panel border-b border-white/[0.12] px-4 py-2.5 flex items-center justify-between sticky top-0 z-30 flex-shrink-0">
             <div className="flex items-center gap-2.5">
               <AppLogo className="w-8 h-8 flex-shrink-0" />
               <span className="font-bold text-[#f3f5f6] text-sm tracking-tight">Gastos Hogar</span>
@@ -361,7 +366,7 @@ export default function Layout() {
           </main>
 
           {/* Mobile bottom nav */}
-          <nav className="md:hidden fixed bottom-0 inset-x-0 bg-[#1f252c]/95 backdrop-blur-md border-t border-brand-500/20 safe-area-bottom z-30 shadow-[0_-8px_30px_rgba(5,16,24,0.7)]">
+          <nav className="md:hidden fixed bottom-0 inset-x-0 glass-panel border-t border-white/[0.14] safe-area-bottom z-30">
             <div className="max-w-md mx-auto flex py-1">
               {navItems.filter((item) => !item.desktopOnly).map(({ to, label, shortLabel, icon: Icon, end, accent, glow, gradient }) => (
                 <NavLink

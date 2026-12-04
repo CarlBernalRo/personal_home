@@ -80,7 +80,7 @@ function DebtItem({ d, canCross, canAbonar, creditor, onCross, onAbonar, onSelec
               {credit > 0 && <span className="text-violet-300">· {formatCOP(credit)} compensado</span>}
             </div>
             {dueDate && (
-              <p className={clsx('text-[10px] mt-0.5 flex items-center gap-1', overdue ? 'text-red-400 font-semibold' : 'text-[#cfd9e0]')}>
+              <p className={clsx('text-[10px] mt-0.5 flex items-center gap-1', overdue ? 'sched-alert w-fit rounded-md bg-red-500/10 px-1.5 py-0.5 text-red-400 font-semibold' : 'text-[#cfd9e0]')} style={{ '--alert': 'rgba(244,63,94,0.55)' } as React.CSSProperties}>
                 <Clock size={10} /> {overdue ? 'Venció el' : 'Vence el'} {format(dueDate, 'dd MMM yyyy', { locale: es })}
               </p>
             )}
@@ -111,7 +111,7 @@ function DebtItem({ d, canCross, canAbonar, creditor, onCross, onAbonar, onSelec
         {canAbonar && (
           <button
             onClick={onAbonar}
-            className="flex-1 py-1.5 rounded-lg bg-brand-500 text-[#14181d] hover:bg-brand-400 text-[11px] font-semibold transition flex items-center justify-center gap-1 interactive-press"
+            className="flex-1 py-1.5 rounded-lg bg-brand-500 text-[#101325] hover:bg-brand-400 text-[11px] font-semibold transition flex items-center justify-center gap-1 interactive-press"
           >
             <Coins size={12} /> Abonar
           </button>
@@ -174,7 +174,7 @@ function ExpenseEdgeItem({ d, canCross, canAbonar, creditorUid, creditorName, co
               {credit > 0 && <span className="text-violet-300">· {formatCOP(credit)} compensado</span>}
             </div>
             {dueDate && (
-              <p className={clsx('text-[10px] mt-0.5 flex items-center gap-1', overdue ? 'text-red-400 font-semibold' : 'text-[#cfd9e0]')}>
+              <p className={clsx('text-[10px] mt-0.5 flex items-center gap-1', overdue ? 'sched-alert w-fit rounded-md bg-red-500/10 px-1.5 py-0.5 text-red-400 font-semibold' : 'text-[#cfd9e0]')} style={{ '--alert': 'rgba(244,63,94,0.55)' } as React.CSSProperties}>
                 <Clock size={10} /> {overdue ? 'Venció el' : 'Vence el'} {format(dueDate, 'dd MMM yyyy', { locale: es })}
               </p>
             )}
@@ -205,7 +205,7 @@ function ExpenseEdgeItem({ d, canCross, canAbonar, creditorUid, creditorName, co
         {canAbonar && (
           <button
             onClick={onAbonar}
-            className="flex-1 py-1.5 rounded-lg bg-brand-500 text-[#14181d] hover:bg-brand-400 text-[11px] font-semibold transition flex items-center justify-center gap-1 interactive-press"
+            className="flex-1 py-1.5 rounded-lg bg-brand-500 text-[#101325] hover:bg-brand-400 text-[11px] font-semibold transition flex items-center justify-center gap-1 interactive-press"
           >
             <Coins size={12} /> Abonar
           </button>
@@ -315,7 +315,7 @@ function PersonDebtGroups({ personDebts, canCross, canAbonar, creditorName, cred
   return (
     <div>
       {owed.length > 0 && (
-        <Group title={detail ? 'Detalle: gastos que le deben' : 'Le deben'} tone="in" total={detail ? undefined : owed.reduce((t, d) => t + remainingOf(d), 0)} tip={detail ? 'Cada gasto que otros todavía no le han pagado a esta persona. El total a cobrar está arriba: allí ya se descuenta lo que a su vez ella debe y lo que a otros les deben.' : 'Lo que otros integrantes del hogar todavía no le han pagado a esta persona.'}>
+        <Group title={detail ? 'Detalle: gastos que le deben' : 'Le deben'} tone="in" total={detail ? undefined : owed.reduce((t, d) => t + remainingOf(d), 0)} tip={detail ? 'Cada gasto que otros todavía no le han pagado a esta persona. El total a cobrar está arriba: allí ya se descuenta lo que a su vez ella debe y lo que a otros les deben.' : 'Lo que otros integrantes del grupo todavía no le han pagado a esta persona.'}>
           {owed.map((d) => (
             <button key={d.id} type="button" onClick={() => onSelect(d)} className="w-full text-left py-2 px-2 border-b border-white/[0.06] last:border-0 group hover:bg-white/[0.04] rounded-lg transition-colors">
               <div className="flex items-center justify-between gap-2">
@@ -443,7 +443,7 @@ export function PersonCard({ name, role, photoURL, color, isGuest, position: pos
       })
     : []
   return (
-    <div className={bare ? '' : 'rounded-2xl border border-white/10 bg-[#1f252c] shadow-xl overflow-hidden'}>
+    <div className={bare ? '' : 'rounded-2xl border border-white/10 bg-[#181c36] shadow-xl overflow-hidden'}>
       <div
         role="button"
         tabIndex={0}
@@ -452,7 +452,7 @@ export function PersonCard({ name, role, photoURL, color, isGuest, position: pos
         className={clsx(
           'w-full flex items-center gap-3 p-4 hover:bg-white/[0.04] transition-colors text-left cursor-pointer',
           // open: the header stays pinned while its own body scrolls, so with several people open you always know whose debts you are reading
-          expanded && 'sticky top-0 z-10 bg-[#1f252c] border-b border-white/10 shadow-[0_6px_10px_-6px_rgba(0,0,0,0.6)]',
+          expanded && 'sticky top-0 z-10 bg-[#181c36] border-b border-white/10 shadow-[0_6px_10px_-6px_rgba(0,0,0,0.6)]',
         )}
       >
         <Avatar name={name} photoURL={photoURL} size={36} color={color} className={isGuest ? '!ring-0 border-2 border-dashed border-white/35' : '!ring-white/20'} />
@@ -489,12 +489,12 @@ export function PersonCard({ name, role, photoURL, color, isGuest, position: pos
       <ExpandSection open={expanded}>
         <div className="px-4 pb-3 border-t border-white/10 pt-3">
           {separate && (owes > 0 || owed > 0) && (
-            <div className="mb-3 rounded-xl border border-white/10 bg-[#282f38] p-3 space-y-2">
+            <div className="mb-3 rounded-xl border border-white/10 bg-[#1f2445] p-3 space-y-2">
               <p className={labelCls}>
                 Lo que debe y lo que le deben
                 <Tip text="Cada deuda sigue abierta hasta que se pague o se cruce. Si dos personas se deben en ambos sentidos, cruzarlas deja solo la diferencia: se hace a propósito, desde los caminos o el botón Cruzar." />
               </p>
-              <ul className="space-y-1">
+              <ul className="stagger space-y-1">
                 {settle!.pays.map((l) => (
                   <li key={`p${l.to}`} className="flex items-center gap-2">
                     <span className="text-[10px] text-[#cfd9e0] w-14 flex-shrink-0">Le debe a</span>
@@ -530,7 +530,7 @@ export function PersonCard({ name, role, photoURL, color, isGuest, position: pos
               </p>
               <LedgerTable p={settle} />
               {(settle.position < 0 ? settle.pays : settle.receives).length > 0 && (
-                <ul className="space-y-1">
+                <ul className="stagger space-y-1">
                   {(settle.position < 0
                     ? settle.pays.map((l) => ({ uid: l.to, name: l.name, amount: l.amount }))
                     : settle.receives.map((l) => ({ uid: l.from, name: l.name, amount: l.amount }))

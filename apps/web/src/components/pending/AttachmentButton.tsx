@@ -64,7 +64,7 @@ export function AttachmentButton({ attachmentId, label = 'Ver comprobante', comp
     <Modal open={open} onClose={() => setOpen(false)} title="Comprobante">
       {state === 'loading' || state === 'idle' ? (
         <div className="space-y-3" role="status" aria-label="Cargando el comprobante">
-          <div className="flex aspect-[3/4] max-h-[55vh] w-full animate-pulse items-center justify-center rounded-xl border border-white/10 bg-[#282f38]">
+          <div className="flex aspect-[3/4] max-h-[55vh] w-full animate-pulse items-center justify-center rounded-xl border border-white/10 bg-[#1f2445]">
             <Loader2 size={22} className="animate-spin text-brand-400" />
           </div>
           <p className="text-center text-xs text-[#cfd9e0]">Cargando el comprobante…</p>
@@ -72,7 +72,7 @@ export function AttachmentButton({ attachmentId, label = 'Ver comprobante', comp
       ) : state === 'missing' ? (
         <div className="space-y-3">
           <div className="flex flex-col items-center gap-3 px-2 py-6 text-center">
-            <span className="flex h-14 w-14 items-center justify-center rounded-full border border-white/10 bg-[#282f38] text-[#cfd9e0]"><ImageOff size={24} /></span>
+            <span className="flex h-14 w-14 items-center justify-center rounded-full border border-white/10 bg-[#1f2445] text-[#cfd9e0]"><ImageOff size={24} /></span>
             <div className="space-y-1">
               <p className="text-sm font-bold text-[#f0fae8]">No encontramos el comprobante</p>
               <p className="mx-auto max-w-xs text-xs leading-relaxed text-[#cfd9e0]">
@@ -95,7 +95,7 @@ export function AttachmentButton({ attachmentId, label = 'Ver comprobante', comp
             <p className="flex items-center gap-1.5 text-[11px] text-[#cfd9e0]"><Send size={11} className="text-sky-300" /> {kb(file!.data)} KB</p>
             <div className="flex items-center gap-2">
               <a href={href || undefined} target="_blank" rel="noreferrer" aria-disabled={!href}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#282f38] px-2.5 py-1.5 text-xs font-semibold text-[#c7ccd1] transition hover:text-white">
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#1f2445] px-2.5 py-1.5 text-xs font-semibold text-[#c7ccd1] transition hover:text-white">
                 <ExternalLink size={13} /> Abrir
               </a>
               <a href={href || undefined} download={downloadName} aria-disabled={!href}

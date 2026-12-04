@@ -199,7 +199,7 @@ export default function SeedPage() {
       await setDoc(doc(db, 'roles', 'admin'), {
         name: 'Administrador',
         slug: 'admin',
-        description: 'Control total de la plataforma, usuarios, hogares y finanzas',
+        description: 'Control total de la plataforma, usuarios, grupos y finanzas',
         permissions: ['all', 'manage_users', 'manage_households', 'manage_finances'],
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -208,7 +208,7 @@ export default function SeedPage() {
       await setDoc(doc(db, 'roles', 'integrante'), {
         name: 'Integrante',
         slug: 'integrante',
-        description: 'Miembro del hogar con acceso a gastos, deudas y finanzas compartidas',
+        description: 'Miembro del grupo con acceso a gastos, deudas y finanzas compartidas',
         permissions: ['view_households', 'manage_expenses', 'manage_debts', 'view_finances'],
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -261,7 +261,7 @@ export default function SeedPage() {
         const members = (hh?.members as string[] | undefined) ?? []
         const aleUid  = members.find((m) => m !== user.uid) ?? ALE_EMAIL
         const idMap   = await seedHouseholdDebts(hhId, user.uid, aleUid)
-        log('Deudas del hogar', HOUSEHOLD_DEBTS.length)
+        log('Deudas del grupo', HOUSEHOLD_DEBTS.length)
         const crossCount = await seedHouseholdCrossings(hhId, user.uid, aleUid, idMap)
         log('Cruces aplicados', crossCount)
       } else if (isAle) {
@@ -357,8 +357,8 @@ export default function SeedPage() {
               }`}>
                 <Users size={16} className="flex-shrink-0" />
                 {householdReady
-                  ? `Hogar configurado → se importarán las ${HOUSEHOLD_DEBTS.length} deudas compartidas si Alexandra ya se unió`
-                  : 'Sin hogar configurado → las deudas compartidas se omitirán. Crea un hogar primero en la pestaña Hogar.'}
+                  ? `Grupo configurado → se importarán las ${HOUSEHOLD_DEBTS.length} deudas compartidas si Alexandra ya se unió`
+                  : 'Sin grupo configurado → las deudas compartidas se omitirán. Crea un grupo primero en la pestaña Cuentas compartidas.'}
               </div>
             )}
           </Card>

@@ -1,11 +1,11 @@
 export type UserRole = 'admin' | 'integrante' | 'user';
 
 export const PERMISSIONS = [
-  { key: 'view_households',   label: 'Ver hogares' },
+  { key: 'view_households',   label: 'Ver grupos' },
   { key: 'manage_expenses',   label: 'Gestionar gastos adicionales' },
   { key: 'manage_debts',      label: 'Gestionar deudas' },
   { key: 'view_finances',     label: 'Ver finanzas' },
-  { key: 'manage_households', label: 'Gestionar hogares' },
+  { key: 'manage_households', label: 'Gestionar grupos' },
   { key: 'manage_users',      label: 'Gestionar usuarios' },
 ] as const;
 
