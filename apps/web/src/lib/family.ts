@@ -215,12 +215,15 @@ export async function syncFamilySharing(uid: string, family: Family | null) {
     getDocs(query(collection(db, 'fixedExpensePayments'), where('userId', '==', uid))),
   ])
   const want = new Map<string, string[]>()
-  const updates: { ref: any; sharedWith: string[] }[] = []
+  const updates: { ref: any; sharedWith: string[]; payableBy?: string[] }[] = []
   for (const d of expSnap.docs) {
     const data = d.data()
-    const viewers = viewersOf({ id: d.id, category: data.category }, family, uid)
+    // the people it is split with in a household may pay it, so they see it too
+    const payableBy = ((data.household?.shares ?? []) as { memberId: string }[]).map((s) => s.memberId).filter((m) => m !== uid && !m.startsWith('guest_'))
+    const viewers = [...new Set([...viewersOf({ id: d.id, category: data.category }, family, uid), ...payableBy])]
     want.set(d.id, viewers)
-    if (!sameList(data.sharedWith ?? [], viewers)) updates.push({ ref: d.ref, sharedWith: viewers })
+    const payableChanged = !sameList(data.payableBy ?? [], payableBy)
+    if (!sameList(data.sharedWith ?? [], viewers) || payableChanged) updates.push({ ref: d.ref, sharedWith: viewers, ...(payableChanged ? { payableBy } : {}) })
   }
   for (const d of paySnap.docs) {
     const data = d.data()
@@ -229,10 +232,17 @@ export async function syncFamilySharing(uid: string, family: Family | null) {
   }
   for (let i = 0; i < updates.length; i += 450) {
     const batch = writeBatch(db)
-    for (const u of updates.slice(i, i + 450)) batch.update(u.ref, { sharedWith: u.sharedWith })
+    for (const u of updates.slice(i, i + 450)) batch.update(u.ref, { sharedWith: u.sharedWith, ...(u.payableBy ? { payableBy: u.payableBy } : {}) })
     await batch.commit()
   }
   return updates.length
+}
+
+/** Runs the sharing again after the user's fixed expenses changed (a household split set or removed). */
+export async function refreshFamilySharing(uid: string) {
+  const snap = await getDocs(query(collection(db, 'families'), where('members', 'array-contains', uid)))
+  const d = snap.docs[0]
+  return syncFamilySharing(uid, d ? asFamily(d.id, d.data()) : null)
 }
 
 /** What the other members share with the user: their fixed expenses and those expenses' payments. */

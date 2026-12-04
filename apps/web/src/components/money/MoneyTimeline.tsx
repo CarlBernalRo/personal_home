@@ -15,7 +15,7 @@ import { AppIcon } from '@/components/ui/AppIcon'
 import { Avatar } from '@/components/ui/Avatar'
 import { TagChip } from '@/components/ui/TagPicker'
 import { useTags } from '@/hooks/useTags'
-import { tagsOf, type Tag } from '@/shared'
+import { ownPaidAmount, tagsOf, type Tag } from '@/shared'
 import { SERIES } from '@/components/dashboard/shared'
 
 /** Every kind of money movement the personal view mixes. */
@@ -284,7 +284,7 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
           const lead = [...flows].sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount))[0]
           const nodeColor = fixed.length > 0 ? STATUS_META[worst(fixed.map(entryStatusKey))].dot : lead ? flowKind(lead.kind).color : '#f59e0b'
           const net = flows.filter((f) => f.kind !== 'transfer' && f.kind !== 'reminder' && !f.history && !f.cash).reduce((s, f) => s + f.amount, 0)
-            - fixed.filter((e) => !e.owner && e.owed.length === 0).reduce((s, e) => s + (e.payment?.paidAmount ?? 0), 0)
+            - fixed.filter((e) => !e.owner && e.owed.length === 0).reduce((s, e) => s + (e.payment ? ownPaidAmount(e.payment) : 0), 0)
           const moved = flows.filter((f) => f.kind !== 'reminder').length + fixed.filter((e) => !e.owner && e.owed.length === 0).length
           return (
             <Fragment key={day}>

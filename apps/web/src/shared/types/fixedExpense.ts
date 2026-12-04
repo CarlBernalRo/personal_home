@@ -56,6 +56,8 @@ export interface FixedExpense {
   archivedAt?: Date | null;
   /** Shared with a household: every payment of it (from `from` on) becomes a shared expense there, paid by its owner. */
   household?: FixedHouseholdLink | null;
+  /** The other people of its household split: any of them may register a month's payment (the security rules check it). */
+  payableBy?: string[];
   createdAt: Date;
 }
 
@@ -113,6 +115,10 @@ export interface FixedExpensePayment {
   attachmentId?: string;
   /** Family members who may see it (copied from its expense; the security rules check it). */
   sharedWith?: string[];
+  /** Someone of the household split other than the owner paid it with their own money: nothing left the owner's
+   *  accounts, and in the household the owner owes them their part. */
+  paidBy?: string;
+  paidByName?: string;
   createdAt: Date;
 }
 

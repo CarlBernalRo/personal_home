@@ -23,6 +23,7 @@ import { useMyHouseholds } from '@/hooks/useMyHouseholds'
 import { addFixedExpense, updateFixedExpense, deleteFixedExpense, archiveFixedExpense, unarchiveFixedExpense, restoreFixedExpenseHistory } from '@/lib/firestore'
 import { FIXED_EXPENSE_CATEGORIES, PERSONAL_CATEGORIES, formatCOP, monthKey, cadenceRevisionStart, reviseHistory, revisionStart, startMonthOf, toggleRange, openRange, type AutoDebitRange, type FixedHouseholdLink, type VariableBudget } from '@/shared'
 import { syncFixedHouseholdShares } from '@/lib/fixedHousehold'
+import { refreshFamilySharing } from '@/lib/family'
 import { AppIcon, EmptyMark } from '@/components/ui/AppIcon'
 
 const CATEGORY_OPTIONS = FIXED_EXPENSE_CATEGORIES.map((c) => ({ value: c.id, label: c.label }))
@@ -202,7 +203,11 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
       setModalOpen(false)
       onChanged()
       // shared (or no longer shared, or split differently from now on): the household catches up with its payments
-      if (household || editing?.household) syncFixedHouseholdShares(userId).catch(() => {})
+      if (household || editing?.household) {
+        syncFixedHouseholdShares(userId).catch(() => {})
+        // whoever it is split with may pay it from their app
+        refreshFamilySharing(userId).catch(() => {})
+      }
     } catch {
       showToast('Error al guardar', 'error')
     } finally {

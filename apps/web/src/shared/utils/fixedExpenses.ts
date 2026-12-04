@@ -222,7 +222,7 @@ export interface MonthEntry<E> {
   /** Date it appears on; null when the expense has no day. */
   due: Date | null;
   /** Payment of the host occurrence, if it was paid. */
-  payment?: { paidAmount: number; paymentDate?: Date | string; auto?: boolean };
+  payment?: { paidAmount: number; paymentDate?: Date | string; auto?: boolean; paidBy?: string; paidByName?: string; userId?: string };
   /** Everything still unpaid: the host (if unpaid) plus earlier overdue months, oldest first. */
   owed: OwedLine[];
   /** Part of `owed` that comes from earlier months. */
@@ -443,6 +443,10 @@ export function planAutoPayments(
 // ── Activating / deactivating from a month on ────────────────────────────────
 
 type MonthRanges = { from: string; until?: string }[];
+
+/** What a payment took out of its owner's own money: nothing when someone else of the household paid it. */
+export const ownPaidAmount = (p: { paidAmount: number; paidBy?: string; userId?: string }): number =>
+  p.paidBy && p.paidBy !== p.userId ? 0 : p.paidAmount;
 
 /** Is the expense switched off in `month`? (A payment already registered still shows as paid.) */
 export function isPaused(item: { pauses?: MonthRanges }, month: string): boolean {

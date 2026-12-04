@@ -24,7 +24,9 @@ import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { useAuth } from '@/hooks/useAuth'
 import { removeAttachment, saveAttachment, withAttachment } from '@/lib/attachments'
 import { addFixedExpensePayments, deleteFixedExpensePayment, deleteFixedExpense, archiveFixedExpense, updateFixedExpensePayment } from '@/lib/firestore'
-import { syncFixedHouseholdShares } from '@/lib/fixedHousehold'
+import { payLinkedFixed, syncFixedHouseholdShares } from '@/lib/fixedHousehold'
+import { useDisplayName } from '@/hooks/useDisplayName'
+import { Users } from 'lucide-react'
 import { FIXED_EXPENSE_CATEGORIES, formatCOP, paymentKey, amountFor, effectiveDue, monthKey, type MonthEntry, type OwedLine } from '@/shared'
 import type { SalaryState } from '@/hooks/useSalary'
 import { TagChip } from '@/components/ui/TagPicker'
@@ -73,6 +75,7 @@ interface Props {
  */
 export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, salary, onChanged, onEditScheduled }: Props) {
   const { user } = useAuth()
+  const myName = useDisplayName()
   const { showToast } = useToast()
   const ask = useConfirm()
   const accounts = salary.accounts
@@ -135,6 +138,9 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
 
   const selectedPayment = selected ? paymentIndex.get(paymentKey(selected.fe.id, selected.month)) : undefined
 
+  // someone else's fixed expense that is split with me in a household: I pay it with the same flow, from my account
+  const owner = selected && user && selected.fe.userId !== user.uid ? ((entry as any)?.owner?.name as string | undefined) ?? 'su dueño' : null
+
   async function onPay(data: PayForm) {
     if (!user || !selected) return
     const toPay = lines.filter((l) => checked.includes(l.occMonth))
@@ -149,6 +155,17 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
     setSaving(true)
     try {
       const [y, m, d] = data.paymentDate.split('-').map(Number)
+      if (owner) {
+        await withAttachment(user.uid, payFile, (attachmentId) => payLinkedFixed({
+          fe: selected.fe, lines: toPay, paymentDate: new Date(y, m - 1, d), payer: user.uid, payerName: myName || 'Integrante',
+          accountId: accountId || undefined, notes: comment, attachmentId,
+        }), [selected.fe.userId])
+        salary.rememberAccount(accountId)
+        close()
+        await onChanged()
+        showToast(toPay.length > 1 ? `${toPay.length} pagos registrados` : 'Pago registrado', 'success')
+        return
+      }
       // One payment per owed month, so each month keeps its own history
       // one picture for the whole payment: every month paid in it points to the same copy
       await withAttachment(user.uid, payFile, (attachmentId) => addFixedExpensePayments(toPay.map((l) => ({
@@ -197,7 +214,8 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
   }
 
   // The payment is real (stored) unless it is an automatic debit that has not been stored yet
-  const canEditPayment = !!selectedPayment && !String((selectedPayment as any).id ?? '').startsWith('auto|')
+  const paidByOther = !!(selectedPayment as any)?.paidBy && (selectedPayment as any).paidBy !== user?.uid
+  const canEditPayment = !!selectedPayment && !paidByOther && !String((selectedPayment as any).id ?? '').startsWith('auto|')
 
   function startEditPayment() {
     if (!selectedPayment) return
@@ -238,6 +256,7 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
 
   async function handleUnpay() {
     if (!selectedPayment || (selectedPayment as any).auto) return
+    if (paidByOther && !(await ask(`Este pago lo hizo ${(selectedPayment as any).paidByName ?? 'otra persona del grupo'} con su dinero. Si lo eliminas, vuelve a quedar pendiente y se quita del grupo; esa persona tendrá que revisar su aporte.`, { title: 'Eliminar pago', confirmLabel: 'Eliminar' }))) return
     try {
       const accId = (selectedPayment as any).accountId as string | undefined
       // The money goes back to the account it came out of, if that account still exists
@@ -280,7 +299,7 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
                     {!auto && !editPay && <IconActionButton icon={Trash2} tone="danger" label="Eliminar este pago: vuelve a quedar pendiente y la cuenta recupera el dinero" onClick={handleUnpay} />}
                     {scheduledIcons}
                   </>}
-                  label="Pagaste"
+                  label={paidByOther ? `Pagó ${(selectedPayment as any).paidByName ?? 'otra persona'}` : 'Pagaste'}
                   figure={formatCOP(selectedPayment.paidAmount)}
                   caption={<span className="inline-flex items-center gap-1"><Check size={13} aria-hidden="true" /> El {format(paidOn, "d 'de' MMMM yyyy", { locale: es })}</span>}
                 />
@@ -347,6 +366,7 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
                     icon: diff > 0 ? <TrendingUp size={17} /> : <TrendingDown size={17} />,
                     color: diff > 0 ? '#f59e0b' : '#22c55e',
                   },
+                  paidByOther && { label: 'Lo pagó', value: `${(selectedPayment as any).paidByName ?? 'Otra persona del grupo'}, con su dinero`, icon: <Users size={17} />, color: '#f472b6' },
                   !!accId && { label: 'Pagado desde', value: acc?.name ?? 'Una cuenta que ya no existe', icon: <Landmark size={17} />, color: (acc as any)?.color },
                   !!category && { label: 'Categoría', value: category.label, icon: <Tag size={17} />, color: category.color },
                 ]} />
@@ -366,7 +386,7 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
               tone={STATUS_META[statusKey].dot}
               icon={heroIcon}
               badge={statusChip(statusKey)}
-              aside={scheduledIcons ?? undefined}
+              aside={owner ? undefined : scheduledIcons ?? undefined}
               label="Total a pagar"
               figure={formatCOP(toPayTotal)}
               caption={[entry?.due ? `${dueText(entry.due)} · ${format(entry.due, "d 'de' MMMM", { locale: es })}` : '', category?.label ?? ''].filter(Boolean).join(' · ')}
@@ -426,6 +446,11 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
               )}
               {lineError && <p className="text-xs text-red-400">{lineError}</p>}
             </div>
+            {owner && (
+              <InfoNote icon={<Users size={15} />} tone="#f472b6">
+                Es un gasto fijo de {owner} que dividen en el grupo. Al pagarlo sale de tu cuenta, a {owner} le queda como pagado y en el grupo te debe su parte.
+              </InfoNote>
+            )}
             {accounts.length > 0 ? (
               <div className="space-y-1">
                 <Select

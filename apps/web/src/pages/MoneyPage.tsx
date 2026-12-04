@@ -84,11 +84,13 @@ export default function MoneyPage() {
   const sections = useMobileSections<'resumen' | 'movimientos' | 'analisis'>(params.get('tipo') || params.get('cuenta') ? 'movimientos' : 'resumen')
   const { family } = useFamily()
   const myDisplay = useDisplayName()
-  // what family members share with me: their fixed expenses join my timeline, with their face, read only
+  // what family members share with me, and the fixed expenses I am split with in a household (I may pay those): they
+  // join my timeline with their owner's face
   const [shared, setShared] = useState<{ expenses: any[]; payments: any[] }>({ expenses: [], payments: [] })
-  const familyKey = family ? JSON.stringify([family.id, [...family.members].sort(), family.shares]) : ''
+  const [sharedTick, setSharedTick] = useState(0)
+  const familyKey = (family ? JSON.stringify([family.id, [...family.members].sort(), family.shares]) : '') + sharedTick
   useEffect(() => {
-    if (!user || !family || family.members.length < 2) { setShared({ expenses: [], payments: [] }); return }
+    if (!user) return
     getSharedWithMe(user.uid).then(setShared).catch(() => setShared({ expenses: [], payments: [] }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, familyKey])
@@ -314,14 +316,25 @@ export default function MoneyPage() {
   // ── Filters applied ─────────────────────────────────────────────────────────
   const byAccount = (id?: string, to?: string) => accountFilter.length === 0 || (!!id && accountFilter.includes(id)) || (!!to && accountFilter.includes(to))
   const wantKind = (k: FlowKind) => kinds.length === 0 || kinds.includes(k)
-  const others = family && user ? family.members.filter((u) => u !== user.uid) : []
+  // family members, plus whoever splits a fixed expense with me in a household
+  const others = user ? [...new Set([
+    ...(family?.members ?? []),
+    ...shared.expenses.filter((e) => (e.payableBy ?? []).includes(user.uid)).map((e) => e.userId as string),
+  ])].filter((u) => u !== user.uid) : []
+  const personOf = (u: string) => ({
+    uid: u,
+    name: family?.memberNames[u] ?? householdList.map((h) => h.memberNames[u]).find(Boolean) ?? 'Integrante del grupo',
+    photo: family?.memberPhotos[u] ?? null,
+  })
+  /** A shared fixed expense opens the payment flow when I am one of the people it is split with and it is owed. */
+  const openShared = (e: TimelineEntry) => (user && e.owed.length > 0 && (e.fe.payableBy ?? []).includes(user.uid) ? setPayEntry(e) : setSharedSel(e))
   const sharedEntries = useMemo<TimelineEntry[]>(() => {
     const now = new Date()
     return others.flatMap((u) => {
       const exp = shared.expenses.filter((e) => e.userId === u && e.active !== false)
       if (exp.length === 0) return []
       const idx = indexPayments(withAutoPayments(exp, shared.payments.filter((p) => p.userId === u), now))
-      const owner = { uid: u, name: family!.memberNames[u] ?? 'Familiar', photo: family!.memberPhotos[u] ?? null }
+      const owner = personOf(u)
       return periodEntries(exp, month, bounds, idx, now).map((e) => ({ ...e, owner }))
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -332,7 +345,7 @@ export default function MoneyPage() {
     return others.filter((u) => wantPerson(u)).flatMap((u) => {
       const exp = shared.expenses.filter((e) => e.userId === u && e.active !== false)
       if (exp.length === 0) return []
-      const owner = { uid: u, name: family!.memberNames[u] ?? 'Familiar', photo: family!.memberPhotos[u] ?? null }
+      const owner = personOf(u)
       return [{ owner, expenses: exp, paymentIndex: indexPayments(withAutoPayments(exp, shared.payments.filter((p) => p.userId === u), now)) }]
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -768,7 +781,7 @@ export default function MoneyPage() {
                 entries={entries}
                 items={items}
                 showBudgets={showBudgets}
-                onSelect={(e) => (e.owner ? setSharedSel(e) : setPayEntry(e))}
+                onSelect={(e) => (e.owner ? openShared(e) : setPayEntry(e))}
                 onOpenItem={(f) => {
                   if (f.kind !== 'reminder') { setDetail(f); return }
                   const [, id, k] = f.id.split('|')
@@ -786,7 +799,7 @@ export default function MoneyPage() {
             ) : view === 'report' ? (
               <MoneyReport salary={salary} expenses={expenses} paymentIndex={paymentIndex} abonos={household.abonos} month={month} />
             ) : view === 'calendar' ? (
-              <FixedCalendar month={month} expenses={wantPerson('me') ? expenses : []} paymentIndex={paymentIndex} onSelect={setPayEntry} onMove={handleMove} variable={wantPerson('me') ? salary.variable : undefined} shared={sharedGroups} onSelectShared={setSharedSel} reminders={calendarReminders} />
+              <FixedCalendar month={month} expenses={wantPerson('me') ? expenses : []} paymentIndex={paymentIndex} onSelect={setPayEntry} onMove={handleMove} variable={wantPerson('me') ? salary.variable : undefined} shared={sharedGroups} onSelectShared={openShared} reminders={calendarReminders} />
             ) : user ? (
               <FixedConfigPanel userId={user.uid} expenses={expenses} paymentIndex={paymentIndex} salary={salary} onChanged={loadFixed} onProgram={(fe) => setProgramming({ editing: fe ?? null })} />
             ) : null}
@@ -804,7 +817,7 @@ export default function MoneyPage() {
         expenses={expenses}
         paymentIndex={paymentIndex}
         salary={salary}
-        onChanged={loadFixed}
+        onChanged={async () => { await loadFixed(); setSharedTick((t) => t + 1) }}
         onEditScheduled={(fe) => setProgramming({ editing: fe })}
       />
       <ProgramExpenseModal

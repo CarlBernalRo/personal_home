@@ -1023,7 +1023,7 @@ export async function createHouseholdExpense(
   // money and their real account, so it belongs in their own expense history, exactly like a confirmed one
   // (a fixed expense's payment already is that history and already took the money out of the account: not again)
   const ownContribution = data.payers.find((p) => p.memberId === data.registeredBy)
-  if (ownContribution && !opts.fixedLink) {
+  if (ownContribution && (!opts.fixedLink || opts.fixedLink.userId !== data.registeredBy)) {
     const accountId = data.registeredByAccountId || undefined
     batch.set(doc(collection(db, 'expenses')), {
       userId: data.registeredBy, description: `Aporte a "${data.description}" (grupo)`, amount: ownContribution.amount,

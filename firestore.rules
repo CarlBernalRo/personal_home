@@ -114,7 +114,8 @@ service cloud.firestore {
     // Fixed expenses
     match /fixedExpenses/{id} {
       // a family member can read the ones the owner shared with them (the owner keeps `sharedWith` up to date)
-      allow read:         if isAuth() && (isOwner(resource.data.userId) || request.auth.uid in resource.data.get('sharedWith', []));
+      allow read:         if isAuth() && (isOwner(resource.data.userId) || request.auth.uid in resource.data.get('sharedWith', [])
+                          || request.auth.uid in resource.data.get('payableBy', []));
       allow delete:       if isAuth() && isOwner(resource.data.userId);
       allow create:       if isAuth() && isOwner(request.resource.data.userId);
       allow update:       if isAuth() && isOwner(resource.data.userId);
@@ -122,9 +123,16 @@ service cloud.firestore {
 
     // Fixed expense payment records
     match /fixedExpensePayments/{id} {
-      allow read:         if isAuth() && (isOwner(resource.data.userId) || request.auth.uid in resource.data.get('sharedWith', []));
+      allow read:         if isAuth() && (isOwner(resource.data.userId) || request.auth.uid in resource.data.get('sharedWith', [])
+                          || resource.data.get('paidBy', '') == request.auth.uid);
       allow delete:       if isAuth() && isOwner(resource.data.userId);
-      allow create:       if isAuth() && isOwner(request.resource.data.userId);
+      // the owner, or someone the expense is split with in a household paying it with their own money: as themselves,
+      // for the owner's record, and without touching any account of the owner
+      allow create:       if isAuth() && (isOwner(request.resource.data.userId) || (
+                            request.resource.data.get('paidBy', '') == request.auth.uid
+                            && !('accountId' in request.resource.data)
+                            && get(/databases/$(database)/documents/fixedExpenses/$(request.resource.data.fixedExpenseId)).data.userId == request.resource.data.userId
+                            && request.auth.uid in get(/databases/$(database)/documents/fixedExpenses/$(request.resource.data.fixedExpenseId)).data.get('payableBy', [])));
       allow update:       if isAuth() && isOwner(resource.data.userId);
     }
 

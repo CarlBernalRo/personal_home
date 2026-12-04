@@ -10,6 +10,7 @@ import { useTags } from '@/hooks/useTags'
 import { useAuth } from '@/hooks/useAuth'
 import {
   FIXED_EXPENSE_CATEGORIES, PERSONAL_CATEGORIES, formatCOP, isPaused, monthBounds, periodEntries, shiftMonth, type MonthEntry,
+  ownPaidAmount,
 } from '@/shared'
 import type { SalaryState } from '@/hooks/useSalary'
 import type { HouseholdAbono } from '@/hooks/useHouseholdOwed'
@@ -56,7 +57,7 @@ function spendsOf(salary: SalaryState, expenses: any[], paymentIndex: Map<string
   const out: Spend[] = []
   const entries = periodEntries(expenses, month, bounds, paymentIndex, new Date())
   for (const e of entries as MonthEntry<any>[]) {
-    if (e.owed.length > 0 || !e.payment) continue
+    if (e.owed.length > 0 || !e.payment || !ownPaidAmount(e.payment)) continue
     out.push({ id: `fx|${e.fe.id}|${e.hostMonth}`, kind: 'fixed', concept: e.fe.concept, amount: e.payment.paidAmount, date: asDate(e.payment.paymentDate), category: e.fe.category ?? 'otro', tagIds: e.fe.tagIds ?? [] })
   }
   for (const x of salary.personal) {

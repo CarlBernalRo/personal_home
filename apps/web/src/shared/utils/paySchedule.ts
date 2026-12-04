@@ -1,6 +1,6 @@
 import type { PayRule, PaySchedule, PeriodMode, WeekendAdjust } from '../types/paySchedule';
 import type { VariableData } from '../types/variableBudget';
-import { dueDateFor, getStatus, isPaused, monthEntries, monthKey, monthRange } from './fixedExpenses';
+import { dueDateFor, getStatus, ownPaidAmount, isPaused, monthEntries, monthKey, monthRange } from './fixedExpenses';
 import type { MonthEntry, OwedLine } from './fixedExpenses';
 
 const DAY_MS = 86_400_000;
@@ -273,7 +273,7 @@ export function periodLedger(period: SalaryPeriod, entries: MonthEntry<{ id: str
     const lines: OwedLine[] = e.owed;
     let amount = lines.reduce((sum, l) => sum + charge(`${e.fe.id}|${l.occMonth}`, l.amount), 0);
     if (e.payment && !lines.some((l) => l.occMonth === e.hostMonth)) {
-      amount += charge(`${e.fe.id}|${e.hostMonth}`, e.payment.paidAmount);
+      amount += charge(`${e.fe.id}|${e.hostMonth}`, ownPaidAmount(e.payment));
     }
     committed += amount;
     remaining -= amount;
@@ -371,7 +371,7 @@ export function salaryLedgers<E extends Parameters<typeof monthEntries>[0][numbe
 export function cashOnHand(
   salaries: { date: Date; amount: number }[],
   extras: ExtraIncome[],
-  payments: { paidAmount: number; paymentDate?: Date | string }[],
+  payments: { paidAmount: number; paymentDate?: Date | string; paidBy?: string; userId?: string }[],
   today: Date,
   spends: { date: Date; amount: number }[] = [],
 ): number | null {
@@ -388,7 +388,7 @@ export function cashOnHand(
   const income = received.reduce((sum, s) => sum + s.amount, 0)
     + extras.filter((x) => within(x.date)).reduce((sum, x) => sum + x.amount, 0);
   // A spend already registered for a later day is set aside right away, like a planned expense
-  const spent = payments.filter((p) => within(p.paymentDate)).reduce((sum, p) => sum + p.paidAmount, 0)
+  const spent = payments.filter((p) => within(p.paymentDate)).reduce((sum, p) => sum + ownPaidAmount(p), 0)
     + spends.filter((x) => startOfDay(x.date).getTime() >= start).reduce((sum, x) => sum + x.amount, 0);
   return income - spent;
 }
