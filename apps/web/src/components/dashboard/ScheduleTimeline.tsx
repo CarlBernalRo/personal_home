@@ -321,7 +321,23 @@ export function ScheduleTimeline({ salary, expenses, paymentIndex }: Props) {
             )}
           </nav>
 
-          {!block && <ul className="stagger grid gap-3" style={CARD_GRID}>{periodCards}</ul>}
+          {!block && (
+            <ul
+              className="stagger card-rail grid gap-3"
+              style={CARD_GRID}
+              ref={(el) => {
+                // on phones: opens centred on the current period (only once, so swiping is never undone)
+                if (!el || el.dataset.centred || el.scrollWidth <= el.clientWidth) return
+                const now = el.querySelector('[data-current]')?.closest('li') ?? el.querySelector('[data-current]')
+                if (!now) return
+                el.dataset.centred = '1'
+                const a = now.getBoundingClientRect(), b = el.getBoundingClientRect()
+                el.scrollLeft += a.left - b.left - (b.width - a.width) / 2
+              }}
+            >
+              {periodCards}
+            </ul>
+          )}
 
           {block && !week && (
             <>

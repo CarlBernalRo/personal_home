@@ -61,9 +61,9 @@ const joinSchema      = z.object({ code: z.string().min(6).max(6) })
 type HHForm   = z.infer<typeof householdSchema>
 type JoinForm = z.infer<typeof joinSchema>
 
-const framed = 'rounded-3xl border border-white/[0.14] glass-panel'
+const framed = 'app-pane rounded-3xl border border-white/[0.14] glass-panel'
 const scrollProps = {
-  contentClassName: 'max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 lg:py-4 lg:!pl-4 lg:!pr-6',
+  contentClassName: 'max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 max-lg:!px-0 max-lg:!py-1 lg:py-4 lg:!pl-4 lg:!pr-6',
   corners: 'both' as const,
   borderRadius: 24,
   offset: 7,
@@ -88,6 +88,8 @@ export default function HouseholdPage() {
   const [editingExpense, setEditingExpense] = useState<any | null>(null)
   const [loading, setLoading]         = useState(true)
   const [debtsLoading, setDebtsLoading] = useState(false)
+  // which household the debts on hand belong to (the loading flag is still false in the render that switches households)
+  const [debtsFor, setDebtsFor] = useState<string | null>(null)
 
   const [crossings, setCrossings]     = useState<any[]>([])
   const [openDebt, setOpenDebt]       = useState(false)
@@ -147,9 +149,15 @@ export default function HouseholdPage() {
   // back to the household list afterwards doesn't reopen it)
   const [params, setParams] = useSearchParams()
   const requestedId = params.get('id')
+  // ?nuevo=gasto|abono (the "+" of the phone bar): opened once that household and its debts are loaded
+  const [wanted, setWanted] = useState<{ id: string; action: string } | null>(null)
   useEffect(() => {
     if (!requestedId || households.length === 0) return
-    if (households.some((h) => h.id === requestedId)) setActiveId(requestedId)
+    if (households.some((h) => h.id === requestedId)) {
+      setActiveId(requestedId)
+      const action = params.get('nuevo')
+      if (action) setWanted({ id: requestedId, action })
+    }
     setParams({}, { replace: true })
   }, [requestedId, households])
   const household = households.find((h) => h.id === activeId) ?? null
@@ -228,7 +236,7 @@ export default function HouseholdPage() {
     if (!activeId) return
     setDebtsLoading(true)
     const stops = [
-      subscribeHouseholdDebts(activeId, (rows) => { setDebts(rows as any[]); setDebtsLoading(false) }, () => setDebtsLoading(false)),
+      subscribeHouseholdDebts(activeId, (rows) => { setDebts(rows as any[]); setDebtsLoading(false); setDebtsFor(activeId) }, () => setDebtsLoading(false)),
       subscribeHouseholdCrossings(activeId, (rows) => setCrossings(rows as any[]), () => setCrossings([])),
       subscribeHouseholdExpenses(activeId, (rows) => { setExpenses(rows as any[]); backfillPendingContributors(rows) }, () => setExpenses([])),
     ]
@@ -731,7 +739,8 @@ export default function HouseholdPage() {
   const myPhoto = user?.photoURL ?? null
 
   // What I still have to pay in this household (0 when I'm even or owed), all-time
-  const myOwes  = Math.max(0, -positionOf(user?.uid))
+  // what I owe, debt by debt (what others owe me is not set off unless crossed)
+  const myOwes  = debts.filter((d: any) => d.tipo === 'Deuda' && d.debtor === user?.uid && isPendingDebt(d)).reduce((t: number, d: any) => t + Math.max(0, remainingOf(d)), 0)
   const myDebts = debts.filter((d: any) => d.debtor === user?.uid)
 
   // A crossing is between the debt's debtor and the person it is owed to, and I have to be one of them
@@ -986,15 +995,26 @@ export default function HouseholdPage() {
     return c ? [{ expenseId: e.id, memberId: c.memberId, description: e.description, amount: c.amount, registeredByName: nameOf(e.registeredBy) }] : []
   })
 
+  useEffect(() => {
+    if (!wanted || wanted.id !== activeId || !household || debtsLoading || debtsFor !== wanted.id) return
+    setWanted(null)
+    if (wanted.action === 'gasto') setOpenExpense(true)
+    else if (wanted.action === 'abono') {
+      if (crossed ? myPlanPays : myOwes > 0) { if (crossed) handleRegisterPlan(user?.uid ?? ''); else handleOpenAbonoGeneral(user?.uid) }
+      else showToast('Estás al día en este grupo: no tienes nada que abonar', 'info')
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted, activeId, household, debtsLoading, debtsFor])
+
   if (loading) {
     return (
       <div className="flex flex-col gap-5 fade-in lg:flex-row lg:h-full lg:min-h-0" role="status" aria-label="Cargando cuentas compartidas">
-        <div className="space-y-4 rounded-3xl border border-white/[0.14] glass-panel p-4 lg:w-[32%] lg:min-w-[340px] lg:overflow-hidden">
+        <div className="space-y-4 app-pane rounded-3xl border border-white/[0.14] glass-panel p-4 lg:w-[32%] lg:min-w-[340px] lg:overflow-hidden">
           <Skeleton className="h-8 w-2/3" />
           <Skeleton className="h-10 w-full" />
           <SkeletonList count={3} />
         </div>
-        <div className="space-y-4 rounded-3xl border border-white/[0.14] glass-panel p-4 lg:flex-1 lg:overflow-hidden">
+        <div className="space-y-4 app-pane rounded-3xl border border-white/[0.14] glass-panel p-4 lg:flex-1 lg:overflow-hidden">
           <SkeletonBlock figure lines={1} />
           <SkeletonList count={4} />
         </div>
@@ -1100,7 +1120,7 @@ export default function HouseholdPage() {
         <>
           {/* Left pane: who owes whom, the actions, and each person. On phones it gives way to the debt detail. */}
           {/* Phones: the household's header and actions stay compact on top, and a sticky bar switches between sections */}
-          <div className={clsx('lg:hidden space-y-3 p-4', framed)}>
+          <div className={clsx('lg:hidden space-y-3 p-1', framed)}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">{headerOf(false)}</div>
               <div className="flex flex-shrink-0 items-center gap-1.5">{toolsOf(true)}</div>
@@ -1245,7 +1265,7 @@ export default function HouseholdPage() {
                 </CurvedScrollContainer>
               ) : (
                 <>
-                  <div className="flex-shrink-0 border-b border-white/10 p-5 space-y-3">
+                  <div className={clsx('flex-shrink-0 border-b border-white/10 p-5 space-y-3', historyTab === 'movimientos' && 'max-lg:hidden')}>
                     {debtsLoading ? (
                       <div className="space-y-2" aria-hidden="true">
                         <Skeleton className="h-3 w-44" />

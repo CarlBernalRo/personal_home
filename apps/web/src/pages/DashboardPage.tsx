@@ -1,11 +1,12 @@
 import { type KeyboardEvent, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { CalendarDays, PieChart, Receipt } from 'lucide-react'
+import { CalendarDays, LayoutGrid, PieChart, Receipt } from 'lucide-react'
 import { clsx } from 'clsx'
 import { useLayoutStore } from '@/store/layout'
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
 import { useMoneyMask } from '@/hooks/useMoneyMask'
 import { CurvedScrollContainer, FRAMED_PANE, PANE_SCROLL_PROPS } from '@/components/ui/CurvedScrollContainer'
+import { MobileSectionBar } from '@/components/ui/MobileSections'
 import { SalaryPanel } from '@/components/salary/SalaryPanel'
 import { useDashboardData } from '@/hooks/useDashboardData'
 import { useDefaultAccount } from '@/hooks/useDefaultAccount'
@@ -35,12 +36,20 @@ export default function DashboardPage() {
   const leftCollapsed = useLayoutStore((s) => s.leftCollapsed)
   const [params, setParams] = useSearchParams()
   const tabRefs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({})
+  const barAnchor = useRef<HTMLDivElement>(null)
   useDefaultAccount(data.salary, data.outlook ? data.outlook.computedCash : null)
 
   if (data.loading) return <DashboardSkeleton />
 
   const active: TabId = TABS.find((t) => t.id === params.get('vista'))?.id ?? TABS[0].id
   const open = (id: TabId) => setParams(id === TABS[0].id ? {} : { vista: id }, { replace: true })
+  // phones: the side panel is one more section (the first one), so every section is reached from the bar on top
+  const section: TabId | 'general' = TABS.find((t) => t.id === params.get('vista'))?.id ?? 'general'
+  const openSection = (id: TabId | 'general') => {
+    setParams(id === 'general' ? {} : { vista: id }, { replace: true })
+    const a = barAnchor.current
+    if (a && a.getBoundingClientRect().top < 0) a.scrollIntoView({ block: 'start' })
+  }
 
   function onKeyDown(e: KeyboardEvent) {
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
@@ -60,8 +69,16 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col lg:flex-row gap-4 fade-in text-slate-100 min-w-0 lg:h-full lg:min-h-0">
+      <MobileSectionBar
+        label="Secciones del inicio"
+        anchor={barAnchor}
+        active={section}
+        onOpen={openSection}
+        sections={[{ id: 'general' as const, label: 'Resumen', Icon: LayoutGrid }, ...TABS.map((t) => ({ id: t.id, label: t.label, Icon: t.Icon }))]}
+      />
+
       <CurvedScrollContainer
-        className={clsx('lg:w-[370px] xl:w-[400px] lg:flex-shrink-0 lg:min-h-0', FRAMED_PANE, leftCollapsed && 'lg:hidden')}
+        className={clsx(section !== 'general' && 'max-lg:hidden', 'lg:w-[370px] xl:w-[400px] lg:flex-shrink-0 lg:min-h-0', FRAMED_PANE, leftCollapsed && 'lg:hidden')}
         {...PANE_SCROLL_PROPS}
       >
         <div className="space-y-4">
@@ -76,8 +93,8 @@ export default function DashboardPage() {
       </CurvedScrollContainer>
 
       {/* the tabs sit outside the scroll area, so nothing slides past above them */}
-      <div className={clsx('flex flex-col min-w-0 lg:flex-1 lg:min-h-0', FRAMED_PANE)}>
-        <div className="flex-shrink-0 px-3 pt-3 lg:pl-4 lg:pr-6 lg:pt-4">
+      <div className={clsx('flex flex-col min-w-0 lg:flex-1 lg:min-h-0', FRAMED_PANE, section === 'general' && 'max-lg:hidden')}>
+        <div className="max-lg:hidden flex-shrink-0 lg:px-3 lg:pt-3 lg:pl-4 lg:pr-6 lg:pt-4">
           <div
             role="tablist"
             aria-label="Vistas del inicio"

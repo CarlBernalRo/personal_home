@@ -234,7 +234,7 @@ export default function FinancesPage() {
     { key: 'ahorros',     label: 'Ahorros',     icon: 'savings' },
   ]
   const paneProps = {
-    contentClassName: 'max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 lg:py-4 lg:!pl-4 lg:!pr-6',
+    contentClassName: 'max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 max-lg:!px-0 max-lg:!py-1 lg:py-4 lg:!pl-4 lg:!pr-6',
     borderRadius: 24,
     offset: 7,
     variant: 'plain' as const,
@@ -256,11 +256,11 @@ export default function FinancesPage() {
 
       {/* Left pane: the accounts and what each one holds. Picking one narrows the movements on the right. */}
       <CurvedScrollContainer
-        className={clsx('lg:w-[32%] lg:min-w-[340px] lg:max-w-[560px] lg:flex-shrink-0 lg:min-h-0 rounded-3xl border border-white/[0.14] glass-panel', leftCollapsed && 'lg:hidden', sections.only('cuentas'))}
+        className={clsx('lg:w-[32%] lg:min-w-[340px] lg:max-w-[560px] lg:flex-shrink-0 lg:min-h-0 app-pane rounded-3xl border border-white/[0.14] glass-panel', leftCollapsed && 'lg:hidden', sections.only('cuentas'))}
         corners="both"
         {...paneProps}
       >
-        <div>
+        <div className="max-lg:hidden">
           <div className="inline-flex items-center gap-1.5 px-2 py-0.5 mb-1 notch-sm bg-white/[0.04] border border-white/[0.08]">
             <Wallet size={11} className="text-brand-400" />
             <span className="font-pixel text-[8px] text-brand-400 uppercase tracking-widest">Patrimonio</span>
@@ -383,7 +383,7 @@ export default function FinancesPage() {
           </div>
         </div>
 
-        <CurvedScrollContainer className="lg:flex-1 lg:min-h-0 rounded-3xl border border-white/[0.14] glass-panel" corners="bottom-right" {...paneProps}>
+        <CurvedScrollContainer className="lg:flex-1 lg:min-h-0 app-pane rounded-3xl border border-white/[0.14] glass-panel" corners="bottom-right" {...paneProps}>
       {/* ── MOVIMIENTOS tab ────────────────────────────────────────────────── */}
 
       {/* ── AHORROS tab ────────────────────────────────────────────────────── */}

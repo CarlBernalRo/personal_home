@@ -784,3 +784,24 @@ textarea:focus {
 .stagger > :nth-child(7) { animation-delay: 0.36s; }
 .stagger > :nth-child(n + 8) { animation-delay: 0.42s; }
 @media (prefers-reduced-motion: reduce) { .grow-x, .bar-fill-in, .donut-draw, .stagger > * { animation: none; } }
+
+/* ── Phones ─────────────────────────────────────────────────────────────────────────────────────────────────────
+   The panes of the wide layout are not boxes on a phone: their cards sit straight on the page, with all its width. */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+@media (max-width: 1023px) {
+  .app-pane.app-pane { border: 0; border-radius: 0; background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  /* a row of filter chips scrolls sideways instead of piling into several lines */
+  .chip-rail.chip-rail { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -0.75rem; padding-inline: 0.75rem; scroll-padding-inline: 0.75rem; }
+  .chip-rail::-webkit-scrollbar { display: none; }
+  .chip-rail > * { flex-shrink: 0; }
+  /* a series of cards (periods) is swiped through, not scrolled past */
+  .card-rail.card-rail { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 2px; }
+  .card-rail::-webkit-scrollbar { display: none; }
+  .card-rail > * { flex: 0 0 82%; scroll-snap-align: center; }
+}
+
+/* panes that don't scroll on their own on phones (the page does) show no scroll indicator there */
+@media (max-width: 1023px) {
+  .app-pane > svg[data-indicator], [class*="curved-scroll"]:has(> [class*="max-lg:!overflow-visible"]) > svg[data-indicator] { display: none !important; }
+}

@@ -2,11 +2,11 @@ import { useEffect, useRef, useState, type ReactNode, type HTMLAttributes } from
 import { clsx } from 'clsx'
 
 /** Standard frosted glass framed pane class shared by desktop split-pane pages. */
-export const FRAMED_PANE = 'rounded-3xl border border-white/[0.14] glass-panel'
+export const FRAMED_PANE = 'app-pane rounded-3xl border border-white/[0.14] glass-panel'
 
 /** Standard scroll pane configuration for split-pane layouts. */
 export const PANE_SCROLL_PROPS = {
-  contentClassName: 'max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 lg:py-4 lg:!pl-4 lg:!pr-6',
+  contentClassName: 'max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 max-lg:!px-0 max-lg:!py-1 lg:py-4 lg:!pl-4 lg:!pr-6',
   corners: 'both' as const,
   borderRadius: 24,
   offset: 7,
@@ -392,6 +392,7 @@ export function CurvedScrollContainer({
 
       {/* Curved SVG Scrollbar Overlay - ALWAYS in DOM to preserve refs and measurements */}
       <svg
+        data-indicator
         data-static="true"
         className={clsx(
           'absolute inset-0 w-full h-full pointer-events-none z-30 select-none transition-opacity duration-200',

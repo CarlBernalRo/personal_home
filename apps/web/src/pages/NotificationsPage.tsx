@@ -77,15 +77,15 @@ export default function NotificationsPage() {
   return (
     <div className="flex flex-col gap-5 fade-in text-[#f3f5f6] lg:flex-row lg:h-full lg:min-h-0">
       <CurvedScrollContainer
-        className={clsx('lg:w-[32%] lg:min-w-[300px] lg:max-w-[420px] lg:flex-shrink-0 lg:min-h-0 rounded-3xl border border-white/[0.14] glass-panel', leftCollapsed && 'lg:hidden')}
-        contentClassName="max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 lg:py-4 lg:!pl-4 lg:!pr-6"
+        className={clsx('lg:w-[32%] lg:min-w-[300px] lg:max-w-[420px] lg:flex-shrink-0 lg:min-h-0 app-pane rounded-3xl border border-white/[0.14] glass-panel', leftCollapsed && 'lg:hidden')}
+        contentClassName="max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 max-lg:!px-0 max-lg:!py-1 lg:py-4 lg:!pl-4 lg:!pr-6"
         corners="both"
         borderRadius={24}
         offset={7}
         variant="plain"
         themeColor="brand"
       >
-        <div>
+        <div className="max-lg:hidden">
           <div className="inline-flex items-center gap-1.5 px-2 py-0.5 mb-1 notch-sm bg-white/[0.04] border border-white/[0.08]">
             <Bell size={11} className="text-brand-400" />
             <span className="font-pixel text-[8px] text-brand-400 uppercase tracking-widest">Avisos</span>
@@ -140,7 +140,7 @@ export default function NotificationsPage() {
         </div>
         )}
 
-        <nav aria-label="Filtrar por zona" className="flex flex-wrap gap-1.5">
+        <nav aria-label="Filtrar por zona" className="chip-rail flex flex-wrap gap-1.5">
           {FILTERS.filter(({ id }) => id === 'all' || filter === id || source.some((n) => n.zone === id)).map(({ id, label }) => {
             const count = view === 'history' ? 0 : id === 'all' ? unread : unreadByZone[id]
             const Icon = id === 'all' ? Bell : ZONE_ICON[id]
@@ -171,7 +171,7 @@ export default function NotificationsPage() {
 
       <CurvedScrollContainer
         className="lg:flex-1 lg:min-h-0"
-        contentClassName="max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 lg:py-4 lg:!pl-4 lg:!pr-6"
+        contentClassName="max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 max-lg:!px-0 max-lg:!py-1 lg:py-4 lg:!pl-4 lg:!pr-6"
         corners="both"
         borderRadius={24}
         offset={7}

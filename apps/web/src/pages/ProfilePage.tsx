@@ -122,15 +122,15 @@ export default function ProfilePage() {
 
       {/* Left pane: who you are, what you have set up and the session. Fixed on wide screens, stacked on phones. */}
       <CurvedScrollContainer
-        className={clsx('lg:w-[32%] lg:min-w-[340px] lg:max-w-[560px] lg:flex-shrink-0 lg:min-h-0 rounded-3xl border border-white/[0.14] glass-panel', leftCollapsed && 'lg:hidden', sections.only('perfil'))}
-        contentClassName="max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 lg:py-4 lg:!pl-4 lg:!pr-6"
+        className={clsx('lg:w-[32%] lg:min-w-[340px] lg:max-w-[560px] lg:flex-shrink-0 lg:min-h-0 app-pane rounded-3xl border border-white/[0.14] glass-panel', leftCollapsed && 'lg:hidden', sections.only('perfil'))}
+        contentClassName="max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 max-lg:!px-0 max-lg:!py-1 lg:py-4 lg:!pl-4 lg:!pr-6"
         corners="both"
         borderRadius={24}
         offset={7}
         variant="plain"
         themeColor="brand"
       >
-        <div>
+        <div className="max-lg:hidden">
           <div className="inline-flex items-center gap-1.5 px-2 py-0.5 mb-1 notch-sm bg-white/[0.04] border border-white/[0.08]">
             <Shield size={11} className="text-brand-400" />
             <span className="font-pixel text-[8px] text-brand-400 uppercase tracking-widest">Identidad</span>
@@ -205,8 +205,8 @@ export default function ProfilePage() {
         </div>
 
         <CurvedScrollContainer
-          className="lg:flex-1 lg:min-h-0 rounded-3xl border border-white/[0.14] glass-panel"
-          contentClassName="max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 lg:py-4 lg:!pl-4 lg:!pr-6"
+          className="lg:flex-1 lg:min-h-0 app-pane rounded-3xl border border-white/[0.14] glass-panel"
+          contentClassName="max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 max-lg:!px-0 max-lg:!py-1 lg:py-4 lg:!pl-4 lg:!pr-6"
           corners="bottom-right"
           borderRadius={24}
           offset={7}

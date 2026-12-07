@@ -1,4 +1,4 @@
-import { type RefObject, useRef, useState } from 'react'
+import { type RefObject, useEffect, useRef, useState } from 'react'
 import { clsx } from 'clsx'
 import type { LucideIcon } from 'lucide-react'
 
@@ -27,6 +27,46 @@ export function useMobileSections<T extends string>(initial: T) {
   return { active, open, only, anchor }
 }
 
+/** A sideways swipe that starts on something that already moves sideways (or is typed in) is not a change of section. */
+function ownsHorizontal(el: Element | null) {
+  for (; el && el.tagName !== 'MAIN'; el = el.parentElement) {
+    if (el.matches('input, textarea, select, [type="range"], .recharts-wrapper, [data-no-swipe]')) return true
+    const x = getComputedStyle(el).overflowX
+    if ((x === 'auto' || x === 'scroll') && el.scrollWidth > el.clientWidth + 4) return true
+  }
+  return false
+}
+
+/** On phones, swiping the page left or right goes to the next or previous section. */
+function useSwipeSections<T extends string>(ids: T[], active: T | null, onOpen: (id: T) => void) {
+  const state = useRef({ ids, active, onOpen })
+  state.current = { ids, active, onOpen }
+  useEffect(() => {
+    const main = document.querySelector('main')
+    if (!main) return
+    let start: { x: number; y: number; t: number } | null = null
+    const down = (e: TouchEvent) => {
+      const t = e.touches[0]
+      start = e.touches.length === 1 && window.innerWidth < 1024 && !ownsHorizontal(e.target as Element) ? { x: t.clientX, y: t.clientY, t: Date.now() } : null
+    }
+    const up = (e: TouchEvent) => {
+      const { ids, active, onOpen } = state.current
+      const from = start
+      start = null
+      if (!from || active === null) return
+      const dx = e.changedTouches[0].clientX - from.x
+      const dy = e.changedTouches[0].clientY - from.y
+      // clearly sideways and quick: scrolling the page must never jump to another section
+      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2 || Date.now() - from.t > 600) return
+      const next = ids[ids.indexOf(active) + (dx < 0 ? 1 : -1)]
+      if (next) onOpen(next)
+    }
+    main.addEventListener('touchstart', down, { passive: true })
+    main.addEventListener('touchend', up, { passive: true })
+    return () => { main.removeEventListener('touchstart', down); main.removeEventListener('touchend', up) }
+  }, [])
+}
+
 /** The sticky bar that switches sections on phones. `active` null: none highlighted (e.g. a detail is open). */
 export function MobileSectionBar<T extends string>({ sections, active, onOpen, anchor, label }: {
   sections: MobileSection<T>[]
@@ -35,11 +75,12 @@ export function MobileSectionBar<T extends string>({ sections, active, onOpen, a
   anchor: RefObject<HTMLDivElement>
   label: string
 }) {
+  useSwipeSections(sections.map((s) => s.id), active, onOpen)
   return (
     <>
       <div ref={anchor} className="lg:hidden h-0 scroll-mt-2" aria-hidden="true" />
-      <div className="lg:hidden sticky top-0 z-20 -my-2 py-2">
-        <div role="tablist" aria-label={label} className="grid gap-1 rounded-2xl border border-white/10 bg-[#181c36]/90 backdrop-blur-md shadow-lg shadow-black/20 p-1" style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}>
+      <div className="lg:hidden sticky top-0 z-20 -mx-3 -my-2 px-3 py-2 bg-[#101325]/90 backdrop-blur-md">
+        <div role="tablist" aria-label={label} className="relative flex gap-1 overflow-x-auto no-scrollbar rounded-full border border-white/10 bg-[#181c36] p-1">
           {sections.map(({ id, label: name, Icon, badge }) => {
             const on = active === id
             return (
@@ -49,13 +90,17 @@ export function MobileSectionBar<T extends string>({ sections, active, onOpen, a
                 role="tab"
                 aria-selected={on}
                 onClick={() => onOpen(id)}
-                className={clsx('flex min-w-0 flex-col items-center gap-0.5 rounded-xl px-1 py-1.5 text-[11px] font-semibold transition', on ? 'bg-brand-500/20 text-brand-300' : 'text-[#d3dde3] hover:bg-white/5')}
+                ref={(el) => {
+                  // keeps the open tab in view by moving only the bar, never the page
+                  const bar = el?.parentElement
+                  if (!on || !el || !bar) return
+                  if (el.offsetLeft < bar.scrollLeft || el.offsetLeft + el.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = el.offsetLeft - 8
+                }}
+                className={clsx('flex min-h-[36px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-semibold transition-colors', on ? 'bg-sky-500 text-white shadow' : 'text-[#d3dde3] active:bg-white/10')}
               >
-                <span className="flex items-center gap-1">
-                  <Icon size={15} />
-                  {badge != null && <span className="font-mono text-[9px] opacity-70">{badge}</span>}
-                </span>
-                <span className="w-full truncate text-center">{name}</span>
+                {sections.length < 4 && <Icon size={14} aria-hidden="true" />}
+                <span>{name}</span>
+                {badge != null && badge > 0 && <span className="font-mono text-[10px] opacity-75">{badge}</span>}
               </button>
             )
           })}

@@ -37,6 +37,7 @@ export function DrillCard({ eyebrow, title, current, dashed, mainLabel, mainValu
       onClick={onClick}
       disabled={!onClick}
       aria-label={label}
+      data-current={current || undefined}
       className={clsx(
         'group flex h-full w-full min-w-0 flex-col gap-3 rounded-2xl border p-3.5 text-left transition duration-200 enabled:hover:-translate-y-1 enabled:hover:bg-white/[0.06] disabled:cursor-default',
         current ? 'border-sky-400/60 bg-sky-500/[0.08]' : 'border-white/[0.08] bg-white/[0.03]',

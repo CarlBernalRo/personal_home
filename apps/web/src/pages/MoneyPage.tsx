@@ -198,6 +198,21 @@ export default function MoneyPage() {
   const [programming, setProgramming] = useState<{ editing: any | null } | null>(null)
   const [spendForm, setSpendForm] = useState<{ editing: EditableSpend | null } | null>(null)
   const [incomeOpen, setIncomeOpen] = useState(false)
+  // the "+" of the phone bar opens a form here (?nuevo=…), once
+  const wanted = params.get('nuevo')
+  useEffect(() => {
+    if (!wanted) return
+    if (wanted === 'gasto') setSpendForm({ editing: null })
+    else if (wanted === 'ingreso') setIncomeOpen(true)
+    else if (wanted === 'programar') setProgramming({ editing: null })
+    else if (wanted === 'recordatorio') setReminderForm({ editing: null })
+    else if (wanted === 'traslado') setTransferOpen(true)
+    else if (wanted === 'familia') setFamilyTransferOpen(true)
+    const next = new URLSearchParams(params)
+    next.delete('nuevo')
+    setParams(next, { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted])
   const [transferOpen, setTransferOpen] = useState(false)
   const [familyTransferOpen, setFamilyTransferOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -426,9 +441,9 @@ export default function MoneyPage() {
   }
 
   const loading = loadingFixed || salary.loading || !salary.accountsLoaded || household.loading
-  const framed = 'rounded-3xl border border-white/[0.14] glass-panel'
+  const framed = 'app-pane rounded-3xl border border-white/[0.14] glass-panel'
   const scrollProps = {
-    contentClassName: 'max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 lg:py-4 lg:!pl-4 lg:!pr-6',
+    contentClassName: 'max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 max-lg:!px-0 max-lg:!py-1 lg:py-4 lg:!pl-4 lg:!pr-6',
     borderRadius: 24,
     offset: 7,
     variant: 'plain' as const,
@@ -493,7 +508,7 @@ export default function MoneyPage() {
         corners="both"
         {...scrollProps}
       >
-        <div className={sections.only('resumen')}>
+        <div className="max-lg:hidden">
           <div className="inline-flex items-center gap-1.5 px-2 py-0.5 mb-1 notch-sm bg-white/[0.04] border border-white/[0.08]">
             <Wallet size={11} className="text-brand-400" />
             <span className="font-pixel text-[8px] text-brand-400 uppercase tracking-widest">Personal</span>
@@ -674,7 +689,7 @@ export default function MoneyPage() {
           ) : <span className="hidden sm:block" />}
 
           <div className="flex items-center gap-2 sm:justify-self-end">
-            <div className="relative">
+            <div className="relative max-md:hidden">
               <Button type="button" size="sm" notched onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-haspopup="menu">
                 <Plus size={15} /> Registrar
               </Button>

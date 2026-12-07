@@ -509,9 +509,20 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
       {/* the paths */}
       <section className="space-y-2">
         <p className="flex items-center gap-1.5 font-pixel text-[10px] font-bold uppercase tracking-widest text-brand-400"><Sparkles size={12} /> Caminos</p>
-        <p className="text-[11px] leading-snug text-[#cfd9e0]">Las formas de saldar desde como están las cuentas hoy. Elige una, mira cómo quedarían y confirma. Después aparecen los caminos que queden.</p>
-        {mine.length === 0 && others.length === 0 && (
+        {paths.length > 0 && <p className="text-[11px] leading-snug text-[#cfd9e0]">Las formas de saldar desde como están las cuentas hoy. Elige una, mira cómo quedarían y confirma. Después aparecen los caminos que queden.</p>}
+        {report.plan.length === 0 && (
           <p className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 p-3 text-sm font-semibold text-emerald-300">✅ No hay nada por saldar en este grupo.</p>
+        )}
+        {/* something is still owed but there is nothing to do from here: the one who owes registers their own payment */}
+        {report.plan.length > 0 && paths.length === 0 && (
+          <ul className="space-y-1.5 rounded-xl border border-sky-400/25 bg-sky-500/[0.07] p-3">
+            {report.plan.map((l) => (
+              <li key={`${l.from}>${l.to}`} className="text-xs leading-snug text-[#dcf1eb]">
+                Falta que <strong>{name(l.from)}</strong> le pague <strong className="font-mono">{formatCOP(l.amount)}</strong> a {name(l.to)}.
+                {l.to === me && ' Cuando registre el pago, te llega para confirmarlo.'}
+              </li>
+            ))}
+          </ul>
         )}
         {mine.length === 0 && others.length > 0 && (
           <p className="rounded-xl border border-emerald-400/20 bg-emerald-500/[0.06] p-3 text-xs text-emerald-500">Estás al día. Abajo están los caminos de los demás.</p>

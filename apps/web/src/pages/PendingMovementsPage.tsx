@@ -328,15 +328,15 @@ export default function PendingMovementsPage() {
   return (
     <div className="flex flex-col gap-5 fade-in text-[#f3f5f6] lg:flex-row lg:h-full lg:min-h-0">
       <CurvedScrollContainer
-        className={clsx('lg:w-[32%] lg:min-w-[300px] lg:max-w-[420px] lg:flex-shrink-0 lg:min-h-0 rounded-3xl border border-white/[0.14] glass-panel', leftCollapsed && 'lg:hidden')}
-        contentClassName="max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 lg:py-4 lg:!pl-4 lg:!pr-6"
+        className={clsx('lg:w-[32%] lg:min-w-[300px] lg:max-w-[420px] lg:flex-shrink-0 lg:min-h-0 app-pane rounded-3xl border border-white/[0.14] glass-panel', leftCollapsed && 'lg:hidden')}
+        contentClassName="max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 max-lg:!px-0 max-lg:!py-1 lg:py-4 lg:!pl-4 lg:!pr-6"
         corners="both"
         borderRadius={24}
         offset={7}
         variant="plain"
         themeColor="brand"
       >
-        <div>
+        <div className="max-lg:hidden">
           <div className="mb-1 inline-flex items-center gap-1.5 border border-white/[0.08] bg-white/[0.04] px-2 py-0.5 notch-sm">
             <Send size={11} className="text-brand-400" />
             <span className="font-pixel text-[8px] uppercase tracking-widest text-brand-400">Telegram</span>
@@ -348,19 +348,19 @@ export default function PendingMovementsPage() {
         </div>
 
         {loading && counts.total === 0 ? <SkeletonBlock figure lines={1} /> : (
-        <div className="space-y-3 rounded-2xl border border-white/10 bg-[#1f2445] p-4">
-          <div className="flex items-end gap-2">
+        <div className="space-y-3 lg:rounded-2xl lg:border lg:border-white/10 lg:bg-[#1f2445] lg:p-4">
+          <div className="flex items-end gap-2 max-lg:hidden">
             <span className="font-mono text-4xl font-bold leading-none tabular-nums text-[#f3f5f6]"><AnimatedNumber value={counts.total} format={String} sensitive={false} fromZero duration={900} /></span>
             <span className="pb-0.5 text-sm text-[#d3dde3]">{counts.total === 1 ? 'movimiento por confirmar' : 'movimientos por confirmar'}</span>
           </div>
           <Button type="button" size="sm" notched className="w-full" disabled={visible.length === 0 || bulk} onClick={confirmAll}>
             {bulk ? <Loader2 size={14} className="animate-spin" /> : <CheckCheck size={14} />} Confirmar {filter === 'all' ? `todos (${visible.length})` : `los de este tipo (${visible.length})`}
           </Button>
-          <p className="text-[11px] leading-snug text-[#cfd9e0]">Cada uno se registra con la cuenta que elegiste en Telegram.</p>
+          <p className="max-lg:hidden text-[11px] leading-snug text-[#cfd9e0]">Cada uno se registra con la cuenta que elegiste en Telegram.</p>
         </div>
         )}
 
-        <nav aria-label="Filtrar por tipo" className="flex flex-wrap gap-1.5">
+        <nav aria-label="Filtrar por tipo" className="chip-rail flex flex-wrap gap-1.5">
           {FILTERS.filter(({ id }) => id === 'all' || countOf(id) > 0 || filter === id).map(({ id, label, icon: Icon }) => {
             const active = filter === id
             const count = countOf(id)
@@ -391,7 +391,7 @@ export default function PendingMovementsPage() {
 
       <CurvedScrollContainer
         className="lg:flex-1 lg:min-h-0"
-        contentClassName="max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 lg:py-4 lg:!pl-4 lg:!pr-6"
+        contentClassName="max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 max-lg:!px-0 max-lg:!py-1 lg:py-4 lg:!pl-4 lg:!pr-6"
         corners="both"
         borderRadius={24}
         offset={7}

@@ -2,7 +2,7 @@ import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { UserPhoto } from '@/components/ui/UserPhoto'
 import { LayoutDashboard, CircleDollarSign, UsersRound, Wallet, User, LogOut, ShieldCheck, Inbox, Bell } from 'lucide-react'
 import { clsx } from 'clsx'
-import { useRef, useState, useEffect } from 'react'
+import { Fragment, useRef, useState, useEffect } from 'react'
 import { useAuth } from '@/hooks/useAuth'
 import { useSession } from '@/hooks/useSession'
 import { useDisplayName } from '@/hooks/useDisplayName'
@@ -23,6 +23,7 @@ import { SidebarDragGhost, SidebarMainNav, SidebarTray } from '@/components/layo
 import { PanelCollapseToggle } from '@/components/ui/PanelCollapseToggle'
 import { BalanceVisibilityToggle } from '@/components/ui/BalanceVisibilityToggle'
 import { useFamilySync } from '@/hooks/useFamily'
+import { QuickActionButton } from '@/components/layout/QuickActions'
 
 interface NavItemDef {
   to: string
@@ -98,10 +99,13 @@ const BASE_NAV: NavItemDef[] = [
 ]
 
 
-function SessionTimer({ collapsed = false }: { collapsed?: boolean }) {
+function SessionTimer({ collapsed = false, onlyWhenLow = false }: { collapsed?: boolean; onlyWhenLow?: boolean }) {
   const { formatted, remaining } = useSession()
   const state = sessionStateOf(remaining)
   const { color, label } = SESSION_STATES[state]
+
+  // the phone header is small: the countdown shows only when the session is about to end
+  if (onlyWhenLow && remaining > 5 * 60 * 1000) return null
 
   if (collapsed) {
     return (
@@ -261,7 +265,8 @@ export default function Layout() {
   useAutoDebits()
   // what the person shares with their family stays readable by exactly the right people
   useFamilySync()
-  const wideScreen = ['/', '/dinero', '/hogar', '/notificaciones', '/pendientes', '/perfil', '/finanzas'].includes(useLocation().pathname)
+  const { pathname } = useLocation()
+  const wideScreen = ['/', '/dinero', '/hogar', '/notificaciones', '/pendientes', '/perfil', '/finanzas'].includes(pathname)
   // The sidebar is icons only: sections are named by their tooltips, and it never expands
   const collapsed = true
 
@@ -341,12 +346,12 @@ export default function Layout() {
 
           {/* Mobile top bar */}
           <header className="md:hidden glass-panel border-b border-white/[0.12] px-4 py-2.5 flex items-center justify-between sticky top-0 z-30 flex-shrink-0">
-            <div className="flex items-center gap-2.5">
+            <div className="flex min-w-0 items-center gap-2.5">
               <AppLogo className="w-8 h-8 flex-shrink-0" />
-              <span className="font-bold text-[#f3f5f6] text-sm tracking-tight">Gastos Hogar</span>
+              <span className="min-w-0 truncate font-bold text-[#f3f5f6] text-base tracking-tight">{navItems.find((i) => i.to === pathname)?.shortLabel ?? navItems.find((i) => i.to === pathname)?.label ?? (pathname === '/perfil' ? 'Perfil' : 'Gastos Hogar')}</span>
             </div>
-            <div className="flex items-center gap-2">
-              <SessionTimer />
+            <div className="flex flex-shrink-0 items-center gap-2">
+              <SessionTimer onlyWhenLow />
               <BalanceVisibilityToggle variant="mobile" />
               <PendingMovementsLink />
               <NotificationBell variant="mobile" />
@@ -357,7 +362,7 @@ export default function Layout() {
           {/* Main content viewport */}
           <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain relative z-10">
             <div className={clsx(
-              'min-h-full lg:h-full w-full mx-auto px-4 py-5 pb-28 md:pb-6 slide-up',
+              'min-h-full lg:h-full w-full mx-auto px-3 py-3 pb-28 md:px-4 md:py-5 md:pb-6 slide-up',
               // the home, fixed-expenses, expenses and household screens have two panes and uses the full width
               wideScreen ? 'max-w-none' : 'max-w-[1400px]',
             )}>
@@ -368,7 +373,9 @@ export default function Layout() {
           {/* Mobile bottom nav */}
           <nav className="md:hidden fixed bottom-0 inset-x-0 glass-panel border-t border-white/[0.14] safe-area-bottom z-30">
             <div className="max-w-md mx-auto flex py-1">
-              {navItems.filter((item) => !item.desktopOnly).map(({ to, label, shortLabel, icon: Icon, end, accent, glow, gradient }) => (
+              {navItems.filter((item) => !item.desktopOnly).map(({ to, label, shortLabel, icon: Icon, end, accent, glow, gradient }, index) => (
+                <Fragment key={to}>
+                {index === 2 && <QuickActionButton />}
                 <NavLink
                   key={to}
                   to={to}
@@ -397,6 +404,7 @@ export default function Layout() {
                     </>
                   )}
                 </NavLink>
+                </Fragment>
               ))}
             </div>
           </nav>

@@ -10,7 +10,7 @@
  * expense and month that can only be created once, together with the balance change, in one all-or-nothing write.
  */
 import {
-  autoDebitFloor, buildCalendarPeriods, buildSalaryPeriods, deriveAlerts, FIXED_EXPENSE_CATEGORIES, householdStanding, isScheduleUsable, latestPayDate,
+  isPaused, monthKey, autoDebitFloor, buildCalendarPeriods, buildSalaryPeriods, deriveAlerts, FIXED_EXPENSE_CATEGORIES, householdStanding, isScheduleUsable, latestPayDate,
   nextPayDate, PERSONAL_CATEGORIES, periodAt, periodModeOf, planAutoPayments, salaryLedgers, reminderDates, dayKey,
 } from '../../../apps/web/src/shared/index'
 import { bogotaToday, fixedFor, households } from './commands'
@@ -467,7 +467,10 @@ export async function sendWeeklyClose(d: JobDeps & { tg: Telegram; appUrl: strin
         byCat.set(cat, (byCat.get(cat) ?? 0) + (e.amount || 0))
       }
 
-      const activeBudgets = sc.budgets.filter((b: any) => b.active && b.source !== 'household-debt' && b.amount > 0)
+      // budgets are per salary period (not per week, and never all-time), like the app's cards: one switched off for the
+      // period's month is left out
+      const periodMonth = sc.period ? monthKey(new Date(sc.period.end.getTime() - 24 * HOUR)) : monthKey(today)
+      const activeBudgets = sc.budgets.filter((b: any) => b.active && !isPaused(b, periodMonth) && b.source !== 'household-debt' && b.amount > 0)
       if (total === 0 && activeBudgets.length === 0) { out.skipped++; continue }
 
       const lines = [`📊 <b>Cierre de la semana</b>`, `<i>${dayShort(start)} – ${dayShort(sunday)}</i>`, rule]
@@ -477,11 +480,13 @@ export async function sendWeeklyClose(d: JobDeps & { tg: Telegram; appUrl: strin
 
       if (activeBudgets.length && sc.period) {
         const budgetLines = activeBudgets.map((b: any) => {
-          const spent = sc.spends.filter((s: any) => s.budgetId === b.id).reduce((s: number, x: any) => s + x.amount, 0)
+          const spent = sc.spends
+            .filter((s: any) => s.budgetId === b.id && s.date >= sc.period!.start && s.date < sc.period!.end)
+            .reduce((s: number, x: any) => s + x.amount, 0)
           const pct = b.amount > 0 ? Math.min(1, spent / b.amount) : 0
           return `${esc(b.concept)}: ${bar(pct)} ${Math.round(pct * 100)}% · te quedan ${cop(Math.max(0, b.amount - spent))}`
         })
-        lines.push(`\n<b>🎯 Presupuestos ocasionales</b>`, quote(budgetLines))
+        lines.push(`\n<b>🎯 Presupuestos ocasionales</b> <i>(en este período)</i>`, quote(budgetLines))
       }
 
       if (sc.usable) {
