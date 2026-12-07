@@ -16,7 +16,8 @@
 import { createDb } from './db'
 import { pendingSummaryNow } from './format'
 import { COMMANDS, HELP, bogotaToday, runCommand } from './commands'
-import { clearFlow, onCallback, onText, startFromImage, type FlowDeps } from './flow'
+import { clearFlow, onCallback, onText, receiveImage, type FlowDeps } from './flow'
+import type { ImageFiles } from './queue'
 import { onActionCallback, onActionText, onPayFixedCallback } from './actions'
 import { saveAutoDebits, sendDailyPending, sendPaydayReminders, sendTelegramAvisos, sendWeeklyClose, type JobName } from './jobs'
 import { createTelegram } from './telegram'
@@ -151,7 +152,24 @@ async function noticeCallback(env: Env, uid: string, cb: any) {
 
 const flowDeps = (env: Env): FlowDeps => {
   const sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT)
-  return { db: createDb(sa.project_id, () => accessToken(sa)), tg: createTelegram(env.TELEGRAM_BOT_TOKEN) }
+  const tg = createTelegram(env.TELEGRAM_BOT_TOKEN)
+  return {
+    db: createDb(sa.project_id, () => accessToken(sa)),
+    tg,
+    // how a screenshot is read and kept, from its Telegram file ids (also for the ones that waited in line)
+    source: (files: ImageFiles) => {
+      const today = bogotaToday()
+      const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+      return {
+        // no AI binding = no reading: the flow then asks every field by hand
+        extract: async () => {
+          if (!env.AI) return EMPTY_EXTRACTED
+          return extractFromImage({ AI: env.AI, VISION_MODEL: env.VISION_MODEL }, await tg.download(files.read), iso)
+        },
+        keep: async () => (files.keep ? tg.download(files.keep) : null),
+      }
+    },
+  }
 }
 
 /** The owner (profile id) of a linked chat, if any. */
@@ -181,17 +199,7 @@ async function handle(env: Env, msg: any) {
   if (files) {
     const uid = await ownerOf(env, chatId)
     if (!uid) { await say(env, chatId, 'Primero vincula tu cuenta: entra a la app → <b>Perfil → Avisos</b> y toca <b>Vincular Telegram</b>.'); return }
-    const deps = flowDeps(env)
-    const today = bogotaToday()
-    const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
-    await startFromImage(deps, uid, chatId, {
-      // no AI binding = no reading: the flow then asks every field by hand
-      extract: async () => {
-        if (!env.AI) return EMPTY_EXTRACTED
-        return extractFromImage({ AI: env.AI, VISION_MODEL: env.VISION_MODEL }, await deps.tg.download(files.read), iso)
-      },
-      keep: async () => (files.keep ? deps.tg.download(files.keep) : null),
-    })
+    await receiveImage(flowDeps(env), uid, chatId, { order: msg.message_id, album: msg.media_group_id, files })
     return
   }
 

@@ -13,6 +13,7 @@ import { fixedFor, bogotaToday, households } from './commands'
 import type { Db } from './db'
 import type { Keyboard, Telegram } from './telegram'
 import { EMPTY_EXTRACTED, b64, type Extracted } from './vision'
+import { dequeue, emptyQueue, enqueue, once, waiting, type ImageFiles } from './queue'
 
 /**
  * `received`: someone of a household (a member or a guest) paid the user — their abono, the money into the user's account.
@@ -87,6 +88,10 @@ export interface Flow {
   family?: { id: string; myName: string; members: { uid: string; name: string }[] } | null
   /** The person's tags, read when the flow starts (buttons point to them by position, to keep callback data short). */
   tags?: { id: string; name: string }[]
+  /** Several receipts: how many of this batch were already dealt with, how many wait, and the last one sent. */
+  done?: number
+  queued?: number
+  previous?: FlowData
   updatedAt: Date
 }
 
@@ -95,7 +100,12 @@ export interface FlowDeps {
   tg: Telegram
   /** Clock, in ms (injected for tests). */
   now?: () => number
+  /** Builds the reading of a queued image from its Telegram file ids. */
+  source?: (files: ImageFiles) => ImageSource
 }
+
+/** A registration left untouched this long no longer holds new receipts back: the new one takes its place. */
+const ABANDONED_MS = 30 * 60_000
 
 const FLOW_TTL_MS = 24 * 3600_000
 const clock = (d: FlowDeps) => (d.now ? d.now() : Date.now())
@@ -166,6 +176,69 @@ async function dropFlow(d: FlowDeps, chatId: number, f?: Flow | null) {
 export async function clearFlow(d: FlowDeps, chatId: number) {
   const doc = await d.db.get(path(chatId)).catch(() => null)
   await dropFlow(d, chatId, doc as Flow | null)
+  await emptyQueue(d.db, chatId).catch(() => 0)
+}
+
+/** Takes the chat's single registration slot; false when one is already open (two images at once can't both get it). */
+async function claim(d: FlowDeps, userId: string, chatId: number): Promise<boolean> {
+  try {
+    await d.db.batch([{ create: path(chatId), data: { userId, chatId, step: 'amount', history: [], awaiting: null, editing: false, extracted: EMPTY_EXTRACTED, data: {}, updatedAt: new Date(clock(d)) } }])
+    return true
+  } catch (e: any) {
+    if (e?.status === 409) return false
+    throw e
+  }
+}
+
+/**
+ * An image arrived: it opens the registration, or waits its turn behind the one open (an album, or one sent before
+ * finishing the previous). Nothing sent is ever dropped in silence.
+ */
+export async function receiveImage(d: FlowDeps, userId: string, chatId: number, msg: { order: number; album?: string; files: ImageFiles }) {
+  const open = (await d.db.get(path(chatId)).catch(() => null)) as unknown as Flow | null
+  if (open && clock(d) - new Date(open.updatedAt).getTime() > ABANDONED_MS) await dropFlow(d, chatId, open)
+  if (await claim(d, userId, chatId)) {
+    await startFromImage(d, userId, chatId, d.source!(msg.files))
+    return
+  }
+  await enqueue(d.db, userId, chatId, msg.order, msg.files)
+  if (msg.album) {
+    if (await once(d.db, `${chatId}_${msg.album}`)) await d.tg.send(chatId, '📥 Recibí varios comprobantes. Vamos <b>uno por uno</b>: al enviar cada uno se abre el siguiente.')
+  } else {
+    await d.tg.send(chatId, '📥 Lo dejé en la fila: se abre cuando termines el que está arriba.', [[{ text: '⏭ Saltar el anterior y abrir este', data: 'f:jump' }]])
+  }
+}
+
+/** Opens the next image waiting, if any, carrying the batch's count and what was just sent. */
+async function openNext(d: FlowDeps, userId: string, chatId: number, done: number, previous?: FlowData): Promise<boolean> {
+  const [item] = await waiting(d.db, chatId)
+  if (!item || !d.source) return false
+  if (!(await claim(d, userId, chatId))) return true
+  await dequeue(d.db, item)
+  await startFromImage(d, userId, chatId, d.source({ read: item.read, keep: item.keep }), { done, previous })
+  return true
+}
+
+const AGAIN_KINDS: Kind[] = ['income', 'occasional']
+/** What "igual que el anterior" would repeat, in words (null when the previous one can't be repeated). */
+function againLabel(prev: FlowData | undefined): string | null {
+  if (!prev?.kind || !AGAIN_KINDS.includes(prev.kind)) return null
+  return [KIND_LABEL[prev.kind], prev.familyName, prev.budgetLabel, prev.accountId ? prev.accountLabel : 'sin cuenta'].filter(Boolean).join(' · ')
+}
+/** Copies the previous one's choices onto this receipt (its own value and date stay) and goes straight to confirm. */
+function applyPrevious(f: Flow) {
+  const p = f.previous!
+  const d = f.data
+  for (const k of ['kind', 'budgetId', 'budgetLabel', 'category', 'tagIds', 'accountId', 'accountLabel', 'familyWith', 'familyName'] as const) {
+    if (p[k] !== undefined) (d as any)[k] = p[k]
+  }
+  // the concept: the budget's or the family transfer's own; otherwise what this receipt says
+  d.concept = p.budgetId && p.budgetId !== 'other' || p.familyWith ? p.concept : conceptCandidates(f)[0] ?? p.concept
+  d.comment = null
+  const order = stepsOf(f)
+  f.history = order.slice(0, order.indexOf('confirm'))
+  f.step = 'confirm'
+  enter(f)
 }
 
 // ── the steps ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -318,7 +391,18 @@ function clearHouseholdChoices(d: FlowData) {
 const payersOf = (d: FlowData) => (d.payers ?? []).map((m, i) => ({ memberId: m, amount: d.payers!.length === 1 ? d.amount ?? 0 : d.payerAmounts?.[i] ?? 0 }))
 
 async function render(d: FlowDeps, f: Flow): Promise<{ text: string; kb: Keyboard }> {
-  const head = '📸 <b>Registrar movimiento</b>\n\n'
+  f.queued = (await waiting(d.db, f.chatId).catch(() => [])).length
+  const out = await renderStep(d, f)
+  if (!f.queued && !f.done) return out
+  if (!f.queued) return out
+  // with more waiting: "Cancelar" skips only this one, and there is a way to drop them all
+  const kb = out.kb.map((row) => row.map((b) => (b.data === 'f:cancel' ? { ...b, text: '⏭ Saltar este' } : b)))
+  return { text: out.text, kb: [...kb, [{ text: `🗑 Cancelar todos (${f.queued + 1})`, data: 'f:all' }]] }
+}
+
+async function renderStep(d: FlowDeps, f: Flow): Promise<{ text: string; kb: Keyboard }> {
+  const total = (f.done ?? 0) + 1 + (f.queued ?? 0)
+  const head = `📸 <b>Registrar movimiento</b>${total > 1 ? ` · comprobante ${(f.done ?? 0) + 1} de ${total}` : ''}\n\n`
   const body = recap(f)
   const ex = f.extracted
 
@@ -354,9 +438,11 @@ async function render(d: FlowDeps, f: Flow): Promise<{ text: string; kb: Keyboar
           ? `\n<i>Menciona a ${tag}: puede ser un pago que te hizo en el grupo.</i>`
           : `\n<i>Menciona a ${tag}: puede ser el pago de una deuda del grupo o un gasto compartido.</i>`
       }
+      const again = againLabel(f.previous)
       return {
-        text: `${head}${body}¿Qué tipo de movimiento es?${hint}`,
+        text: `${head}${body}¿Qué tipo de movimiento es?${hint}${again ? `\n\n⚡ Anterior: <b>${esc(again)}</b>` : ''}`,
         kb: [
+          ...(again ? [[{ text: '⚡ Igual que el anterior', data: 'f:again' }]] : []),
           [{ text: '💰 Ingreso', data: 'f:k:income' }], [{ text: '📌 Gasto fijo', data: 'f:k:fixed' }], [{ text: '🛒 Gasto ocasional', data: 'f:k:occasional' }],
           [{ text: '🤝 Pago de una deuda del grupo (quién paga a quién)', data: 'f:k:received' }],
           [{ text: '👥 Gasto compartido del grupo', data: 'f:k:shared' }], NAV[0],
@@ -641,8 +727,7 @@ export interface ImageSource {
 }
 
 /** A screenshot arrived from a linked chat: read it, keep a small copy, and open the flow. */
-export async function startFromImage(d: FlowDeps, userId: string, chatId: number, source: ImageSource) {
-  await clearFlow(d, chatId)
+export async function startFromImage(d: FlowDeps, userId: string, chatId: number, source: ImageSource, batch: { done?: number; previous?: FlowData } = {}) {
   const messageId = await d.tg.send(chatId, '🔍 Leyendo tu captura…')
   let extracted: Extracted = EMPTY_EXTRACTED
   let note = ''
@@ -680,7 +765,7 @@ export async function startFromImage(d: FlowDeps, userId: string, chatId: number
     const profile = await d.db.get(`users/${userId}`)
     tags = ((profile?.tags ?? []) as any[]).filter((t) => t?.id && t?.name).map((t) => ({ id: String(t.id), name: String(t.name) }))
   } catch (e) { console.error('tags:', (e as Error)?.message) }
-  const flow: Flow = { userId, chatId, step: 'amount', history: [], awaiting: null, editing: false, extracted, data: {}, messageId, attachmentId, family, tags, updatedAt: new Date(clock(d)) }
+  const flow: Flow = { userId, chatId, step: 'amount', history: [], awaiting: null, editing: false, extracted, data: {}, messageId, attachmentId, family, tags, ...(batch.done ? { done: batch.done } : {}), ...(batch.previous ? { previous: batch.previous } : {}), updatedAt: new Date(clock(d)) }
   enter(flow)
   const { text, kb } = await render(d, flow)
   await d.tg.edit(chatId, messageId, note + text, kb)
@@ -690,6 +775,15 @@ export async function startFromImage(d: FlowDeps, userId: string, chatId: number
 /** A pressed button. Returns false when the message no longer belongs to an active flow. */
 export async function onCallback(d: FlowDeps, userId: string, cb: { id: string; chatId: number; messageId: number; data: string }): Promise<void> {
   const f = await load(d, cb.chatId)
+  // the button of the "en la fila" notice: it is its own message, not the registration's
+  if (cb.data === 'f:jump') {
+    await d.tg.answer(cb.id)
+    await d.tg.edit(cb.chatId, cb.messageId, '⏭ Salté el anterior.', [])
+    if (f?.messageId) await d.tg.edit(cb.chatId, f.messageId, '⏭ Saltado: este no se guardó.', []).catch(() => {})
+    if (f) await dropFlow(d, cb.chatId, f)
+    await openNext(d, userId, cb.chatId, (f?.done ?? 0) + (f ? 1 : 0), f?.previous)
+    return
+  }
   if (!f || f.userId !== userId || f.messageId !== cb.messageId) {
     await d.tg.answer(cb.id, 'Este registro ya no está activo')
     await d.tg.edit(cb.chatId, cb.messageId, 'Este registro ya no está activo. Envía la captura otra vez para empezar de nuevo.', []).catch(() => {})
@@ -701,11 +795,22 @@ export async function onCallback(d: FlowDeps, userId: string, cb: { id: string; 
   let notice: string | undefined
 
   switch (action) {
-    case 'cancel':
+    case 'cancel': {
+      await d.tg.answer(cb.id)
+      await dropFlow(d, f.chatId, f)
+      const more = (await waiting(d.db, f.chatId)).length > 0
+      await d.tg.edit(f.chatId, cb.messageId, more ? '⏭ Saltado: este no se guardó.' : '❌ Cancelado. No se guardó nada.', [])
+      if (more) await openNext(d, userId, f.chatId, (f.done ?? 0) + 1, f.previous)
+      return
+    }
+    case 'all':
       await d.tg.answer(cb.id)
       await clearFlow(d, f.chatId)
-      await d.tg.edit(f.chatId, cb.messageId, '❌ Cancelado. No se guardó nada.', [])
+      await d.tg.edit(f.chatId, cb.messageId, '❌ Cancelé este y los que estaban en la fila.', [])
       return
+    case 'again':
+      if (f.step === 'kind' && againLabel(f.previous)) applyPrevious(f)
+      break
     case 'back':
       if (f.editing) { f.editing = false; f.awaiting = null } else if (!goBack(f)) { await d.tg.answer(cb.id, 'Ya estás en el primer paso'); return }
       break
@@ -1083,6 +1188,8 @@ async function send(d: FlowDeps, f: Flow) {
     `✅ <b>Enviado a la app.</b>\n\n${recap(f)}Queda <b>pendiente por confirmar</b>: ábrela y confírmalo para que se registre. Tienes ${pending} movimiento${pending === 1 ? '' : 's'} pendiente${pending === 1 ? '' : 's'}.${forwarded}`,
     [],
   )
+  // the next receipt waiting, if there is one
+  await openNext(d, f.userId, f.chatId, (f.done ?? 0) + 1, x)
 }
 
 const plain = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()

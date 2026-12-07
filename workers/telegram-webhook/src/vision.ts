@@ -40,18 +40,16 @@ export const b64 = (bytes: Uint8Array) => {
 
 const str = (v: unknown, max = 120): string | null => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null)
 
-/** An amount written as text ("120.000", "$ 1.234,50", "25,000") → number. In Colombia "." groups thousands. */
+/**
+ * An amount written as text ("120.000", "$ 1.234,50", "$ 8.000,00", "25,000") → number. In Colombia "." groups thousands
+ * and "," marks the cents, but some apps do the opposite: what settles it is that cents are exactly two digits at the
+ * end, and thousands go in groups of three.
+ */
 function textToNumber(text: string): number {
-  let t = text.replace(/[^\d.,]/g, '')
-  const dot = t.lastIndexOf('.')
-  const comma = t.lastIndexOf(',')
-  if (dot >= 0 && comma >= 0) t = comma > dot ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '')
-  else if (dot >= 0 || comma >= 0) {
-    const parts = t.split(dot >= 0 ? '.' : ',')
-    // groups of exactly 3 digits are thousands ("25.000"); otherwise a decimal mark ("25,5")
-    t = parts.length > 2 || (parts.length === 2 && parts[1].length === 3) ? parts.join('') : `${parts[0]}.${parts[1]}`
-  }
-  return Number(t)
+  const t = text.replace(/[^\d.,]/g, '').replace(/[.,]+$/, '')
+  const cents = t.match(/^(.*)[.,](\d{1,2})$/)
+  const whole = (cents ? cents[1] : t).replace(/[.,]/g, '')
+  return whole ? Number(cents ? `${whole}.${cents[2]}` : whole) : NaN
 }
 
 /** Whatever the model answered → a safe `Extracted` (unknown shapes become null, never a guess). */
@@ -78,7 +76,9 @@ export function sanitize(raw: any): Extracted {
 
 /** Pulls the JSON object out of the model's text (it may be wrapped in a code fence or surrounded by prose). */
 export function parseJson(text: string): unknown {
-  const t = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')
+  // an unquoted amount ("amount": 8.000) would be read by JSON as 8: it is kept as the text it is
+  const quoted = text.replace(/("amount"\s*:\s*)(\d[\d.,]*\d|\d)(?=\s*[,}\n\r])/, '$1"$2"')
+  const t = quoted.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')
   try { return JSON.parse(t) } catch { /* fall through */ }
   const a = t.indexOf('{')
   const b = t.lastIndexOf('}')
@@ -100,11 +100,11 @@ export async function extractFromImage(env: VisionEnv, image: { bytes: Uint8Arra
     'Esta imagen es una captura de pantalla que alguien envió para registrar un movimiento de dinero (probablemente de Nequi, Bancolombia, Daviplata u otra app o banco en Colombia).',
     'Extrae SOLO lo que se ve escrito en la imagen. No adivines ni completes: si un dato no aparece con claridad, usa null.',
     `Hoy es ${today} (úsalo solo para resolver palabras como "hoy" o "ayer" que aparezcan en la captura; si la captura muestra una fecha sin año, usa null en la fecha).`,
-    'El valor es un número sin símbolos ni separadores de miles (en Colombia el punto separa miles: $25.000 = 25000). Si hay varios valores (por ejemplo comisión y total), usa el total del movimiento.',
+    'El valor ("amount") NO lo conviertas: cópialo como TEXTO exactamente como está escrito en la imagen, con sus puntos y comas (por ejemplo "$ 8.000,00" o "$25.000"). Si hay varios valores (comisión, total), copia el total del movimiento.',
     'Responde SOLO un objeto JSON, sin texto antes ni después, con exactamente estas claves:',
     '{"is_payment_proof": true si es un comprobante o movimiento de dinero, false si no,',
     ' "direction": "income" (el dueño del teléfono RECIBIÓ dinero) | "expense" (ENVIÓ o PAGÓ) | "unknown",',
-    ' "amount": número o null, "currency": código ISO (COP, USD…) o null,',
+    ' "amount": texto tal como aparece o null, "currency": código ISO (COP, USD…) o null,',
     ' "date": "YYYY-MM-DD" o null, "time": "HH:MM" (24 h) o null,',
     ' "concept": para qué fue el pago (descripción/mensaje escrito en el movimiento) o null,',
     ' "counterparty": persona o negocio que envió o recibió el dinero, o null,',
