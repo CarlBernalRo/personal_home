@@ -32,8 +32,8 @@ export interface Movement {
 export const MOVEMENT_ZONES: { id: MovementZone; label: string; color: string; icon: typeof Receipt }[] = [
   { id: 'fixed',      label: 'Fijos',       color: SERIES.fixed,      icon: CalendarCheck },
   { id: 'additional', label: 'Adicionales', color: SERIES.additional, icon: Receipt },
-  { id: 'household',  label: 'Cuentas compartidas',       color: '#38bdf8',         icon: Home },
-  { id: 'income',     label: 'Ingresos',    color: '#a78bfa',         icon: Banknote },
+  { id: 'household',  label: 'Cuentas compartidas',       color: SERIES.household,  icon: Home },
+  { id: 'income',     label: 'Ingresos',    color: SERIES.income,     icon: Banknote },
   { id: 'transfer',   label: 'Traslados',   color: '#84cc16',         icon: ArrowLeftRight },
 ]
 

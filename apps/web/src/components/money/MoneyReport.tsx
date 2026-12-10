@@ -9,19 +9,20 @@ import { TagChip } from '@/components/ui/TagPicker'
 import { useTags } from '@/hooks/useTags'
 import { useAuth } from '@/hooks/useAuth'
 import {
-  FIXED_EXPENSE_CATEGORIES, PERSONAL_CATEGORIES, formatCOP, isPaused, monthBounds, periodEntries, shiftMonth, type MonthEntry,
-  ownPaidAmount,
+  formatCOP, monthBounds, shiftMonth,
 } from '@/shared'
 import type { SalaryState } from '@/hooks/useSalary'
 import type { HouseholdAbono } from '@/hooks/useHouseholdOwed'
+import { CAT, KIND } from '@/components/ui/palette'
+import { categoryLabel, spendsOf, type PendingSpend, type Spend as ReportSpend } from '@/lib/reports'
 
 /**
  * Categorical slots, in this fixed order (validated together on the dark surface: lightness band, chroma, CVD and
  * normal-vision separation, contrast). The order is also the order of the segments in the composition bar.
  */
-const TYPE_COLOR = { fixed: '#3987e5', additional: '#d95926', household: '#199e70', occasional: '#c98500' } as const
+const TYPE_COLOR = { fixed: KIND.fixed, additional: KIND.additional, household: KIND.household, occasional: KIND.occasional } as const
 /** Single series (the categories): one hue, so the length carries the meaning. */
-const BAR = '#3987e5'
+const BAR = CAT[0]
 
 type Kind = keyof typeof TYPE_COLOR
 const KIND_META: Record<Kind, { label: string; icon: typeof ShoppingBag; what: string }> = {
@@ -31,9 +32,8 @@ const KIND_META: Record<Kind, { label: string; icon: typeof ShoppingBag; what: s
   occasional: { label: 'Gastos ocasionales', icon: CalendarClock, what: 'gastos que sabes que llegan pero sin fecha ni valor fijo: gasolina, tarjeta' },
 }
 
-interface Spend { id: string; kind: Kind; concept: string; amount: number; date: Date; category: string; tagIds: string[] }
-/** Something still to pay in the period (it does not weigh in what was spent): an unpaid fixed bill, or what is left of an occasional estimate. */
-interface Pending { kind: Kind; concept: string; amount: number; category: string; tagIds: string[]; estimate: boolean }
+type Spend = ReportSpend
+type Pending = PendingSpend
 
 interface Props {
   salary: SalaryState
@@ -43,50 +43,8 @@ interface Props {
   month: string
 }
 
-const asDate = (d: unknown) => (d instanceof Date ? d : new Date(d as any))
-const categoryLabel = (id: string) => PERSONAL_CATEGORIES.find((c) => c.id === id)?.label ?? FIXED_EXPENSE_CATEGORIES.find((c) => c.id === id)?.label ?? 'Otro'
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0)
 const days = (b: { start: Date; end: Date }) => Math.max(1, Math.round((b.end.getTime() - b.start.getTime()) / 86_400_000))
-
-/**
- * Everything the user spent in a pay period, worked out from the same records Mi dinero lists: the money that really
- * left their accounts (cash registered without an account is not counted, as everywhere else).
- */
-function spendsOf(salary: SalaryState, expenses: any[], paymentIndex: Map<string, any>, abonos: HouseholdAbono[], month: string, bounds: { start: Date; end: Date }) {
-  const inside = (d: Date) => d.getTime() >= bounds.start.getTime() && d.getTime() < bounds.end.getTime()
-  const out: Spend[] = []
-  const entries = periodEntries(expenses, month, bounds, paymentIndex, new Date())
-  for (const e of entries as MonthEntry<any>[]) {
-    if (e.owed.length > 0 || !e.payment || !ownPaidAmount(e.payment)) continue
-    out.push({ id: `fx|${e.fe.id}|${e.hostMonth}`, kind: 'fixed', concept: e.fe.concept, amount: e.payment.paidAmount, date: asDate(e.payment.paymentDate), category: e.fe.category ?? 'otro', tagIds: e.fe.tagIds ?? [] })
-  }
-  for (const x of salary.personal) {
-    const date = asDate(x.date)
-    if (!inside(date) || !salary.movesMoney(date, x.accountId)) continue
-    if (x.variableBudgetId) out.push({ id: `sp|${x.id}`, kind: 'occasional', concept: x.description ?? 'Gasto ocasional', amount: x.amount, date, category: x.category ?? 'otro', tagIds: salary.budgets.find((b) => b.id === x.variableBudgetId)?.tagIds ?? [] })
-    else if (x.tracked) out.push({ id: `sp|${x.id}`, kind: 'additional', concept: x.description ?? 'Gasto', amount: x.amount, date, category: x.category ?? 'otro', tagIds: x.tagIds ?? [] })
-  }
-  for (const a of abonos) {
-    if (!inside(a.date) || !salary.movesMoney(a.date, a.accountId)) continue
-    out.push({ id: `hh|${a.id}`, kind: 'household', concept: 'Abono en el grupo', amount: a.amount, date: a.date, category: 'hogar', tagIds: [] })
-  }
-  const owed = entries.reduce((s, e) => s + (e.owed.length > 0 ? e.total : 0), 0)
-  // still to pay in the period: unpaid fixed bills, and what is left of each occasional estimate (only while it is open)
-  const pending: Pending[] = []
-  for (const e of entries as MonthEntry<any>[]) {
-    if (e.owed.length > 0) pending.push({ kind: 'fixed', concept: e.fe.concept, amount: e.total, category: e.fe.category ?? 'otro', tagIds: e.fe.tagIds ?? [], estimate: false })
-  }
-  const open = new Date() >= bounds.start && new Date() < bounds.end
-  if (open) {
-    for (const b of salary.budgets) {
-      if (!b.active || b.source === 'household-debt' || isPaused(b, month) || !(b.amount > 0)) continue
-      const spent = out.filter((x) => x.kind === 'occasional' && salary.personal.some((p) => `sp|${p.id}` === x.id && p.variableBudgetId === b.id)).reduce((t, x) => t + x.amount, 0)
-      if (b.amount - spent > 0) pending.push({ kind: 'occasional', concept: b.concept, amount: b.amount - spent, category: b.category, tagIds: b.tagIds ?? [], estimate: true })
-    }
-  }
-  const income = [...salary.salaries, ...salary.extras].filter((i) => inside(i.date)).reduce((s, i) => s + i.amount, 0)
-  return { spends: out, owed, income, pending }
-}
 
 /** Up / down / same against the previous period, in words and with an arrow (never color alone). */
 function Change({ now, before, invert = false }: { now: number; before: number; invert?: boolean }) {

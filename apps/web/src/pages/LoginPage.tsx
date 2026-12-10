@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { signInWithGoogle, signInAdmin } from '@/lib/auth'
 import { useAuth } from '@/hooks/useAuth'
 import { Shield, User, Eye, EyeOff, Lock, ExternalLink, TriangleAlert } from 'lucide-react'
+import { LivingBackground } from '@/components/layout/LivingBackground'
 import { clsx } from 'clsx'
 
 export default function LoginPage() {
@@ -58,11 +59,10 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-[#101325] flex items-center justify-center p-4 sm:p-6 text-[#f0fae8] relative overflow-hidden cyber-grid radial-glow">
-      {/* Difuminado ambiental sutil con la paleta de colores */}
-      <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[650px] h-[350px] bg-tropical_teal/[0.05] blur-[150px] rounded-full pointer-events-none" />
-      <div className="absolute -bottom-20 right-1/4 w-[500px] h-[350px] bg-baltic_blue/[0.07] blur-[150px] rounded-full pointer-events-none" />
+      {/* the same living background as inside the app */}
+      <LivingBackground />
 
-      <div className="w-full max-w-[420px] z-10 fade-in">
+      <div className="w-full max-w-[420px] relative z-10 fade-in">
         {/* Main Card */}
         <div className="bg-[#181c36] border border-brand-500/25 notch shadow-2xl p-7 sm:p-8 space-y-6">
 

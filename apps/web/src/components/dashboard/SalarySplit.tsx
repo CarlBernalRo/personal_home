@@ -71,9 +71,9 @@ export function SalarySplit({ ledger, income, split }: Pick<DashboardData, 'ledg
     }
     if (key === 'left') {
       const math = [
-        { key: 'salary', label: 'Sueldo', amount: income - ledger.extraTotal, color: SERIES.left },
-        { key: 'extra', label: 'Ingresos adicionales', amount: ledger.extraTotal, color: SERIES.left },
-        { key: 'carry', label: ledger.carryIn >= 0 ? 'Sobrante del período anterior' : 'Déficit del período anterior', amount: ledger.carryIn, color: ledger.carryIn >= 0 ? SERIES.left : '#f43f5e' },
+        { key: 'salary', label: 'Sueldo', amount: income - ledger.extraTotal, color: SERIES.income },
+        { key: 'extra', label: 'Ingresos adicionales', amount: ledger.extraTotal, color: SERIES.income },
+        { key: 'carry', label: ledger.carryIn >= 0 ? 'Sobrante del período anterior' : 'Déficit del período anterior', amount: ledger.carryIn, color: ledger.carryIn >= 0 ? SERIES.income : SERIES.negative },
         { key: 'fixed', label: 'Gastos fijos', amount: -ledger.committed, color: SERIES.fixed },
         { key: 'additional', label: 'Adicionales', amount: -ledger.additionalSpent, color: SERIES.additional },
         { key: 'occasional', label: 'Ocasionales', amount: -ledger.variableSpent, color: SERIES.occasional },
@@ -82,7 +82,7 @@ export function SalarySplit({ ledger, income, split }: Pick<DashboardData, 'ledg
       const short = ledger.remaining < 0
       setDetail({
         ...base, signed: true, total: ledger.remaining, rows: math.filter((r) => r.amount !== 0),
-        caption: short ? 'Te falta' : 'Te queda', tone: short ? '#f43f5e' : p.color,
+        caption: short ? 'Te falta' : 'Te queda', tone: short ? SERIES.negative : p.color,
         share: short ? undefined : base.share,
       })
       return

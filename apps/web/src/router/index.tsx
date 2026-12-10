@@ -15,6 +15,8 @@ import PendingMovementsPage from '@/pages/PendingMovementsPage'
 
 // The seeding tool holds personal data (e-mails, account numbers, the original Excel): it exists only in development.
 // `import.meta.env.DEV` is false in a production build, so this branch, the page and its data never reach the bundle.
+// Reports carry the charting code of several analyses: loaded only when the screen is opened
+const ReportsPage = lazy(() => import('@/pages/ReportsPage'))
 const SeedPage = import.meta.env.DEV ? lazy(() => import('@/pages/SeedPage')) : null
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
@@ -69,6 +71,7 @@ export const router = createBrowserRouter([
       { path: 'finanzas',     element: <FinancesPage /> },
       { path: 'ingresos',     element: <ToMoney kind="income" /> },
       ...(SeedPage ? [{ path: 'seed', element: <Suspense fallback={null}><SeedPage /></Suspense> }] : []),
+      { path: 'reportes',      element: <Suspense fallback={<AppLoader />}><ReportsPage /></Suspense> },
       { path: 'notificaciones', element: <NotificationsPage /> },
       { path: 'pendientes',     element: <PendingMovementsPage /> },
       { path: 'perfil',        element: <ProfilePage /> },

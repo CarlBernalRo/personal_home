@@ -14,6 +14,7 @@ export const COMMANDS: { command: string; description: string }[] = [
   { command: 'debo', description: 'Lo que debes en tus grupos' },
   { command: 'medeben', description: 'Lo que te deben en tus grupos' },
   { command: 'pendientes', description: 'Todo lo que tienes pendiente por hacer' },
+  { command: 'familia', description: 'Lo pendiente de tu familia (solo lo que te comparten)' },
   { command: 'resumen', description: 'Cómo vas este mes' },
   { command: 'cancelar', description: 'Cancelar el registro en curso' },
   { command: 'ayuda', description: 'Ver los comandos' },

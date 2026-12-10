@@ -1,6 +1,6 @@
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { UserPhoto } from '@/components/ui/UserPhoto'
-import { LayoutDashboard, CircleDollarSign, UsersRound, Wallet, User, LogOut, ShieldCheck, Inbox, Bell } from 'lucide-react'
+import { LayoutDashboard, CircleDollarSign, UsersRound, Wallet, User, LogOut, ShieldCheck, Inbox, Bell, ChartPie } from 'lucide-react'
 import { clsx } from 'clsx'
 import { Fragment, useRef, useState, useEffect } from 'react'
 import { useAuth } from '@/hooks/useAuth'
@@ -24,6 +24,7 @@ import { PanelCollapseToggle } from '@/components/ui/PanelCollapseToggle'
 import { BalanceVisibilityToggle } from '@/components/ui/BalanceVisibilityToggle'
 import { useFamilySync } from '@/hooks/useFamily'
 import { QuickActionButton } from '@/components/layout/QuickActions'
+import { LivingBackground } from '@/components/layout/LivingBackground'
 
 interface NavItemDef {
   to: string
@@ -67,6 +68,16 @@ const BASE_NAV: NavItemDef[] = [
     accent: '#38bdf8',
     glow: 'rgba(56, 189, 248, 0.5)',
     gradient: 'linear-gradient(145deg, rgba(56, 189, 248, 0.20), rgba(20, 24, 48, 0.10))',
+  },
+  {
+    to: '/reportes',
+    label: 'Reportes',
+    icon: ChartPie,
+    // the phone bar is full: on a phone it is in the profile menu
+    desktopOnly: true,
+    accent: '#f97316',
+    glow: 'rgba(249, 115, 22, 0.5)',
+    gradient: 'linear-gradient(145deg, rgba(249, 115, 22, 0.18), rgba(20, 24, 48, 0.10))',
   },
   {
     to: '/finanzas',
@@ -161,6 +172,12 @@ function ProfileMenu({ variant, collapsed = false }: { variant: 'sidebar' | 'mob
           <ShieldCheck size={16} className="text-purple-400" /> Panel Usuarios
         </button>
       )}
+      <button
+        onClick={() => { setOpen(false); navigate('/reportes') }}
+        className="w-full flex items-center gap-3 px-3.5 py-3 text-sm font-medium text-[#c7ccd1] hover:bg-white/5 transition rounded-xl"
+      >
+        <ChartPie size={16} className="text-orange-300" /> Reportes
+      </button>
       <button
         onClick={() => { setOpen(false); navigate('/perfil') }}
         className="w-full flex items-center gap-3 px-3.5 py-3 text-sm font-medium text-[#c7ccd1] hover:bg-white/5 transition rounded-xl"
@@ -266,7 +283,7 @@ export default function Layout() {
   // what the person shares with their family stays readable by exactly the right people
   useFamilySync()
   const { pathname } = useLocation()
-  const wideScreen = ['/', '/dinero', '/hogar', '/notificaciones', '/pendientes', '/perfil', '/finanzas'].includes(pathname)
+  const wideScreen = ['/', '/dinero', '/hogar', '/notificaciones', '/pendientes', '/perfil', '/finanzas', '/reportes'].includes(pathname)
   // The sidebar is icons only: sections are named by their tooltips, and it never expands
   const collapsed = true
 
@@ -335,14 +352,7 @@ export default function Layout() {
         <div className="flex-1 flex flex-col min-w-0 overflow-hidden radial-glow relative">
 
           {/* Subtle executive BI background glow */}
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 pointer-events-none z-0"
-            style={{
-              backgroundImage:
-                'radial-gradient(520px 380px at 32% 0%, rgba(14,165,233,0.075), transparent 70%), radial-gradient(480px 420px at 80% 38%, rgba(139,92,246,0.065), transparent 70%)',
-            }}
-          />
+          <LivingBackground />
 
           {/* Mobile top bar */}
           <header className="md:hidden glass-panel border-b border-white/[0.12] px-4 py-2.5 flex items-center justify-between sticky top-0 z-30 flex-shrink-0">

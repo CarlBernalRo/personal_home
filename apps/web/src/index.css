@@ -703,6 +703,12 @@ textarea:focus {
   box-shadow: 0 8px 30px -12px rgba(0, 0, 0, 0.55);
 }
 
+/* The screens' big panes let the living background (LivingBackground) show through. This color over the background
+   (#101325) gives exactly the old #141830, so the panes look the same when nothing is painted. */
+.app-pane.glass-panel {
+  background: rgba(23, 27, 55, 0.6);
+}
+
 .glass-card {
   background: #181c36;
   box-shadow: 0 4px 18px -6px rgba(0, 0, 0, 0.45);
@@ -804,4 +810,60 @@ textarea:focus {
 /* panes that don't scroll on their own on phones (the page does) show no scroll indicator there */
 @media (max-width: 1023px) {
   .app-pane > svg[data-indicator], [class*="curved-scroll"]:has(> [class*="max-lg:!overflow-visible"]) > svg[data-indicator] { display: none !important; }
+}
+
+/* ── Living background (LivingBackground.tsx): soft glows that drift and breathe ──
+   Only transform and opacity animate, so the GPU moves the layers without repainting them. */
+.living-glow {
+  position: absolute;
+  border-radius: 9999px;
+  will-change: transform, opacity;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+.living-glow-1 {
+  width: 70vmax; height: 70vmax; left: -18vmax; top: -30vmax;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.20) 0%, rgba(56, 189, 248, 0.07) 38%, transparent 68%);
+  animation-name: livingDrift1; animation-duration: 26s;
+}
+.living-glow-2 {
+  width: 65vmax; height: 65vmax; right: -20vmax; top: 5vmax;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.20) 0%, rgba(139, 92, 246, 0.07) 38%, transparent 68%);
+  animation-name: livingDrift2; animation-duration: 32s;
+}
+.living-glow-3 {
+  width: 55vmax; height: 55vmax; left: 15vmax; bottom: -32vmax;
+  background: radial-gradient(circle, rgba(25, 158, 112, 0.14) 0%, rgba(25, 158, 112, 0.05) 38%, transparent 68%);
+  animation-name: livingDrift3; animation-duration: 38s;
+}
+.living-glow-4 {
+  width: 40vmax; height: 40vmax; left: 40%; top: 20%;
+  background: radial-gradient(circle, rgba(217, 70, 239, 0.10) 0%, rgba(217, 70, 239, 0.03) 40%, transparent 68%);
+  animation-name: livingDrift4; animation-duration: 22s;
+}
+@keyframes livingDrift1 {
+  0%   { transform: translate3d(0, 0, 0) scale(1);       opacity: 0.75; }
+  50%  { transform: translate3d(14vw, 10vh, 0) scale(1.15); opacity: 1; }
+  100% { transform: translate3d(6vw, 22vh, 0) scale(0.95); opacity: 0.8; }
+}
+@keyframes livingDrift2 {
+  0%   { transform: translate3d(0, 0, 0) scale(1.05);      opacity: 1; }
+  50%  { transform: translate3d(-16vw, 14vh, 0) scale(0.9); opacity: 0.7; }
+  100% { transform: translate3d(-8vw, -10vh, 0) scale(1.2); opacity: 0.95; }
+}
+@keyframes livingDrift3 {
+  0%   { transform: translate3d(0, 0, 0) scale(0.9);       opacity: 0.7; }
+  50%  { transform: translate3d(18vw, -12vh, 0) scale(1.1); opacity: 1; }
+  100% { transform: translate3d(-10vw, -20vh, 0) scale(1); opacity: 0.8; }
+}
+@keyframes livingDrift4 {
+  0%   { transform: translate3d(0, 0, 0) scale(0.8);         opacity: 0.4; }
+  50%  { transform: translate3d(-22vw, 18vh, 0) scale(1.25); opacity: 1; }
+  100% { transform: translate3d(12vw, -8vh, 0) scale(1);     opacity: 0.6; }
+}
+/* reduced motion: nothing moves, the glows only breathe */
+@keyframes livingBreath { from { opacity: 0.55; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .living-glow { animation-name: livingBreath; animation-duration: 9s; }
 }

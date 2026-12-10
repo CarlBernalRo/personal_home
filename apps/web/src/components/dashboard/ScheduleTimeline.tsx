@@ -17,6 +17,7 @@ import {
 import { DashCard, EmptyNote, SERIES } from './shared'
 import { CARD_GRID, DrillCard, type CardPart } from './DrillCard'
 import { RankBars, type RankItem } from './RankBars'
+import { CardCarousel } from './CardCarousel'
 import { DetailModal, type Detail } from './DetailModal'
 
 /** Months drawn, counted from the one the first confirmed salary falls in. */
@@ -106,7 +107,7 @@ function movementsOf(block: Block, salary: SalaryState, expenses: any[], payment
     out.push({ id: x.id, type: x.budgetId ? 'occasional' : 'additional', date: startOfDay(x.date), label: x.concept || budget?.concept || 'Gasto', sub: cat.label, amount: x.amount, state: 'paid', icon: cat.icon, category: cat })
   }
 
-  const money = { label: 'Ingresos', icon: 'money', color: SERIES.left }
+  const money = { label: 'Ingresos', icon: 'money', color: SERIES.income }
   out.push({ id: `sal|${p.id}`, type: 'income', date: startOfDay(p.start), label: 'Sueldo', sub: 'Sueldo', amount: p.amount, state: 'paid', icon: 'money', category: money })
   for (const x of salary.extras) {
     if (within(startOfDay(x.date))) out.push({ id: `ext|${x.id}`, type: 'income', date: startOfDay(x.date), label: x.concept, sub: 'Ingreso adicional', amount: x.amount, state: 'paid', icon: 'money', category: money })
@@ -238,7 +239,7 @@ export function ScheduleTimeline({ salary, expenses, paymentIndex }: Props) {
       summary: !only && income.length > 0 ? [{ label: 'Entró', value: total(income), color: SERIES.left }] : undefined,
       rows: [...list].sort((x, y) => x.date.getTime() - y.date.getTime()).map((x) => ({
         key: x.id, label: x.label, amount: x.amount, icon: x.icon,
-        color: x.state === 'overdue' ? '#f43f5e' : x.type === 'income' ? SERIES.left : TYPES.find((t) => t.key === x.type)!.color,
+        color: x.state === 'overdue' ? '#f43f5e' : x.type === 'income' ? SERIES.income : TYPES.find((t) => t.key === x.type)!.color,
         badge: x.type === 'income' ? undefined : { label: STATE_LABEL[x.state], className: STATUS_META[x.state].chip },
         sub: [format(x.date, "EEE d 'de' MMM", { locale: es }), x.sub].filter(Boolean).join(' · '),
       })),
@@ -247,7 +248,7 @@ export function ScheduleTimeline({ salary, expenses, paymentIndex }: Props) {
 
   // ── level 1: the periods ──
   const heaviestPeriod = Math.max(...blocks.map((b) => (b.ledger ? b.ledger.committed + b.ledger.additionalSpent + b.ledger.variableSpent + b.ledger.variableReserved : 0)), 1)
-  const periodCards = blocks.map((b) => {
+  const periodCards = blocks.filter((b) => !b.upcoming).map((b) => {
     const title = range(b.start, b.end)
     if (b.upcoming || !b.ledger) {
       return <li key={b.id}><DrillCard eyebrow="Próximo" title={title} dashed mainLabel="Sueldo esperado" mainValue={b.amount} mainTone="text-slate-300" /></li>
@@ -322,21 +323,9 @@ export function ScheduleTimeline({ salary, expenses, paymentIndex }: Props) {
           </nav>
 
           {!block && (
-            <ul
-              className="stagger card-rail grid gap-3"
-              style={CARD_GRID}
-              ref={(el) => {
-                // on phones: opens centred on the current period (only once, so swiping is never undone)
-                if (!el || el.dataset.centred || el.scrollWidth <= el.clientWidth) return
-                const now = el.querySelector('[data-current]')?.closest('li') ?? el.querySelector('[data-current]')
-                if (!now) return
-                el.dataset.centred = '1'
-                const a = now.getBoundingClientRect(), b = el.getBoundingClientRect()
-                el.scrollLeft += a.left - b.left - (b.width - a.width) / 2
-              }}
-            >
+            <CardCarousel label="Períodos de sueldo">
               {periodCards}
-            </ul>
+            </CardCarousel>
           )}
 
           {block && !week && (

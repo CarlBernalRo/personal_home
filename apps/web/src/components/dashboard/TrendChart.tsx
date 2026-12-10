@@ -9,7 +9,7 @@ import { CHART, compactCOP, DashCard, EmptyNote, Legend, SERIES, SURFACE, Toolti
 import { DetailModal, type Detail } from './DetailModal'
 
 const DAY_MS = 86_400_000
-const INCOME = '#eab308'
+const INCOME = SERIES.income
 
 interface Row extends PeriodSummary {
   label: string
@@ -48,7 +48,7 @@ export function TrendChart({ history, personal }: Pick<DashboardData, 'history'>
       title: `Período ${p.range}`,
       caption: p.left >= 0 ? 'Te sobró' : 'Te faltó',
       total: Math.abs(p.left),
-      tone: p.left >= 0 ? SERIES.left : '#f43f5e',
+      tone: p.left >= 0 ? SERIES.left : SERIES.negative,
       icon: BarChart3,
       summary: [
         { label: 'Ingresos', value: p.income, color: INCOME },

@@ -4,22 +4,23 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, type LucideIcon } from 'lucide-react'
 import { IconTip } from '@/components/ui/IconTip'
 import { clsx } from 'clsx'
+import { KIND, MONEY, POLARITY } from '@/components/ui/palette'
 
-/**
- * Categorical series colors. Fixed order: never re-sorted.
- * Known limit: yellow (reserved) and green (left) are hard to tell apart with protanopia, so they always carry a label.
- */
+/** Series colors, from the app's one chart palette (components/ui/palette.ts). Fixed order: never re-sorted. */
 export const SERIES = {
-  fixed: '#0ea5e9',
-  additional: '#8b5cf6',
-  occasional: '#ec4899',
-  reserved: '#eab308',
-  left: '#22c55e',
+  fixed: KIND.fixed,
+  additional: KIND.additional,
+  occasional: KIND.occasional,
+  household: KIND.household,
+  reserved: MONEY.reserved,
+  left: MONEY.left,
+  income: MONEY.income,
+  negative: POLARITY.negative,
 } as const
 
 export const SURFACE = '#181c36'
-/** Diverging poles for household balances (cyan: they owe you, rose: you owe). */
-export const POLE = { owedToMe: '#0ea5e9', owed: '#f43f5e' } as const
+/** Diverging poles for household balances (blue: they owe you, magenta: you owe). */
+export const POLE = { owedToMe: POLARITY.positive, owed: POLARITY.negative } as const
 
 /** Chrome tokens for recharts (axis text, hairline grid, baseline). */
 export const CHART = {

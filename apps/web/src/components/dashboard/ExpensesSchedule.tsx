@@ -53,7 +53,7 @@ interface Item {
 const HOUSEHOLD = '#38bdf8'
 
 /** Green, like "te queda": money that came in. */
-const INCOME = '#199e70'
+const INCOME = SERIES.income
 
 type Track = 'fixed' | 'additional' | 'occasional' | 'household' | 'income'
 

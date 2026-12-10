@@ -15,6 +15,7 @@
 
 import { createDb } from './db'
 import { pendingSummaryNow } from './format'
+import { familyPending } from './family'
 import { COMMANDS, HELP, bogotaToday, runCommand } from './commands'
 import { clearFlow, onCallback, onText, receiveImage, type FlowDeps } from './flow'
 import type { ImageFiles } from './queue'
@@ -245,6 +246,13 @@ async function handle(env: Env, msg: any) {
         const msg = await pendingSummaryNow({ db, appUrl: APP_URL, now: Date.now() }, user!)
         await flowDeps(env).tg.send(chatId, msg.text, msg.keyboard, { silent: msg.silent })
       } catch (e) { console.error(e); await say(env, chatId, 'No pude consultar tus pendientes ahora. Intenta de nuevo en un momento.') }
+      return
+    }
+    // /familia: what family members have pending, only what they share with this user
+    if (/^\/familia(?:@\w+)?(?:\s|$)/i.test(text)) {
+      try {
+        await say(env, chatId, await familyPending(db, owner.name.split('/').pop()!, bogotaToday(Date.now())))
+      } catch (e) { console.error(e); await say(env, chatId, 'No pude consultar los pendientes de tu familia ahora. Intenta de nuevo en un momento.') }
       return
     }
     let answer: string | null

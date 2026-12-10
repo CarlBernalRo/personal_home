@@ -102,7 +102,7 @@ export function BalanceChart({ balanceCurve, outlook }: Pick<DashboardData, 'bal
                   activeDot={{ r: 5, fill: SERIES.fixed, stroke: SURFACE, strokeWidth: 2 }}
                 />
                 {model.marked.map((p) => (
-                  <ReferenceDot key={p.label} x={p.label} y={p.balance} r={4} fill="#eab308" stroke={SURFACE} strokeWidth={2} ifOverflow="visible" />
+                  <ReferenceDot key={p.label} x={p.label} y={p.balance} r={4} fill={SERIES.income} stroke={SURFACE} strokeWidth={2} ifOverflow="visible" />
                 ))}
               </AreaChart>
             </ResponsiveContainer>

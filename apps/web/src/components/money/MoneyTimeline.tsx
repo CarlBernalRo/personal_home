@@ -22,11 +22,11 @@ import { SERIES } from '@/components/dashboard/shared'
 export type FlowKind = 'income' | 'fixed' | 'occasional' | 'additional' | 'household' | 'transfer' | 'reminder'
 
 export const FLOW_KINDS: { id: FlowKind; label: string; single: string; color: string; icon: typeof Receipt }[] = [
-  { id: 'income',     label: 'Ingresos',    single: 'Ingreso',    color: '#a78bfa',         icon: Banknote },
+  { id: 'income',     label: 'Ingresos',    single: 'Ingreso',    color: SERIES.income,     icon: Banknote },
   { id: 'fixed',      label: 'Fijos',       single: 'Fijo',       color: SERIES.fixed,      icon: CalendarCheck },
-  { id: 'occasional', label: 'Ocasionales', single: 'Ocasional', color: '#f59e0b',         icon: CalendarClock },
+  { id: 'occasional', label: 'Ocasionales', single: 'Ocasional', color: SERIES.occasional, icon: CalendarClock },
   { id: 'additional', label: 'Adicionales', single: 'Adicional', color: SERIES.additional, icon: ShoppingBag },
-  { id: 'household',  label: 'Cuentas compartidas',       single: 'Abono grupo',       color: '#38bdf8',         icon: Home },
+  { id: 'household',  label: 'Cuentas compartidas',       single: 'Abono grupo',       color: SERIES.household,  icon: Home },
   { id: 'transfer',   label: 'Traslados',   single: 'Traslado',   color: '#84cc16',         icon: ArrowLeftRight },
   { id: 'reminder',   label: 'Recordatorios', single: 'Recordatorio', color: '#cbd5e1',       icon: Bell },
 ]

@@ -10,6 +10,7 @@ import { SegmentedBar } from '@/components/ui/SegmentedBar'
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
 import { useMoneyMask } from '@/hooks/useMoneyMask'
 import { topAccounts } from '@/shared'
+import { SERIES } from './shared'
 
 interface TileProps {
   label: string
@@ -110,14 +111,14 @@ function Tile({ label, value, numericValue, hint, icon: Icon, tone, valueClass, 
             <span>{hint}</span>
           </p>
         </div>
-        {!compact && spark && spark.length >= 2 && <Sparkline points={spark} color={warn ? '#f43f5e' : tone} />}
+        {!compact && spark && spark.length >= 2 && <Sparkline points={spark} color={warn ? SERIES.negative : tone} />}
       </div>
 
       {(extra || (compact && spark && spark.length >= 2)) && (
         <div className="mt-auto pt-2.5 space-y-2">
           {extra}
           {compact && spark && spark.length >= 2 && (
-            <Sparkline points={spark} color={warn ? '#f43f5e' : tone} fullWidth />
+            <Sparkline points={spark} color={warn ? SERIES.negative : tone} fullWidth />
           )}
         </div>
       )}
@@ -216,7 +217,7 @@ export function KpiRow({
         hint={pay ? `${shortDate(pay.date)} · ${days <= 0 ? 'hoy' : days === 1 ? 'mañana' : `en ${days} días`}` : 'Sin próxima fecha de pago'}
         info="Con cuánto dinero llegas el día del próximo sueldo si pagas todo lo pendiente y respetas lo reservado para ocasionales."
         icon={Flag}
-        tone="#eab308"
+        tone={SERIES.income}
         valueClass={end < 0 ? 'text-rose-300' : 'text-amber-200'}
         warn={end < 0}
         spark={balanceSpark}
