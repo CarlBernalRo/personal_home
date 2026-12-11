@@ -164,20 +164,6 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
   const dated = days.filter((d) => d !== NO_DAY).reverse()
   const daysShown = days.includes(NO_DAY) ? [...dated, NO_DAY] : dated
 
-  if (entries.length === 0 && items.length === 0) {
-    return (
-      <div className="notch bg-[#181c36] border border-white/10 text-center py-12 px-6">
-        <p className="text-sm font-bold text-[#f0fae8]">
-          {filtering ? 'No hay movimientos que coincidan con los filtros en este período' : 'No hay movimientos en este período'}
-        </p>
-        <p className="text-xs text-[#cfd9e0] mt-1">{filtering ? 'Prueba quitando algún filtro.' : 'Usa "Registrar" para anotar un gasto, un ingreso o programar un pago.'}</p>
-        {filtering && onClearFilter && (
-          <button type="button" onClick={onClearFilter} className="mt-3 text-xs font-semibold text-brand-300 hover:text-brand-200 transition">Quitar los filtros</button>
-        )}
-      </div>
-    )
-  }
-
   const shown = (i: MonthEntry<any>) => (i.owed.length > 0 ? i.total : (i.payment?.paidAmount ?? amountFor(i.fe, i.hostMonth)))
   const todayKey = key(today)
   const showToday = inRange(today) && !filtering
@@ -254,6 +240,22 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
     })()
   })
   useEffect(() => () => { job.current?.(); job.current = null }, [])
+
+  // nothing to list (a filter with no results, or an empty period). It comes AFTER every hook above: an early return
+  // before them makes React see fewer hooks than in the previous render and takes the whole screen down.
+  if (entries.length === 0 && items.length === 0) {
+    return (
+      <div className="notch bg-[#181c36] border border-white/10 text-center py-12 px-6">
+        <p className="text-sm font-bold text-[#f0fae8]">
+          {filtering ? 'No hay movimientos que coincidan con los filtros en este período' : 'No hay movimientos en este período'}
+        </p>
+        <p className="text-xs text-[#cfd9e0] mt-1">{filtering ? 'Prueba quitando algún filtro.' : 'Usa "Registrar" para anotar un gasto, un ingreso o programar un pago.'}</p>
+        {filtering && onClearFilter && (
+          <button type="button" onClick={onClearFilter} className="mt-3 text-xs font-semibold text-brand-300 hover:text-brand-200 transition">Quitar los filtros</button>
+        )}
+      </div>
+    )
+  }
 
   const marker = (
     <li ref={todayRef} className="relative scroll-mt-24 pl-9 py-1 lg:scroll-mt-2">

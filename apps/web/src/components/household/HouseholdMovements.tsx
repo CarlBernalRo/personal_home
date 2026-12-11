@@ -180,11 +180,11 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
     return (
       <div key={`${g.from}>${g.to}`} className={clsx('rounded-xl border p-3', tone)}>
         <div className="flex items-center justify-between gap-3">
-          <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-semibold text-[#f3f5f6]">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-semibold text-[#f3f5f6]">
             {face(g.from, 22)} <span>{name(g.from)}</span>
             <span className="font-normal text-[#cfd9e0]">le debe a</span>
             {face(g.to, 22)} <span>{name(g.to)}</span>
-          </p>
+          </div>
           <span className={clsx('flex-shrink-0 font-mono text-base font-bold tabular-nums', amt)}>{formatCOP(g.total)}</span>
         </div>
         <p className="mt-0.5 text-[10px] text-[#cfd9e0]">{g.items.length === 1 ? 'Viene de 1 compra o deuda' : `Suma de ${g.items.length} compras o deudas`}</p>
