@@ -1,19 +1,22 @@
 import { Modal } from '@/components/ui/Modal'
 import { Avatar } from '@/components/ui/Avatar'
 import { useIsMobile } from '@/hooks/useIsMobile'
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { clsx } from 'clsx'
 import {
   AlertTriangle, Bell, CalendarClock, Check, ChevronDown, ChevronLeft, ChevronRight, CircleDashed, Clock, CornerUpRight,
-  GripVertical, Home, Layers, Paperclip, Receipt, Zap, type LucideIcon,
+  GripVertical, Home, Layers, Paperclip, Receipt, ShoppingBag, Zap, type LucideIcon,
 } from 'lucide-react'
+import { SERIES } from '@/components/dashboard/shared'
 import {
-  amountFor, effectiveDue, householdDebtDays, isAutoDebit, isPaused, monthEntries, monthKey, settingsFor, monthRange, shiftMonth, formatCOP,
+  amountFor, cadenceFor, dayKey, dueDateFor, effectiveDue, fromDayKey, householdDebtDays, isAutoDebit, isPaused, monthEntries, monthKey, monthRange, moveSeriesDay, occurrencesInMonth, paymentKey, REMINDER_REPEATS, shiftMonth, formatCOP,
   type DueOverride, type HouseholdDebtRow, type MonthEntry, type VariableBudget, type VariableData,
 } from '@/shared'
 import { STATUS_META, entryDisplayDate, entryStatusKey, type StatusKey } from './status'
+import { moveImpact, type Dated, type Impact } from './moveImpact'
+import { MoveImpactModal, type MoveKind, type Scope, type Series } from './MoveImpactModal'
 
 interface Props {
   month: string
@@ -21,14 +24,23 @@ interface Props {
   paymentIndex: Map<string, any>
   onSelect: (entry: MonthEntry<any>) => void
   /** target = null restores the expense's regular day for that occurrence. */
-  onMove: (expense: any, occMonth: string, target: DueOverride | null) => Promise<void>
+  onMove: (expense: any, occMonth: string, target: DueOverride | null, scope?: Scope) => Promise<void>
   /** Occasional expenses: their usual pay day as a reminder, and the real spends on their date. */
   variable?: VariableData
+  /** Occasional spends paid in cash: they move no account, so `variable` leaves them out, but they did happen. */
+  cashSpends?: VariableData['spends']
+  /** Additional spends (outside every budget) of this calendar month, cash ones included. */
+  additional?: AdditionalSpend[]
+  /** A registered spend (additional or occasional) is opened to see its detail, or moved to another date. */
+  onOpenSpend?: (id: string) => void
+  onMoveSpend?: (id: string, date: Date) => Promise<void>
   /** Fixed expenses family members share with the user: drawn read only, with their face. */
   shared?: { owner: { uid: string; name: string; photo: string | null }; expenses: any[]; paymentIndex: Map<string, any> }[]
   onSelectShared?: (entry: MonthEntry<any> & { owner: { uid: string; name: string; photo: string | null } }) => void
   /** Reminders of the month (mine and shared ones): no money, a chip on their day. */
   reminders?: CalendarReminder[]
+  /** Salary periods, to say when a move changes which salary covers something. */
+  periods?: { start: Date; end: Date }[]
 }
 
 export interface CalendarReminder {
@@ -39,18 +51,47 @@ export interface CalendarReminder {
   done: boolean
   owner?: { name: string; photo: string | null }
   onOpen: () => void
+  /** The date shown (`yyyy-MM-dd`) and whether it was moved there. */
+  date: string
+  moved: boolean
+  /** Present when it can be moved; null puts a moved date back. */
+  onMove?: (to: string | null, scope?: Scope) => Promise<void>
+  /** Its dates from `start` to `end`, as they are or as they would be after moving to `to`. */
+  datesIn?: (start: Date, end: Date, to?: string | null, scope?: Scope) => string[]
+  /** Repeats every this many months; 0 = only once. */
+  every: number
+}
+
+/** Anything on the calendar whose date can be changed. */
+interface Movable {
+  key: string
+  title: string
+  /** What the menu says is being moved, and a warning when only part of the chip moves. */
+  note: string
+  hint?: string
+  /** Where it is drawn now; null without a day. */
+  from: Date | null
+  isMoved: boolean
+  /** null restores its regular date. */
+  move: (target: DueOverride | null, scope?: Scope) => Promise<void>
+  /** What the change does, month by month; null when nothing moves. */
+  impact: (target: DueOverride | null, scope?: Scope) => Impact | null
+  /** Absent when it doesn't repeat. */
+  series?: (target: DueOverride) => Series
+  kind: MoveKind
+  /** What saving it sets off right away, if anything. */
+  warning?: (target: DueOverride | null) => string | undefined
 }
 
 interface MenuState {
-  fe: any
-  occMonth: string
-  top: number
+  item: Movable
+  anchorTop: number
+  anchorBottom: number
   left: number
 }
 
 interface DragState {
-  fe: any
-  occMonth: string
+  item: Movable
   x: number
   y: number
   over: DropTarget | null
@@ -59,7 +100,10 @@ interface DragState {
 type DropTarget = { kind: 'day'; day: number } | { kind: 'zone'; dir: -1 | 1 }
 
 /** Everything that can sit on a calendar day. */
+export interface AdditionalSpend { id: string; date: Date; amount: number; concept: string; notes?: string; cash: boolean; /** A transfer to a relative: linked to what they confirm, so it is only shown. */ locked?: boolean }
+
 type DayItem =
+  | { kind: 'additional'; key: string; x: AdditionalSpend }
   | { kind: 'fixed'; key: string; entry: MonthEntry<any> }
   | { kind: 'debt'; key: string; b: VariableBudget; row: HouseholdDebtRow }
   | { kind: 'reminder'; key: string; b: VariableData['budgets'][number] }
@@ -109,17 +153,38 @@ const entryAmount = (entry: MonthEntry<any>): number =>
 
 const AMBER_DOT = '#f59e0b'
 
-const itemDot = (item: DayItem) => (item.kind === 'fixed' || item.kind === 'shared' ? STATUS_META[entryKey(item.entry)].dot : AMBER_DOT)
+const itemDot = (item: DayItem) => (item.kind === 'fixed' || item.kind === 'shared' ? STATUS_META[entryKey(item.entry)].dot : item.kind === 'additional' ? SERIES.additional : AMBER_DOT)
 
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400'
 
-export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove, variable, shared = [], onSelectShared, reminders = [] }: Props) {
+export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove, variable, cashSpends = [], additional = [], onOpenSpend, onMoveSpend, shared = [], onSelectShared, reminders = [], periods = [] }: Props) {
   const today = new Date()
   const [menu, setMenu] = useState<MenuState | null>(null)
   const [drag, setDrag] = useState<DragState | null>(null)
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
   const [picked, setPicked] = useState<number | null>(null) // mobile: day whose detail is open
   const justDragged = useRef(false)
+  // a move that reaches other months or salaries waits here to be confirmed
+  const [pending, setPending] = useState<{ item: Movable; target: DueOverride | null; impact: Impact; scope: Scope } | null>(null)
+  const [moving, setMoving] = useState(false)
+
+  /** Every change of date goes through here. */
+  async function request(item: Movable, target: DueOverride | null) {
+    const impact = item.impact(target)
+    if (impact) setPending({ item, target, impact, scope: 'one' })
+    else await item.move(target)
+  }
+
+  async function confirmMove() {
+    if (!pending) return
+    setMoving(true)
+    try {
+      await pending.item.move(pending.target, pending.scope)
+      setPending(null)
+    } catch { /* the page already said it couldn't be saved */ } finally {
+      setMoving(false)
+    }
+  }
 
   const [y, m] = month.split('-').map(Number)
   const daysInMonth = new Date(y, m, 0).getDate()
@@ -179,11 +244,15 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
     }
   }
   const spendByDay = new Map<number, VariableData['spends']>()
-  for (const x of variable?.spends ?? []) {
+  const cashIds = new Set(cashSpends.map((x) => x.id))
+  for (const x of [...(variable?.spends ?? []), ...cashSpends]) {
     if (!x.budgetId) continue // additional spends belong to their own zone
     if (monthKey(x.date) !== month) continue
     spendByDay.set(x.date.getDate(), [...(spendByDay.get(x.date.getDate()) ?? []), x])
   }
+
+  // an occasional expense without a usual day has no cell of its own: it goes under the grid
+  const noDayBudgets = (variable?.budgets ?? []).filter((b) => b.active && !b.paymentDay && !isPaused(b, month) && b.source !== 'household-debt')
 
   function itemsOf(day: number): DayItem[] {
     return [
@@ -191,6 +260,7 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
       ...(linkedByDay.get(day) ?? []).map(({ b, row }, i): DayItem => ({ kind: 'debt', key: `${b.id}|${row.householdId}|${row.debt}|${i}`, b, row })),
       ...(reminderByDay.get(day) ?? []).map((b): DayItem => ({ kind: 'reminder', key: b.id, b })),
       ...(spendByDay.get(day) ?? []).map((x): DayItem => ({ kind: 'spend', key: x.id, x })),
+      ...additional.filter((x) => monthKey(x.date) === month && x.date.getDate() === day).map((x): DayItem => ({ kind: 'additional', key: x.id, x })),
       ...reminders.filter((r) => r.day === day).map((r): DayItem => ({ kind: 'note', key: r.key, r })),
       ...(sharedByDay.get(day) ?? []).map(({ entry, owner }): DayItem => ({ kind: 'shared', key: `sh|${entry.fe.id}|${entry.hostMonth}`, entry, owner })),
     ]
@@ -216,19 +286,135 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
 
   const pickedDay = picked !== null && picked <= daysInMonth ? picked : isThisMonth ? today.getDate() : null
 
-  function openMenu(e: React.MouseEvent<HTMLButtonElement>, fe: any, occMonth: string) {
+  /** A paid one can't move: it is drawn on the day it was paid, not on its due date. */
+  function movableFixed(entry: MonthEntry<any>): Movable | null {
+    if (entry.owed.length === 0) return null
+    const { fe, hostMonth, payment } = entry
+    // with this month already paid, what is left to move is the oldest pending one
+    const occMonth = payment ? entry.owed[0].occMonth : hostMonth
+    return {
+      key: `${fe.id}|${hostMonth}`,
+      title: fe.concept,
+      note: `Pago de ${monthLabel(occMonth, true)} · mover a:`,
+      hint: entry.owed.length > 1 ? `Solo cambia la cuota de ${monthLabel(occMonth, true)}. Si la pasas a otro mes, las demás pendientes se quedan en este.` : undefined,
+      from: entry.due,
+      isMoved: !!fe.dueOverrides?.[occMonth],
+      move: (target, scope) => onMove(fe, occMonth, target, scope),
+      kind: fixedKind(fe, occMonth, entry.arrears.length > 0),
+      // the bank takes an automatic debit on its date: putting it on today or before registers it at once
+      warning: (target) => {
+        if (!target || !isAutoDebit(fe, occMonth) || dueDateFor(target.day, target.month)! > today) return undefined
+        return 'Es débito automático y la fecha nueva ya llegó: al guardar queda pagado y se descuenta de su cuenta.'
+      },
+      // a scheduled payment happens once
+      series: fe.oneTime ? undefined : (target) => ({
+        detail: `Desde ${monthLabel(occMonth, true)} se paga los días ${target.day}.`,
+        // the day of the month is what repeats: a change of month can only be for this one
+        blocked: target.month === occMonth ? undefined : `Para cambiar todas, elige un día de ${monthLabel(occMonth, true)}: aquí la pasas a otro mes.`,
+      }),
+      impact: (target, scope) => {
+        const overrides = { ...(fe.dueOverrides ?? {}) }
+        if (target) overrides[occMonth] = target
+        else delete overrides[occMonth]
+        const after = scope === 'all' && target ? { ...fe, ...moveSeriesDay(fe, occMonth, target.day) } : { ...fe, dueOverrides: overrides }
+        const origin = effectiveDue(fe, occMonth)
+        const to = effectiveDue(after, occMonth)
+        const from = entry.due ?? origin
+        if (!from || !to) return null
+        const datesIn = (m: string, changed: boolean): Dated[] => occurrencesInMonth([changed ? after : fe], m)
+          .filter((o) => !isPaused(fe, o.occMonth) && !(fe.startMonth && o.occMonth < fe.startMonth))
+          .map((o) => {
+            const paid = paymentIndex.get(paymentKey(fe.id, o.occMonth))
+            return { date: o.due, amount: paid?.paidAmount ?? amountFor(fe, o.occMonth), paid: !!paid }
+          })
+        return moveImpact({ from, to, origin: origin ?? undefined, datesIn, periods })
+      },
+    }
+  }
+
+  function fixedKind(fe: any, occMonth: string, late: boolean): MoveKind {
+    const every = cadenceFor(fe, occMonth)
+    return {
+      type: fe.oneTime ? 'scheduled' : 'fixed',
+      label: fe.oneTime ? 'Gasto programado · una sola vez' : every > 1 ? `Gasto fijo · cada ${every} meses` : 'Gasto fijo · cada mes',
+      traits: [
+        ...(isAutoDebit(fe, occMonth) ? ['auto' as const] : []),
+        ...(fe.isVariable ? ['variable' as const] : []),
+        ...(fe.household ? ['group' as const] : []),
+        ...(late ? ['arrears' as const] : []),
+      ],
+    }
+  }
+
+  function movableReminder(r: CalendarReminder): Movable | null {
+    const save = r.onMove
+    if (!save) return null
+    return {
+      key: r.key,
+      title: r.title,
+      note: 'Recordatorio · mover a:',
+      kind: {
+        type: 'reminder',
+        label: r.every ? `Recordatorio · ${(REMINDER_REPEATS.find((x) => x.value === r.every)?.label ?? 'se repite').toLowerCase()}` : 'Recordatorio · una sola vez',
+        traits: [],
+      },
+      from: fromDayKey(r.date),
+      isMoved: r.moved,
+      move: (target, scope) => save(target ? dayKey(dueDateFor(target.day, target.month)!) : null, scope),
+      series: r.every ? (target) => ({
+        detail: `${REMINDER_REPEATS.find((x) => x.value === r.every)?.label ?? 'Se repite'} a partir del ${format(dueDateFor(target.day, target.month)!, "d 'de' MMMM", { locale: es })}.`,
+      }) : undefined,
+      impact: (target, scope) => {
+        const to = target ? dueDateFor(target.day, target.month)! : null
+        const read = r.datesIn
+        if (!to || !read) return null
+        const datesIn = (m: string, changed: boolean): Dated[] => {
+          const [yy, mm] = m.split('-').map(Number)
+          return read(new Date(yy, mm - 1, 1), new Date(yy, mm, 1), changed ? dayKey(to) : undefined, scope).map((k) => ({ date: fromDayKey(k) }))
+        }
+        return moveImpact({ from: fromDayKey(r.date), to, datesIn })
+      },
+    }
+  }
+
+  function movableSpend(x: { id: string; date: Date; amount: number; concept: string }, type: 'additional' | 'occasional', label: string, cash: boolean): Movable | null {
+    if (!onMoveSpend) return null
+    return {
+      key: `spend|${x.id}`,
+      title: x.concept,
+      note: `Gasto ${type === 'additional' ? 'adicional' : 'ocasional'} · mover a:`,
+      kind: { type, label, traits: cash ? ['cash'] : [] },
+      from: x.date,
+      isMoved: false,
+      move: async (target) => {
+        if (target) await onMoveSpend(x.id, new Date(dueDateFor(target.day, target.month)!.setHours(12)))
+      },
+      warning: (target) => (target && dueDateFor(target.day, target.month)! > today ? 'Es un gasto ya hecho y la fecha nueva todavía no llega.' : undefined),
+      impact: (target) => {
+        const to = target ? dueDateFor(target.day, target.month)! : null
+        if (!to) return null
+        const datesIn = (m: string, changed: boolean): Dated[] => {
+          const date = changed ? to : x.date
+          return monthKey(date) === m ? [{ date, amount: x.amount }] : []
+        }
+        return moveImpact({ from: x.date, to, datesIn, periods })
+      },
+    }
+  }
+
+  function openMenu(e: React.MouseEvent<HTMLButtonElement>, item: Movable) {
     const r = e.currentTarget.getBoundingClientRect()
     setMenu({
-      fe,
-      occMonth,
-      top: r.bottom + 4,
+      item,
+      anchorTop: r.top,
+      anchorBottom: r.bottom,
       left: Math.max(8, Math.min(r.left, window.innerWidth - MENU_WIDTH - 8)),
     })
   }
 
   // Press a chip and drag it onto another day (or a month zone) to reschedule it. A press without
   // movement stays a plain click.
-  function startHold(e: React.PointerEvent, fe: any, occMonth: string) {
+  function startHold(e: React.PointerEvent, item: Movable) {
     if (e.button !== 0) return
     const startX = e.clientX
     const startY = e.clientY
@@ -248,7 +434,7 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
       }
       ev.preventDefault()
       const over = dropTargetAt(ev.clientX, ev.clientY)
-      setDrag({ fe, occMonth, x: ev.clientX, y: ev.clientY, over })
+      setDrag({ item, x: ev.clientX, y: ev.clientY, over })
     }
     function onUp(ev: PointerEvent) {
       const wasActive = active
@@ -257,7 +443,7 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
       justDragged.current = true // swallow the click that follows the release
       setTimeout(() => { justDragged.current = false }, 0)
       setDrag(null)
-      drop(fe, occMonth, dropTargetAt(ev.clientX, ev.clientY))
+      drop(item, dropTargetAt(ev.clientX, ev.clientY))
     }
     function onCancel() {
       stop()
@@ -269,32 +455,31 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
     window.addEventListener('pointercancel', onCancel)
   }
 
-  function drop(fe: any, occMonth: string, target: DropTarget | null) {
+  function drop(item: Movable, target: DropTarget | null) {
     if (!target) return
-    const current = effectiveDue(fe, occMonth)
     const next: DueOverride = target.kind === 'day'
       ? { month, day: target.day }
       // month zones keep the same day of the month, in the adjacent month
-      : { month: shiftMonth(month, target.dir), day: current?.getDate() ?? settingsFor(fe, occMonth).paymentDay ?? 1 }
-    if (current && target.kind === 'day' && current.getDate() === next.day && format(current, 'yyyy-MM') === month) return
-    onMove(fe, occMonth, next).catch(() => {})
+      : { month: shiftMonth(month, target.dir), day: item.from?.getDate() ?? 1 }
+    if (item.from && target.kind === 'day' && item.from.getDate() === next.day && format(item.from, 'yyyy-MM') === month) return
+    request(item, next).catch(() => {})
   }
 
   function renderItem(item: DayItem, canDrag: boolean) {
     switch (item.kind) {
       case 'fixed': {
-        const { fe, hostMonth: occMonth } = item.entry
+        const movable = movableFixed(item.entry)
         return (
           <FixedChip
             key={item.key}
             entry={item.entry}
             viewMonth={month}
-            isDragging={drag?.fe.id === fe.id && drag?.occMonth === occMonth}
-            canDrag={canDrag}
+            isDragging={!!movable && drag?.item.key === movable.key}
+            canDrag={canDrag && !!movable}
             onOpen={() => { if (!justDragged.current) onSelect(item.entry) }}
-            onPointerDown={(e) => startHold(e, fe, occMonth)}
+            onPointerDown={(e) => movable && startHold(e, movable)}
             onSuppressMenu={(e) => { if (drag) e.preventDefault() }}
-            onMenu={(e) => openMenu(e, fe, occMonth)}
+            onMenu={movable ? (e) => openMenu(e, movable) : undefined}
           />
         )
       }
@@ -307,7 +492,6 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
             title={`${row.household} · ${row.debt} · ${row.detail} (${b.concept})`}
             label={`${row.household} · ${row.debt}`}
             sub={`${formatCOP(row.amount)} · ${row.detail === 'fecha acordada' ? 'acordada' : 'día de pago'}`}
-            tone="dashed"
           />
         )
       }
@@ -319,39 +503,69 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
             title={`${item.b.concept} · ocasional · aproximado`}
             label={item.b.concept}
             sub={`~${formatCOP(item.b.amount)} · ocasional`}
-            tone="dashed"
           />
         )
       case 'note': {
         const { r } = item
+        const movable = movableReminder(r)
+        const drags = canDrag && !!movable
         return (
-          <button
+          <div
             key={item.key}
-            type="button"
-            onClick={r.onOpen}
-            title={`${r.title} · recordatorio${r.owner ? ` de ${r.owner.name}` : ''} · ${r.done ? 'hecho' : 'pendiente'}`}
-            className={clsx('interactive-icon flex items-center gap-1 min-w-0 w-full rounded-md px-1.5 py-1 text-left', r.owner ? 'family-row' : 'border border-dashed border-slate-300/40 hover:border-slate-200/80', r.done && 'opacity-60', FOCUS)}
+            className={clsx('flex items-stretch min-w-0 w-full rounded-md overflow-hidden', r.owner ? 'family-row' : 'border border-dashed border-slate-300/40 hover:border-slate-200/80', r.done && 'opacity-60', movable && drag?.item.key === movable.key && 'opacity-40')}
           >
-            {r.owner
-              ? <span className="family-ring shrink-0 !p-[1.5px]"><Avatar name={r.owner.name} photoURL={r.owner.photo} size={12} className="!ring-0" /></span>
-              : (r.done ? <Check size={11} className="shrink-0 text-brand-300" /> : <Bell size={11} className="shrink-0 text-slate-300" />)}
-            <span className={clsx('truncate text-[11px] font-semibold text-slate-200', r.done && 'line-through')}>{r.title}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => { if (!justDragged.current) r.onOpen() }}
+              onPointerDown={drags ? (e) => startHold(e, movable!) : undefined}
+              style={drags ? { touchAction: 'none' } : undefined}
+              title={`${r.title} · recordatorio${r.owner ? ` de ${r.owner.name}` : ''} · ${r.done ? 'hecho' : 'pendiente'}${r.moved ? ' · movido' : ''}${drags ? ' · arrastra para mover' : ''}`}
+              className={clsx('interactive-icon flex flex-1 items-center gap-1 min-w-0 px-1.5 py-1 text-left', drags && 'cursor-grab active:cursor-grabbing', FOCUS, 'focus-visible:ring-inset')}
+            >
+              {r.owner
+                ? <span className="family-ring shrink-0 !p-[1.5px]"><Avatar name={r.owner.name} photoURL={r.owner.photo} size={12} className="!ring-0" /></span>
+                : (r.done ? <Check size={11} className="shrink-0 text-brand-300" /> : <Bell size={11} className="shrink-0 text-slate-300" />)}
+              <span className={clsx('truncate text-[11px] font-semibold text-slate-200', r.done && 'line-through')}>{r.title}</span>
+              {r.moved && <CornerUpRight size={10} className="shrink-0 text-slate-300" aria-label="Movido" />}
+            </button>
+            {movable && (
+              <button type="button" onClick={(e) => openMenu(e, movable)} title="Mover fecha" aria-label={`Mover ${r.title}`}
+                className={clsx('px-1.5 border-l border-slate-300/20 text-slate-200 opacity-70 hover:opacity-100 hover:bg-white/10 transition', FOCUS, 'focus-visible:ring-inset')}>
+                <ChevronDown size={12} />
+              </button>
+            )}
+          </div>
         )
       }
       case 'shared':
         return <SharedChip key={item.key} entry={item.entry} owner={item.owner} onOpen={() => onSelectShared?.({ ...item.entry, owner: item.owner })} />
-      case 'spend':
+      case 'additional':
+      case 'spend': {
+        const additionalOne = item.kind === 'additional'
+        const cash = item.kind === 'additional' ? item.x.cash : cashIds.has(item.x.id)
+        // an abono to a group comes from the household, and a transfer is tied to the relative: their date is fixed
+        const abono = item.kind === 'spend' && item.x.id.startsWith('abono|')
+        const fixedInPlace = item.kind === 'additional' ? !!item.x.locked : item.x.id.startsWith('abono|')
+        const budget = item.kind === 'spend' ? variable?.budgets.find((b) => b.id === item.x.budgetId)?.concept : undefined
+        const movable = fixedInPlace ? null : movableSpend(item.x, additionalOne ? 'additional' : 'occasional', additionalOne ? 'Gasto adicional · registrado' : `Gasto ocasional${budget ? ` · ${budget}` : ' registrado'}`, cash)
+        const drags = canDrag && !!movable
         return (
-          <NoteChip
+          <SpendChip
             key={item.key}
-            icon={Receipt}
-            title={`${item.x.concept} · gasto adicional registrado${item.x.notes ? ` · ${item.x.notes}` : ''}`}
-            label={item.x.concept}
-            sub={`−${formatCOP(item.x.amount)}`}
-            tone="solid"
+            icon={additionalOne ? ShoppingBag : Receipt}
+            accent={additionalOne ? 'orange' : 'amber'}
+            concept={item.x.concept}
+            amount={`−${formatCOP(item.x.amount)}${cash ? ' · efectivo' : ''}`}
+            title={`${item.x.concept} · gasto ${additionalOne ? 'adicional' : 'ocasional'}${cash ? ' · en efectivo' : ''}${item.x.notes ? ` · ${item.x.notes}` : ''}${drags ? ' · arrastra para mover' : ''}`}
+            isDragging={!!movable && drag?.item.key === movable.key}
+            canDrag={drags}
+            onOpen={abono || !onOpenSpend ? undefined : () => { if (!justDragged.current) onOpenSpend(item.x.id) }}
+            onPointerDown={(e) => movable && startHold(e, movable)}
+            onSuppressMenu={(e) => { if (drag) e.preventDefault() }}
+            onMenu={movable ? (e) => openMenu(e, movable) : undefined}
           />
         )
+      }
     }
   }
 
@@ -518,18 +732,19 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
             {pickedItems.length > 0
               ? <div className="flex flex-col gap-1.5">{pickedItems.map((it) => renderItem(it, false))}</div>
               : <p className="text-[11px] text-[#cfd9e0]">Sin gastos este día.</p>}
-            <p className="text-[10px] text-[#cfd9e0]">Para cambiar la fecha usa el botón <ChevronDown size={10} className="inline -mt-0.5" /> de cada gasto.</p>
+            <p className="text-[10px] text-[#cfd9e0]">Para cambiar la fecha usa el botón <ChevronDown size={10} className="inline -mt-0.5" /> de cada pendiente.</p>
           </div>
         ) : (
           <p className="px-1 text-[11px] text-[#cfd9e0]">Toca un día para ver su detalle.</p>
         )}
       </div>
 
-      {noDay.length > 0 && (
+      {(noDay.length > 0 || noDayBudgets.length > 0) && (
         <div className="space-y-1.5">
           <p className="font-pixel uppercase tracking-widest text-[9px] text-[#cfd9e0]">Sin día de pago definido</p>
           <div className="flex flex-col gap-1.5 max-w-xs">
             {noDay.map((entry) => renderItem({ kind: 'fixed', key: `${entry.fe.id}|${entry.hostMonth}`, entry }, true))}
+            {noDayBudgets.map((b) => renderItem({ kind: 'reminder', key: b.id, b }, true))}
           </div>
         </div>
       )}
@@ -542,17 +757,33 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
           style={{ left: drag.x + 12, top: drag.y + 12 }}
         >
           <GripVertical size={12} className="opacity-70" />
-          {drag.fe.concept}
+          {drag.item.title}
         </div>
       )}
 
       {menu && (
         <MoveMenu
-          key={`${menu.fe.id}|${menu.occMonth}`}
+          key={menu.item.key}
           state={menu}
           viewMonth={month}
           onClose={() => setMenu(null)}
-          onMove={onMove}
+          onRequest={request}
+        />
+      )}
+
+      {pending && (
+        <MoveImpactModal
+          key={`confirm|${pending.item.key}`}
+          title={pending.item.title}
+          kind={pending.item.kind}
+          warning={pending.item.warning?.(pending.target)}
+          impact={pending.impact}
+          saving={moving}
+          series={pending.target ? pending.item.series?.(pending.target) : undefined}
+          scope={pending.scope}
+          onScope={(scope) => setPending({ ...pending, scope, impact: pending.item.impact(pending.target, scope) ?? pending.impact })}
+          onCancel={() => setPending(null)}
+          onConfirm={confirmMove}
         />
       )}
     </div>
@@ -584,7 +815,8 @@ function FixedChip({ entry, viewMonth, isDragging, canDrag, onOpen, onPointerDow
   onOpen: () => void
   onPointerDown: (e: React.PointerEvent) => void
   onSuppressMenu: (e: React.MouseEvent) => void
-  onMenu: (e: React.MouseEvent<HTMLButtonElement>) => void
+  /** Absent when its date can't be changed (already paid). */
+  onMenu?: (e: React.MouseEvent<HTMLButtonElement>) => void
 }) {
   const { fe, hostMonth: occMonth, status, payment, arrears } = entry
   const hasArrears = arrears.length > 0
@@ -632,14 +864,62 @@ function FixedChip({ entry, viewMonth, isDragging, canDrag, onOpen, onPointerDow
           </span>
         )}
       </button>
+      {onMenu && (
+        <button
+          onClick={onMenu}
+          title="Mover fecha"
+          aria-label={`Mover ${fe.concept}`}
+          className={clsx('px-1.5 border-l border-current/20 opacity-70 hover:opacity-100 hover:bg-white/10 transition', FOCUS, 'focus-visible:ring-inset')}
+        >
+          <ChevronDown size={12} />
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** A registered spend: built and handled like a payment chip, in the colour and icon of its kind. */
+function SpendChip({ icon: Icon, accent, concept, amount, title, isDragging, canDrag, onOpen, onPointerDown, onSuppressMenu, onMenu }: {
+  icon: IconType
+  accent: 'orange' | 'amber'
+  concept: string
+  amount: string
+  title: string
+  isDragging: boolean
+  canDrag: boolean
+  /** Absent when it can't be corrected from here. */
+  onOpen?: () => void
+  onPointerDown: (e: React.PointerEvent) => void
+  onSuppressMenu: (e: React.MouseEvent) => void
+  onMenu?: (e: React.MouseEvent<HTMLButtonElement>) => void
+}) {
+  const c = accent === 'orange'
+    ? { chip: 'border-orange-500/45 bg-orange-500/10 text-orange-300', hover: 'hover:border-orange-400/80', bar: 'bg-orange-500/70' }
+    : { chip: 'border-amber-400/40 bg-amber-500/10 text-amber-200', hover: 'hover:border-amber-300/80', bar: 'bg-amber-400/60' }
+  return (
+    <div className={clsx('group relative flex items-stretch min-w-0 rounded-md border overflow-hidden transition-all duration-150 hover:shadow-[0_2px_10px_-2px_rgba(0,0,0,0.6)]', c.chip, c.hover, isDragging && 'opacity-40')}>
+      <span className={clsx('w-[3px] shrink-0', c.bar)} aria-hidden />
       <button
-        onClick={onMenu}
-        title="Mover fecha"
-        aria-label={`Mover ${fe.concept}`}
-        className={clsx('px-1.5 border-l border-current/20 opacity-70 hover:opacity-100 hover:bg-white/10 transition', FOCUS, 'focus-visible:ring-inset')}
+        type="button"
+        onClick={onOpen}
+        onPointerDown={canDrag ? onPointerDown : undefined}
+        onContextMenu={onSuppressMenu}
+        style={canDrag ? { touchAction: 'none' } : undefined}
+        title={title}
+        className={clsx('flex-1 min-w-0 text-left pl-1.5 pr-1 py-1 leading-tight transition', onOpen ? 'hover:brightness-125' : 'cursor-default', canDrag && 'cursor-grab active:cursor-grabbing', FOCUS, 'focus-visible:ring-inset')}
       >
-        <ChevronDown size={12} />
+        <span className="flex items-center gap-1 min-w-0">
+          <Icon size={11} strokeWidth={2.5} className="shrink-0" />
+          <span className="truncate text-[11px] font-semibold">{concept}</span>
+        </span>
+        <span className="block truncate font-mono text-[11px] font-semibold tabular-nums mt-0.5">{amount}</span>
       </button>
+      {onMenu && (
+        <button type="button" onClick={onMenu} title="Mover fecha" aria-label={`Mover ${concept}`}
+          className={clsx('px-1.5 border-l border-current/20 opacity-70 hover:opacity-100 hover:bg-white/10 transition', FOCUS, 'focus-visible:ring-inset')}>
+          <ChevronDown size={12} />
+        </button>
+      )}
     </div>
   )
 }
@@ -664,35 +944,23 @@ function SharedChip({ entry, owner, onOpen }: { entry: MonthEntry<any>; owner: {
         <span className="flex items-center gap-1 min-w-0 mt-0.5">
           <span className="font-mono text-[11px] font-semibold tabular-nums truncate text-[#dcf1eb]">{formatCOP(entryAmount(entry))}</span>
           <span className="truncate text-[10px]" style={{ color: meta.dot }}>{meta.label}</span>
+          {(entry.payment as any)?.attachmentId && <Paperclip size={10} className="shrink-0 text-brand-300" aria-label="Tiene comprobante: ábrelo para verlo" />}
         </span>
       </span>
     </button>
   )
 }
 
-/** Reminders, household debts and registered spends: informative, amber, not draggable. */
-function NoteChip({ icon: Icon, title, label, sub, tone, accent = 'amber' }: {
+/** Occasional reminders and household debts: estimates, so informative only (dashed, amber). */
+function NoteChip({ icon: Icon, title, label, sub }: {
   icon: IconType
   title: string
   label: string
   sub: string
-  tone: 'dashed' | 'solid'
-  /** Registered additional spends are orange (the home's color for them), apart from every payment state. */
-  accent?: 'amber' | 'orange'
 }) {
-  const c = accent === 'orange'
-    ? { text: 'text-orange-300', dashed: 'border-dashed border-orange-500/45 bg-transparent', solid: 'border-orange-500/45 bg-orange-500/10', bar: 'bg-orange-500/70' }
-    : { text: 'text-amber-200', dashed: 'border-dashed border-amber-400/40 bg-transparent', solid: 'border-amber-400/40 bg-amber-500/10', bar: 'bg-amber-400/60' }
   return (
-    <div
-      title={title}
-      className={clsx(
-        'flex items-stretch min-w-0 rounded-md border overflow-hidden',
-        c.text,
-        tone === 'dashed' ? c.dashed : c.solid,
-      )}
-    >
-      <span className={clsx('w-[3px] shrink-0', c.bar)} aria-hidden />
+    <div title={title} className="flex items-stretch min-w-0 rounded-md border border-dashed border-amber-400/40 bg-transparent text-amber-200 overflow-hidden">
+      <span className="w-[3px] shrink-0 bg-amber-400/60" aria-hidden />
       <div className="min-w-0 flex-1 pl-1.5 pr-1.5 py-1 leading-tight">
         <span className="flex items-center gap-1 min-w-0">
           <Icon size={11} className="shrink-0" />
@@ -722,33 +990,32 @@ function Legend() {
         <span className={pill}><Zap size={10} className="text-cyan-300" /> Débito automático</span>
         <span className={clsx(pill, 'border-dashed border-amber-400/40 text-amber-200')}><CalendarClock size={10} /> Ocasional (recordatorio)</span>
         <span className={clsx(pill, 'border-amber-400/40 bg-amber-500/10 text-amber-200')}><Receipt size={10} /> Gasto ocasional registrado</span>
+        <span className={clsx(pill, 'border-orange-500/45 bg-orange-500/10 text-orange-300')}><ShoppingBag size={10} /> Gasto adicional</span>
         <span className={clsx(pill, 'border-dashed border-amber-400/40 text-amber-200')}><Home size={10} /> Deuda de grupo</span>
         <span className={clsx(pill, 'border-dashed border-slate-300/40 text-slate-200')}><Bell size={10} /> Recordatorio</span>
         <span className={clsx(pill, 'family-row text-[#dcf1eb]')}>Compartido por tu familia</span>
       </div>
       <p className="flex items-center gap-1.5 text-[#cfd9e0]">
         <GripVertical size={12} className="hidden sm:block" />
-        <span className="hidden sm:inline">Arrastra un gasto a otro día para moverlo, o usa el botón</span>
+        <span className="hidden sm:inline">Arrastra un pago, gasto o recordatorio a otro día, o usa el botón</span>
         <span className="sm:hidden">Usa el botón</span>
         <ChevronDown size={11} className="inline" />
-        <span>de cada gasto para cambiar su fecha.</span>
+        <span>para cambiar su fecha.</span>
       </p>
     </div>
   )
 }
 
-function MoveMenu({ state, viewMonth, onClose, onMove }: {
+function MoveMenu({ state, viewMonth, onClose, onRequest }: {
   state: MenuState
   viewMonth: string
   onClose: () => void
-  onMove: Props['onMove']
+  onRequest: (item: Movable, target: DueOverride | null) => Promise<void>
 }) {
-  const { fe, occMonth } = state
-  const current = effectiveDue(fe, occMonth)
-  const [targetMonth, setTargetMonth] = useState(
-    current ? `${current.getFullYear()}-${String(current.getMonth() + 1).padStart(2, '0')}` : occMonth,
-  )
-  const [day, setDay] = useState(current?.getDate() ?? 1)
+  const { item } = state
+  // it proposes where the chip is now, so changing only the day moves what is being looked at
+  const [targetMonth, setTargetMonth] = useState(item.from ? format(item.from, 'yyyy-MM') : viewMonth)
+  const [day, setDay] = useState(item.from?.getDate() ?? 1)
   const [busy, setBusy] = useState(false)
   const isMobile = useIsMobile()
 
@@ -757,12 +1024,22 @@ function MoveMenu({ state, viewMonth, onClose, onMove }: {
   const [ty, tm] = targetMonth.split('-').map(Number)
   const daysInTarget = new Date(ty, tm, 0).getDate()
   const safeDay = Math.min(day, daysInTarget)
-  const isMoved = !!fe.dueOverrides?.[occMonth]
+  const isMoved = item.isMoved
+
+  // below the chip, or above it when it would fall off the screen
+  const panel = useRef<HTMLDivElement>(null)
+  const [top, setTop] = useState(state.anchorBottom + 4)
+  useLayoutEffect(() => {
+    const height = panel.current?.offsetHeight
+    if (!height) return
+    const below = state.anchorBottom + 4
+    setTop(below + height <= window.innerHeight - 8 ? below : Math.max(8, state.anchorTop - height - 4))
+  }, [state])
 
   async function run(target: DueOverride | null) {
     setBusy(true)
     try {
-      await onMove(fe, occMonth, target)
+      await onRequest(item, target)
       onClose()
     } finally {
       setBusy(false)
@@ -774,10 +1051,9 @@ function MoveMenu({ state, viewMonth, onClose, onMove }: {
   const content = (
     <>
         <div>
-          <p className="text-xs font-semibold text-[#f0fae8] truncate">{fe.concept}</p>
-          <p className="text-[10px] text-[#cfd9e0]">
-            Pago de <span className="capitalize">{monthLabel(occMonth, true)}</span> · mover a:
-          </p>
+          <p className="text-xs font-semibold text-[#f0fae8] truncate">{item.title}</p>
+          <p className="text-[10px] text-[#cfd9e0]">{item.note}</p>
+          {item.hint && <p className="mt-1 text-[10px] text-amber-200">{item.hint}</p>}
         </div>
 
         <div className="grid grid-cols-[1fr_72px] gap-2">
@@ -823,7 +1099,7 @@ function MoveMenu({ state, viewMonth, onClose, onMove }: {
   // Phones: a bottom sheet like every other dialog; wide screens keep the small popover beside the day
   if (isMobile) {
     return (
-      <Modal open onClose={onClose} title="Mover fecha de pago">
+      <Modal open onClose={onClose} title="Mover fecha">
         <div className="space-y-3">{content}</div>
       </Modal>
     )
@@ -833,9 +1109,10 @@ function MoveMenu({ state, viewMonth, onClose, onMove }: {
     <>
       <div className="fixed inset-0 z-40" onClick={onClose} />
       <div
+        ref={panel}
         role="dialog"
         className="fixed z-50 p-3 space-y-3 bg-[#181c36] border border-white/15 rounded-xl shadow-2xl"
-        style={{ top: state.top, left: state.left, width: MENU_WIDTH }}
+        style={{ top, left: state.left, width: MENU_WIDTH }}
       >
         {content}
       </div>

@@ -64,7 +64,7 @@ export async function familyPending(db: Db, uid: string, today: Date): Promise<s
     // their reminders shared with the user, from today to a week ahead, not done yet
     const rem: { at: number; text: string }[] = []
     for (const r of reminders.filter((x) => x.userId === u && x.date)) {
-      for (const k of reminderDates({ date: r.date as string, every: Number(r.every) || 0 }, today, horizon)) {
+      for (const k of reminderDates({ date: r.date as string, every: Number(r.every) || 0, moved: r.moved as Record<string, string> | undefined, history: r.history as { date: string; until: string }[] | undefined }, today, horizon)) {
         if ((r.done as Record<string, unknown> | undefined)?.[k]) continue
         const [y, m, d] = k.split('-').map(Number)
         const at = new Date(y, m - 1, d)

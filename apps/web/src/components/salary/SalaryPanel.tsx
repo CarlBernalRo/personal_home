@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Modal } from '@/components/ui/Modal'
 import { SegmentedBar } from '@/components/ui/SegmentedBar'
+import { Disclosure } from '@/components/ui/Disclosure'
 import { SERIES } from '@/components/dashboard/shared'
 import { useToast } from '@/components/ui/Toast'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
@@ -134,25 +135,17 @@ export function SalaryPanel({ salary, expenses, paymentIndex, variant = 'full' }
       )}
 
       {full && salary.accounts.length > 0 && (() => {
-        // With accounts, the money on hand is what the accounts hold: the total and what each one has
+        // With accounts, the money on hand is what the accounts hold: the total on the row, each account inside
         const total = topAccounts(salary.accounts as any[]).reduce((sum: number, a: any) => sum + (a.balance as number), 0)
         return (
-          <div className="rounded-2xl border border-white/10 bg-[#181c36] p-4 sm:p-5 space-y-3 shadow-xl">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-400/40 flex items-center justify-center text-sky-300 flex-shrink-0">
-                  <Landmark size={20} />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-[#d3dde3]">Dinero en tus cuentas</p>
-                  <p className="text-[10px] text-[#cfd9e0]">Total de {salary.accounts.length} {salary.accounts.length === 1 ? 'cuenta' : 'cuentas'}</p>
-                </div>
-              </div>
-              <p className={clsx('text-xl sm:text-2xl font-bold font-mono tabular-nums flex-shrink-0', total < 0 ? 'text-red-400' : 'text-sky-200')}>
-                <AnimatedNumber value={total} format={cop} sensitive={false} fromZero duration={900} />
-              </p>
-            </div>
-            <div className="space-y-1.5 border-t border-white/10 pt-3 text-xs font-mono">
+          <Disclosure
+            id="money-accounts"
+            icon={Landmark}
+            title={`Dinero en tus cuentas · ${salary.accounts.length}`}
+            summary={cop(total)}
+            summaryTone={total < 0 ? 'text-red-400' : 'text-sky-200'}
+          >
+            <div className="space-y-1.5 text-xs font-mono">
               {topAccounts(salary.accounts as any[]).map((a: any) => (
                 <p key={a.id} className="flex items-center justify-between gap-3 text-[#c7ccd1]">
                   <span className="flex items-center gap-2 min-w-0">
@@ -163,10 +156,8 @@ export function SalaryPanel({ salary, expenses, paymentIndex, variant = 'full' }
                 </p>
               ))}
             </div>
-            <div className="flex items-center justify-between gap-2">
-              <Link to="/finanzas" className="text-[11px] font-semibold text-brand-300 hover:text-brand-200 transition">Administrar cuentas</Link>
-            </div>
-          </div>
+            <Link to="/finanzas" className="inline-block text-[11px] font-semibold text-brand-300 hover:text-brand-200 transition">Administrar cuentas</Link>
+          </Disclosure>
         )
       })()}
 
@@ -187,120 +178,100 @@ export function SalaryPanel({ salary, expenses, paymentIndex, variant = 'full' }
         </div>
       )}
 
-      {full && currentPeriod && ledger && (
-        <div className="rounded-2xl border border-white/10 bg-[#181c36] p-4 sm:p-5 space-y-3 shadow-xl">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#d3dde3] min-w-0">
-              <Wallet size={14} className="text-brand-400 flex-shrink-0" />
-              <span className="min-w-0">
-                <span className="max-sm:block">Sueldo de este período<span className="sm:inline hidden"> · </span></span>
-                <span className="max-sm:block max-sm:text-[11px] max-sm:font-normal max-sm:text-[#cfd9e0]">{shortDate(currentPeriod.start)} al {shortDate(new Date(currentPeriod.end.getTime() - 86_400_000))}</span>
-              </span>
-            </div>
-          </div>
+      {full && currentPeriod && ledger && (() => {
+        const used = ledger.committed + ledger.additionalSpent + ledger.variableSpent + ledger.variableReserved
+        const available = currentPeriod.amount + ledger.carryIn + ledger.extraTotal
+        const dot = (color: string) => <i className="not-italic inline-block w-2 h-2 rounded-[3px] mr-1.5" style={{ backgroundColor: color }} aria-hidden="true" />
+        return (
+          <div className="rounded-2xl border border-white/10 bg-[#181c36] p-4 sm:p-5 space-y-3 shadow-xl">
+            <p className="flex items-center gap-1.5 text-[11px] text-[#cfd9e0]">
+              <Wallet size={13} className="text-brand-400 flex-shrink-0" aria-hidden="true" />
+              Sueldo de este período · {shortDate(currentPeriod.start)} al {shortDate(new Date(currentPeriod.end.getTime() - 86_400_000))}
+            </p>
 
-          <div className="space-y-2">
-            {/* Row 1: everything that adds to the period */}
-            <div className="flex items-start justify-between gap-3">
-              <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-emerald-500/15 border border-emerald-400/40 text-[11px] font-bold text-emerald-300" aria-hidden="true">+</span>
-              <div className="flex flex-1 flex-col gap-1 text-xs font-mono [&>span]:flex [&>span]:items-baseline [&>span]:justify-between [&>span]:gap-3">
-                <span className="text-[#c7ccd1]">Sueldo <span className="font-bold text-[#f0fae8]">{cop(currentPeriod.amount)}</span></span>
-                {ledger.carryIn > 0 && (
-                  <span className="text-sky-300">Sobrante anterior <span className="font-bold">+{cop(ledger.carryIn)}</span></span>
-                )}
-                {ledger.extraTotal > 0 && (
-                  <span className="text-violet-300">Ingresos adicionales <span className="font-bold">+{cop(ledger.extraTotal)}</span></span>
-                )}
-              </div>
-            </div>
-
-            {/* Row 2: everything that comes out of it */}
-            <div className="flex items-start justify-between gap-3">
-              <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-red-500/15 border border-red-400/40 text-[11px] font-bold text-red-300" aria-hidden="true">−</span>
-              <div className="flex flex-1 flex-col gap-1 text-xs font-mono [&>span]:flex [&>span]:items-baseline [&>span]:justify-between [&>span]:gap-3">
-                {ledger.carryIn < 0 && (
-                  <span className="text-red-300">Faltante anterior <span className="font-bold">−{cop(Math.abs(ledger.carryIn))}</span></span>
-                )}
-                <span className="inline-flex items-center text-[#c7ccd1]"><span className="inline-flex items-center"><i className="not-italic inline-block w-2 h-2 rounded-[3px] mr-1.5" style={{ backgroundColor: SERIES.fixed }} aria-hidden="true" />Gastos fijos</span> <span className="font-bold text-[#f0fae8] ml-1">−{cop(ledger.committed)}</span></span>
-                {ledger.additionalSpent > 0 && (
-                  <span className="inline-flex items-center text-[#c7ccd1]"><span className="inline-flex items-center"><i className="not-italic inline-block w-2 h-2 rounded-[3px] mr-1.5" style={{ backgroundColor: SERIES.additional }} aria-hidden="true" />Gastos adicionales</span> <span className="font-bold text-[#f0fae8] ml-1">−{cop(ledger.additionalSpent)}</span></span>
-                )}
-                {ledger.variableSpent > 0 && (
-                  <span className="inline-flex items-center text-[#c7ccd1]"><span className="inline-flex items-center"><i className="not-italic inline-block w-2 h-2 rounded-[3px] mr-1.5" style={{ backgroundColor: SERIES.occasional }} aria-hidden="true" />Gastos ocasionales</span> <span className="font-bold text-[#f0fae8] ml-1">−{cop(ledger.variableSpent)}</span></span>
-                )}
-                {ledger.variableReserved > 0 && (
-                  <span className="inline-flex items-center text-amber-300"><span className="inline-flex items-center"><i className="not-italic inline-block w-2 h-2 rounded-[3px] mr-1.5" style={{ backgroundColor: SERIES.reserved }} aria-hidden="true" />Reservado para ocasionales</span> <span className="font-bold ml-1">−{cop(ledger.variableReserved)}</span></span>
-                )}
-              </div>
-            </div>
-
-            {/* Total */}
-            <div className="border-t border-white/10 pt-2">
-              <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]"><i className="not-italic inline-block w-2 h-2 rounded-[3px] mr-1.5 align-middle" style={{ backgroundColor: SERIES.left }} aria-hidden="true" />Te queda</p>
-              <p className={clsx('text-2xl font-bold font-mono tabular-nums', ledger.remaining < 0 ? 'text-red-400' : 'text-brand-300')}>
+            <div>
+              <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">{dot(SERIES.left)}Te queda</p>
+              <p className={clsx('text-3xl font-bold font-mono tabular-nums', ledger.remaining < 0 ? 'text-red-400' : 'text-brand-300')}>
                 <AnimatedNumber value={ledger.remaining} format={cop} sensitive={false} fromZero duration={900} />
               </p>
             </div>
-          </div>
 
-          {(() => {
-            const used = ledger.committed + ledger.additionalSpent + ledger.variableSpent + ledger.variableReserved
-            const available = currentPeriod.amount + ledger.carryIn + ledger.extraTotal
-            // Same colors as the home's "¿A dónde se fue el sueldo?": the dots in the list above are this bar's legend
-            return (
-              <div className="space-y-1.5">
-                <SegmentedBar
-                  label="Reparto de tu sueldo del período"
-                  total={Math.max(used, available)}
-                  parts={[
-                    { key: 'fixed', label: 'Gastos fijos', value: ledger.committed, color: SERIES.fixed },
-                    { key: 'additional', label: 'Adicionales', value: ledger.additionalSpent, color: SERIES.additional },
-                    { key: 'occasional', label: 'Ocasionales', value: ledger.variableSpent, color: SERIES.occasional },
-                    { key: 'reserved', label: 'Reservado', value: ledger.variableReserved, color: SERIES.reserved },
-                    { key: 'left', label: 'Te queda', value: Math.max(0, ledger.remaining), color: SERIES.left },
-                  ]}
-                />
-                <p className="text-[11px] text-[#cfd9e0]">
-                  {available > 0
-                    ? `Ya está comprometido el ${Math.round((used / available) * 100)}% de tus ${cop(available)} del período.`
-                    : 'Aún no hay ingresos en este período.'}
-                </p>
-              </div>
-            )
-          })()}
-          {ledger.remaining < 0 && (
-            <p className="text-xs text-red-300">Los gastos de este período superan tus ingresos en {cop(-ledger.remaining)}.</p>
-          )}
+            {/* Same colors as the home's "¿A dónde se fue el sueldo?": the dots in the breakdown are this bar's legend */}
+            <SegmentedBar
+              label="Reparto de tu sueldo del período"
+              total={Math.max(used, available)}
+              parts={[
+                { key: 'fixed', label: 'Gastos fijos', value: ledger.committed, color: SERIES.fixed },
+                { key: 'additional', label: 'Adicionales', value: ledger.additionalSpent, color: SERIES.additional },
+                { key: 'occasional', label: 'Ocasionales', value: ledger.variableSpent, color: SERIES.occasional },
+                { key: 'reserved', label: 'Reservado', value: ledger.variableReserved, color: SERIES.reserved },
+                { key: 'left', label: 'Te queda', value: Math.max(0, ledger.remaining), color: SERIES.left },
+              ]}
+            />
 
-          {periodExtras.length > 0 && (
-            <div className="space-y-1 border-t border-white/10 pt-2">
-              {periodExtras.map((x) => (
-                <div key={x.id} className="flex items-center justify-between gap-2 text-xs">
-                  <span className="min-w-0 flex-1 text-violet-200">
-                    <span className="flex items-start gap-1"><Plus size={12} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> <span className="break-words">{x.concept} <span className="text-[#cfd9e0]">· {shortDate(x.date)}</span></span></span>
-                  </span>
-                  <span className="flex items-center gap-2 flex-shrink-0">
-                    {x.attachmentId && <AttachmentButton compact attachmentId={x.attachmentId} />}
-                    <span className="font-mono text-emerald-300 whitespace-nowrap">+{cop(x.amount)}</span>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (await ask(`¿Eliminar el ingreso "${x.concept}"?`, { title: 'Eliminar ingreso adicional' })) {
-                          removeExtra(x.id).catch(() => showToast('No se pudo eliminar', 'error'))
-                        }
-                      }}
-                      className="p-1 text-[#cfd9e0] hover:text-red-400 transition"
-                      aria-label={`Eliminar ${x.concept}`}
-                    >
-                      <Trash2 size={12} />
-                    </button>
-                  </span>
+            {/* ONE line of status: what the person needs to know, not both a percentage and a warning */}
+            {ledger.remaining < 0 ? (
+              <p className="text-xs font-semibold text-red-300">Gastas {cop(-ledger.remaining)} más de lo que ingresa en este período.</p>
+            ) : (
+              <p className="text-[11px] text-[#cfd9e0]">
+                {available > 0 ? `Comprometido el ${Math.round((used / available) * 100)}% de tus ${cop(available)}.` : 'Aún no hay ingresos en este período.'}
+              </p>
+            )}
+
+            <Disclosure id="money-breakdown" variant="inline" title="Ver cómo se reparte">
+              <div className="space-y-2">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-emerald-500/15 border border-emerald-400/40 text-[11px] font-bold text-emerald-300" aria-hidden="true">+</span>
+                  <div className="flex flex-1 flex-col gap-1 text-xs font-mono [&>span]:flex [&>span]:items-baseline [&>span]:justify-between [&>span]:gap-3">
+                    <span className="text-[#c7ccd1]">Sueldo <span className="font-bold text-[#f0fae8]">{cop(currentPeriod.amount)}</span></span>
+                    {ledger.carryIn > 0 && <span className="text-sky-300">Sobrante anterior <span className="font-bold">+{cop(ledger.carryIn)}</span></span>}
+                    {ledger.extraTotal > 0 && <span className="text-violet-300">Ingresos adicionales <span className="font-bold">+{cop(ledger.extraTotal)}</span></span>}
+                  </div>
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+                <div className="flex items-start justify-between gap-3">
+                  <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-red-500/15 border border-red-400/40 text-[11px] font-bold text-red-300" aria-hidden="true">−</span>
+                  <div className="flex flex-1 flex-col gap-1 text-xs font-mono [&>span]:flex [&>span]:items-baseline [&>span]:justify-between [&>span]:gap-3">
+                    {ledger.carryIn < 0 && <span className="text-red-300">Faltante anterior <span className="font-bold">−{cop(Math.abs(ledger.carryIn))}</span></span>}
+                    <span className="text-[#c7ccd1]"><span className="inline-flex items-center">{dot(SERIES.fixed)}Gastos fijos</span> <span className="font-bold text-[#f0fae8]">−{cop(ledger.committed)}</span></span>
+                    {ledger.additionalSpent > 0 && <span className="text-[#c7ccd1]"><span className="inline-flex items-center">{dot(SERIES.additional)}Gastos adicionales</span> <span className="font-bold text-[#f0fae8]">−{cop(ledger.additionalSpent)}</span></span>}
+                    {ledger.variableSpent > 0 && <span className="text-[#c7ccd1]"><span className="inline-flex items-center">{dot(SERIES.occasional)}Gastos ocasionales</span> <span className="font-bold text-[#f0fae8]">−{cop(ledger.variableSpent)}</span></span>}
+                    {ledger.variableReserved > 0 && <span className="text-amber-300"><span className="inline-flex items-center">{dot(SERIES.reserved)}Reservado para ocasionales</span> <span className="font-bold">−{cop(ledger.variableReserved)}</span></span>}
+                  </div>
+                </div>
+              </div>
+
+              {periodExtras.length > 0 && (
+                <div className="space-y-1 border-t border-white/10 pt-2">
+                  <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">Ingresos adicionales del período</p>
+                  {periodExtras.map((x) => (
+                    <div key={x.id} className="flex items-center justify-between gap-2 text-xs">
+                      <span className="min-w-0 flex-1 text-violet-200">
+                        <span className="flex items-start gap-1"><Plus size={12} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> <span className="break-words">{x.concept} <span className="text-[#cfd9e0]">· {shortDate(x.date)}</span></span></span>
+                      </span>
+                      <span className="flex items-center gap-2 flex-shrink-0">
+                        {x.attachmentId && <AttachmentButton compact attachmentId={x.attachmentId} />}
+                        <span className="font-mono text-emerald-300 whitespace-nowrap">+{cop(x.amount)}</span>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (await ask(`¿Eliminar el ingreso "${x.concept}"?`, { title: 'Eliminar ingreso adicional' })) {
+                              removeExtra(x.id).catch(() => showToast('No se pudo eliminar', 'error'))
+                            }
+                          }}
+                          className="p-1 text-[#cfd9e0] hover:text-red-400 transition"
+                          aria-label={`Eliminar ${x.concept}`}
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Disclosure>
+          </div>
+        )
+      })()}
 
       <Modal open={open} onClose={() => setOpen(false)} title="¡Felicidades, ya te pagaron!">
         <form onSubmit={onConfirm} className="space-y-4">

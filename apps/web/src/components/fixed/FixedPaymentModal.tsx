@@ -159,7 +159,7 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
         await withAttachment(user.uid, payFile, (attachmentId) => payLinkedFixed({
           fe: selected.fe, lines: toPay, paymentDate: new Date(y, m - 1, d), payer: user.uid, payerName: myName || 'Integrante',
           accountId: accountId || undefined, notes: comment, attachmentId,
-        }), [selected.fe.userId])
+        }), [selected.fe.userId, ...(selected.fe.sharedWith ?? [])])
         salary.rememberAccount(accountId)
         close()
         await onChanged()
@@ -179,7 +179,7 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
         notes:          comment.trim(),
         ...(selected.fe.sharedWith?.length ? { sharedWith: selected.fe.sharedWith } : {}),
         ...(attachmentId ? { attachmentId } : {}),
-      }))))
+      }))), selected.fe.sharedWith ?? [])
       salary.rememberAccount(accountId)
       close()
       await load()
@@ -235,7 +235,7 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
     const oldAttachment = (selectedPayment as any).attachmentId as string | undefined
     let newAttachment: string | undefined
     try {
-      if (editFile) newAttachment = await saveAttachment(user!.uid, editFile)
+      if (editFile) newAttachment = await saveAttachment(user!.uid, editFile, selected?.fe.sharedWith ?? [])
       await updateFixedExpensePayment(
         (selectedPayment as any).id,
         { paidAmount: amount, paymentDate: new Date(y, m - 1, d), accountId: editPay.accountId || undefined, notes: editPay.comment.trim(), attachmentId: newAttachment ?? (dropAttachment ? null : undefined) },
@@ -295,6 +295,7 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
                   icon={heroIcon}
                   badge={statusChip(auto ? 'auto' : 'paid')}
                   aside={<>
+                    {!editPay && (selectedPayment as any).attachmentId && <AttachmentButton action attachmentId={(selectedPayment as any).attachmentId} />}
                     {canEditPayment && !editPay && <IconActionButton icon={Pencil} tone="edit" label="Editar este pago: corregir monto, fecha o cuenta" onClick={startEditPayment} />}
                     {!auto && !editPay && <IconActionButton icon={Trash2} tone="danger" label="Eliminar este pago: vuelve a quedar pendiente y la cuenta recupera el dinero" onClick={handleUnpay} />}
                     {scheduledIcons}
@@ -375,7 +376,6 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
             <FixedTags fe={expenses.find((e) => e.id === selected.fe.id) ?? selected.fe} />
             <NotesCard notes={(expenses.find((e) => e.id === selected.fe.id) ?? selected.fe).notes} />
             {!editPay && <PaymentComment comment={(selectedPayment as any).notes} />}
-            {!editPay && (selectedPayment as any).attachmentId && <AttachmentButton attachmentId={(selectedPayment as any).attachmentId} />}
             <div className="modal-actions flex gap-2 pt-2">
               <Button type="button" variant="secondary" className="flex-1" onClick={close}>Cerrar</Button>
             </div>

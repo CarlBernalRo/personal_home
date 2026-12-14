@@ -1,6 +1,7 @@
 ﻿import { type InputHTMLAttributes, forwardRef } from 'react'
 import { clsx } from 'clsx'
 import { MoneyInput } from './MoneyInput'
+import { DateField } from './DateField'
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string
@@ -60,7 +61,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="flex flex-col gap-1">
         {label && <label className="text-sm font-medium text-gray-700">{label}</label>}
-        {money ? (
+        {props.type === 'date' || props.type === 'month' ? (
+          <DateField ref={ref} mode={props.type as 'date' | 'month'} min={min} {...moneyProps} />
+        ) : money ? (
           <MoneyInput ref={ref} allowNegative={allowNegative} className={classes} {...moneyProps} />
         ) : (
           <input

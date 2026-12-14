@@ -10,6 +10,8 @@ import { AccountSelect } from '@/components/ui/AccountSelect'
 import { AttachmentPicker } from '@/components/pending/AttachmentPicker'
 import { useToast } from '@/components/ui/Toast'
 import { useAuth } from '@/hooks/useAuth'
+import { Disclosure } from '@/components/ui/Disclosure'
+import { recentOnes } from './recentOnes'
 import { withAttachment } from '@/lib/attachments'
 import type { SalaryState } from '@/hooks/useSalary'
 
@@ -37,6 +39,8 @@ export function IncomeFormModal({ open, onClose, salary }: { open: boolean; onCl
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
+  const recent = recentOnes(salary.allExtras ?? [], (e: any) => e.concept, (e: any) => e.date).slice(0, 5)
+
   async function onSubmit(data: IncomeForm) {
     if (!user) return
     setSaving(true)
@@ -55,11 +59,24 @@ export function IncomeFormModal({ open, onClose, salary }: { open: boolean; onCl
   return (
     <Modal open={open} onClose={onClose} title="Nuevo ingreso">
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-        <Input label="Concepto" placeholder="ej. Proyecto freelance, bono, venta…" {...form.register('concept')} error={form.formState.errors.concept?.message} />
-        <Input label="Monto (COP)" money placeholder="0" {...form.register('amount')} error={form.formState.errors.amount?.message} />
+        <Input label="Monto (COP)" money placeholder="0" autoFocus {...form.register('amount')} error={form.formState.errors.amount?.message} />
+        <div className="space-y-1.5">
+          <Input label="Concepto" placeholder="ej. Proyecto freelance, bono, venta…" autoComplete="off" {...form.register('concept')} error={form.formState.errors.concept?.message} />
+          {recent.length > 0 && !form.watch('concept') && (
+            <div className="flex flex-wrap gap-1.5" aria-label="Usados antes">
+              {recent.map((r) => (
+                <button key={r.name} type="button" onClick={() => form.setValue('concept', r.name, { shouldValidate: true })} className="rounded-full border border-white/10 bg-[#1f2445] px-2.5 py-1 text-[11px] font-semibold text-[#d3dde3] transition hover:border-brand-400/50 hover:text-white">
+                  {r.name}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <Input label="Fecha" type="date" {...form.register('date')} />
         <AccountSelect label="¿A qué cuenta llegó?" accounts={salary.accounts} value={account} onChange={setAccount} noneLabel="Sin sumar a una cuenta" />
-        <AttachmentPicker file={file} onChange={setFile} />
+        <Disclosure id="income-more" variant="inline" title="Más detalles (comprobante)">
+          <AttachmentPicker file={file} onChange={setFile} />
+        </Disclosure>
         <div className="modal-actions flex gap-2 pt-2">
           <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>Cancelar</Button>
           <Button type="submit" className="flex-1" disabled={saving} notched>{saving ? 'Guardando…' : 'Guardar ingreso'}</Button>

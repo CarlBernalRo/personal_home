@@ -7,6 +7,7 @@ import { FactGrid, InfoNote, PaymentHero, dueText } from '@/components/ui/Paymen
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import { Avatar } from '@/components/ui/Avatar'
+import { AttachmentButton } from '@/components/pending/AttachmentButton'
 import { STATUS_META, entryStatusKey } from '@/components/fixed/status'
 import { FIXED_EXPENSE_CATEGORIES, amountFor, formatCOP } from '@/shared'
 import type { TimelineEntry } from './MoneyTimeline'
@@ -33,7 +34,10 @@ export function SharedFixedModal({ entry, onClose }: { entry: TimelineEntry | nu
           tone={STATUS_META[sk].dot}
           icon={cat ? <AppIcon name={cat.icon} size={26} /> : <ReceiptText size={26} />}
           badge={<span className={clsx('inline-block rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-wider border', STATUS_META[sk].chip)}>{STATUS_META[sk].label}</span>}
-          aside={<span className="inline-flex items-center gap-2 text-xs font-semibold text-rose-300"><Avatar name={owner.name} photoURL={owner.photo} size={26} /> Gasto de {owner.name}</span>}
+          aside={<>
+            <span className="inline-flex items-center gap-2 text-xs font-semibold text-rose-300"><Avatar name={owner.name} photoURL={owner.photo} size={26} /> Gasto de {owner.name}</span>
+            {(pay as any)?.attachmentId && <AttachmentButton action attachmentId={(pay as any).attachmentId} />}
+          </>}
           label={!pay ? 'Por pagar' : pay.paidBy === user?.uid ? 'Lo pagaste tú' : pay.paidBy ? `Pagó ${pay.paidByName ?? 'otra persona'}` : `Pagó ${owner.name}`}
           figure={formatCOP(pay ? pay.paidAmount : entry.total)}
           caption={pay

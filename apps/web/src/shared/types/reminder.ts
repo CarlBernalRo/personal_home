@@ -16,6 +16,10 @@ export interface Reminder {
   every: number;
   /** Family members who see it. */
   sharedWith: string[];
+  /** Single dates of a repeating reminder put on another day: the date it had → the date it has. */
+  moved?: Record<string, string>;
+  /** Earlier repetitions, kept when "this and all the following" were moved: the first date of each and where it ends. */
+  history?: { date: string; until: string }[];
   /** Occurrences already done, by their date: who marked it and when (ISO). */
   done: Record<string, { by: string; name: string; at: string }>;
   createdAt?: Date;
@@ -46,7 +50,17 @@ function nth(first: Date, every: number, n: number): Date {
 }
 
 /** The reminder's dates from `start` (inclusive) to `end` (exclusive), as `yyyy-MM-dd`. */
-export function reminderDates(r: Pick<Reminder, 'date' | 'every'>, start: Date, end: Date): string[] {
+export function reminderDates(r: Pick<Reminder, 'date' | 'every' | 'moved' | 'history'>, start: Date, end: Date): string[] {
+  const moved = r.every ? (r.moved ?? {}) : {};
+  const earlier = (r.every ? (r.history ?? []) : [])
+    .flatMap((h) => seriesDates({ date: h.date, every: r.every }, start, end).filter((k) => k < h.until));
+  const own = [...earlier, ...seriesDates(r, start, end)].filter((k) => !moved[k]);
+  const brought = Object.values(moved).filter((k) => fromDayKey(k) >= start && fromDayKey(k) < end);
+  return [...new Set([...own, ...brought])].sort();
+}
+
+/** The dates the repetition gives by itself, before anything was moved. */
+function seriesDates(r: Pick<Reminder, 'date' | 'every'>, start: Date, end: Date): string[] {
   const first = fromDayKey(r.date);
   if (!r.every) return first >= start && first < end ? [r.date] : [];
   const out: string[] = [];
@@ -62,8 +76,36 @@ export function reminderDates(r: Pick<Reminder, 'date' | 'every'>, start: Date, 
 }
 
 /** The next date that is not done yet, from `today` on (or the pending one before it), or null. */
-export function nextReminderDate(r: Pick<Reminder, 'date' | 'every' | 'done'>, today: Date): string | null {
+export function nextReminderDate(r: Pick<Reminder, 'date' | 'every' | 'done' | 'moved' | 'history'>, today: Date): string | null {
   const from = new Date(today.getFullYear(), today.getMonth() - 1, today.getDate());
   const to = new Date(today.getFullYear() + 2, today.getMonth(), today.getDate());
   return reminderDates(r, from, to).find((k) => !r.done?.[k] && fromDayKey(k) >= new Date(today.getFullYear(), today.getMonth(), today.getDate())) ?? null;
+}
+
+/**
+ * What to store to put the date `from` of a reminder on `to` (null puts a moved date back). A one-off changes its
+ * date; a repeating one changes only that date. Null when the reminder already has that day.
+ */
+export function moveReminderDate(r: Pick<Reminder, 'date' | 'every' | 'moved' | 'history'>, from: string, to: string | null): { date: string } | { moved: Record<string, string> } | null {
+  if (!r.every) return to && to !== from ? { date: to } : null;
+  const moved = { ...(r.moved ?? {}) };
+  const original = Object.keys(moved).find((k) => moved[k] === from) ?? from;
+  const target = to ?? original;
+  if (target === from) return null;
+  const day = fromDayKey(target);
+  const next = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
+  if (reminderDates(r, day, next).length > 0) return null;
+  if (target === original) delete moved[original];
+  else moved[original] = target;
+  return { moved };
+}
+
+/** What to store so a repeating reminder continues from `to`, starting with its date `from`; earlier dates stay. */
+export function moveReminderSeries(r: Pick<Reminder, 'date' | 'moved' | 'history'>, from: string, to: string): Required<Pick<Reminder, 'date' | 'moved' | 'history'>> {
+  const original = Object.keys(r.moved ?? {}).find((k) => r.moved![k] === from) ?? from;
+  return {
+    date: to,
+    history: [...(r.history ?? []).filter((h) => h.until <= original), { date: r.date, until: original }],
+    moved: Object.fromEntries(Object.entries(r.moved ?? {}).filter(([k]) => k < original)),
+  };
 }

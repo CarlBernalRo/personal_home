@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Download, ExternalLink, FileText, ImageOff, Loader2, Paperclip, Send } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
+import { IconActionButton } from '@/components/ui/IconActionButton'
 import { getAttachment } from '@/lib/firestore'
 import { gunzipBase64 } from '@/lib/attachments'
 
@@ -15,9 +16,11 @@ interface Props {
    * row.
    */
   compact?: boolean
+  /** An icon button like edit and delete, for the actions on top of a detail dialog. */
+  action?: boolean
 }
 
-type State = 'idle' | 'loading' | 'ready' | 'missing'
+type State = 'idle' | 'loading' | 'ready' | 'missing' | 'denied'
 
 const kb = (base64: string) => Math.max(1, Math.round((base64.length * 0.75) / 1024))
 
@@ -30,7 +33,7 @@ function blobUrl(mime: string, base64: string) {
 }
 
 /** "Ver comprobante": opens the (small) copy of the screenshot that was sent from Telegram. Loaded only when asked for. */
-export function AttachmentButton({ attachmentId, label = 'Ver comprobante', compact = false }: Props) {
+export function AttachmentButton({ attachmentId, label = 'Ver comprobante', compact = false, action = false }: Props) {
   const [open, setOpen] = useState(false)
   const [state, setState] = useState<State>('idle')
   const [file, setFile] = useState<{ mime: string; data: string; name?: string; encoding?: string } | null>(null)
@@ -44,7 +47,7 @@ export function AttachmentButton({ attachmentId, label = 'Ver comprobante', comp
       if (!a) { setState('missing'); return }
       setFile(a.encoding === 'gzip' ? { ...a, data: await gunzipBase64(a.data), encoding: undefined } : a)
       setState('ready')
-    } catch { setState('missing') }
+    } catch (e) { setState((e as { code?: string })?.code === 'permission-denied' ? 'denied' : 'missing') }
   }
 
   // the real file for "abrir" and "descargar", made once the image is there and released when the window closes
@@ -69,14 +72,16 @@ export function AttachmentButton({ attachmentId, label = 'Ver comprobante', comp
           </div>
           <p className="text-center text-xs text-[#cfd9e0]">Cargando el comprobante…</p>
         </div>
-      ) : state === 'missing' ? (
+      ) : state === 'missing' || state === 'denied' ? (
         <div className="space-y-3">
           <div className="flex flex-col items-center gap-3 px-2 py-6 text-center">
             <span className="flex h-14 w-14 items-center justify-center rounded-full border border-white/10 bg-[#1f2445] text-[#cfd9e0]"><ImageOff size={24} /></span>
             <div className="space-y-1">
-              <p className="text-sm font-bold text-[#f0fae8]">No encontramos el comprobante</p>
+              <p className="text-sm font-bold text-[#f0fae8]">{state === 'denied' ? 'Aún no puedes ver este comprobante' : 'No encontramos el comprobante'}</p>
               <p className="mx-auto max-w-xs text-xs leading-relaxed text-[#cfd9e0]">
-                La imagen ya no está guardada: se borra cuando se descarta el movimiento en Pendientes, o si el registro se eliminó.
+                {state === 'denied'
+                  ? 'Todavía no está compartido contigo. Se comparte cuando la persona que lo subió abre la app.'
+                  : 'La imagen ya no está guardada: se borra cuando se descarta el movimiento en Pendientes, o si el registro se eliminó.'}
               </p>
             </div>
           </div>
@@ -108,6 +113,15 @@ export function AttachmentButton({ attachmentId, label = 'Ver comprobante', comp
       )}
     </Modal>
   )
+
+  if (action) {
+    return (
+      <>
+        <IconActionButton icon={Paperclip} tone="view" label={label} onClick={show} />
+        {viewer}
+      </>
+    )
+  }
 
   if (compact) {
     // React events bubble through the portal of the Modal to its React parents: this wrapper keeps them away from the row

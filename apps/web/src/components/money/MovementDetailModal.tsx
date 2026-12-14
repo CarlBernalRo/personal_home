@@ -23,7 +23,7 @@ interface Props {
 
 /**
  * The detail of a movement that isn't a fixed expense, laid out like the fixed expense's own dialog: the kind with
- * its edit/delete actions on top, the amount and date, the details in grey, the observation, the receipt, Cerrar.
+ * its edit/delete actions on top, the amount and date, the details in grey, the observation, Cerrar. The receipt is one more action on top.
  */
 export function MovementDetailModal({ item, onClose, accounts }: Props) {
   const { tags } = useTags()
@@ -58,6 +58,7 @@ export function MovementDetailModal({ item, onClose, accounts }: Props) {
           icon={<Icon size={26} />}
           badge={<span className="inline-block rounded-md border px-2 py-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: tone, borderColor: `${tone}66`, backgroundColor: `${tone}1f` }}>{kindLabel}</span>}
           aside={<>
+            {item.attachmentId && <AttachmentButton action attachmentId={item.attachmentId} />}
             {item.onEdit && <IconActionButton icon={Pencil} tone="edit" label="Editar: corregir descripción, monto, fecha, categoría o cuenta" onClick={run(item.onEdit)} />}
             {item.onDelete && <IconActionButton icon={Trash2} tone="danger" label={incoming ? 'Eliminar este ingreso: la cuenta deja de contarlo' : 'Eliminar este gasto: la cuenta recupera el dinero'} onClick={run(item.onDelete)} />}
           </>}
@@ -83,7 +84,6 @@ export function MovementDetailModal({ item, onClose, accounts }: Props) {
           </div>
         )}
         {item.notes?.trim() && <NoteSheet title="Observación" tone="sky" icon={<MessageSquare size={12} />}>{item.notes.trim()}</NoteSheet>}
-        {item.attachmentId && <AttachmentButton attachmentId={item.attachmentId} />}
 
         {elsewhere && (
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#d3dde3]">

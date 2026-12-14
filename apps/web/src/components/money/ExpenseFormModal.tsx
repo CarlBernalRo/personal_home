@@ -16,6 +16,8 @@ import { withAttachment } from '@/lib/attachments'
 import { PERSONAL_CATEGORIES } from '@/shared'
 import type { SalaryState } from '@/hooks/useSalary'
 import { TagPicker } from '@/components/ui/TagPicker'
+import { Disclosure } from '@/components/ui/Disclosure'
+import { recentOnes } from './recentOnes'
 
 const schema = z.object({
   description: z.string().min(1, 'Descripción requerida'),
@@ -59,7 +61,7 @@ export function ExpenseFormModal({ open, onClose, editing, salary }: Props) {
   const [tagIds, setTagIds] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
 
-  const { register, handleSubmit, reset, watch, formState: { errors } } = useForm<FormData>({
+  const { register, handleSubmit, reset, watch, setValue, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema) as any,
     defaultValues: { date: format(new Date(), 'yyyy-MM-dd'), category: 'otro' },
   })
@@ -80,6 +82,16 @@ export function ExpenseFormModal({ open, onClose, editing, salary }: Props) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, editing])
+
+  // what was spent on before: a tap fills the description and its category; typing one of them picks its category too
+  const recent = recentOnes(salary.personal ?? [], (e: any) => e.description, (e: any) => e.date)
+  const typed = (watch('description') ?? '').trim().toLowerCase()
+  const match = typed ? recent.find((r) => r.name.toLowerCase() === typed) : undefined
+  useEffect(() => {
+    if (!editing && match) setValue('category', match.item.category || 'otro')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [match?.name])
+  const suggestions = typed ? recent.filter((r) => r.name.toLowerCase().includes(typed) && r.name.toLowerCase() !== typed).slice(0, 4) : recent.slice(0, 5)
 
   async function onSubmit(data: FormData) {
     setSaving(true)
@@ -113,18 +125,29 @@ export function ExpenseFormModal({ open, onClose, editing, salary }: Props) {
   return (
     <Modal open={open} onClose={onClose} title={title}>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        <p className="text-xs text-[#d3dde3]">
-          Se descuenta de tu dinero en cuenta y de lo que te queda del período en que cae su fecha.
-        </p>
-        <Input label="Descripción" placeholder="ej. Almuerzo, un juego, Uber…" {...register('description')} error={errors.description?.message} />
-        <Input label="Monto (COP)" money placeholder="0" {...register('amount')} error={errors.amount?.message} />
+        <Input label="Monto (COP)" money placeholder="0" autoFocus={!editing} {...register('amount')} error={errors.amount?.message} />
+        <div className="space-y-1.5">
+          <Input label="¿En qué?" placeholder="ej. Almuerzo, un juego, Uber…" autoComplete="off" {...register('description')} error={errors.description?.message} />
+          {!editing && suggestions.length > 0 && (
+            <div className="flex flex-wrap gap-1.5" aria-label="Usados antes">
+              {suggestions.map((r) => (
+                <button key={r.name} type="button" onClick={() => { setValue('description', r.name, { shouldValidate: true }); setValue('category', r.item.category || 'otro'); if (r.item.accountId) setAccountId(r.item.accountId) }}
+                  className="rounded-full border border-white/10 bg-[#1f2445] px-2.5 py-1 text-[11px] font-semibold text-[#d3dde3] transition hover:border-brand-400/50 hover:text-white">
+                  {r.name}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <Select label="Categoría" options={CATEGORY_OPTIONS} {...register('category')} />
         <Input label="Fecha" type="date" {...register('date')} error={errors.date?.message} />
         <AccountSelect label="¿De qué cuenta sale el dinero?" accounts={salary.accounts} value={accountId} onChange={setAccountId} outflow={Number(watch('amount')) || 0} />
-        <ObservationField value={notes} onChange={setNotes} />
-        {!editing?.occasional && <TagPicker value={tagIds} onChange={setTagIds} />}
-        {editing?.occasional && <p className="text-[10px] text-[#cfd9e0]">Las etiquetas de un gasto ocasional vienen del ocasional al que pertenece (se cambian en su configuración).</p>}
-        {!editing && <AttachmentPicker file={file} onChange={setFile} />}
+        <Disclosure id="expense-more" variant="inline" title={editing?.occasional ? 'Más detalles (observación)' : 'Más detalles (observación, etiquetas, comprobante)'}>
+          <ObservationField value={notes} onChange={setNotes} />
+          {!editing?.occasional && <TagPicker value={tagIds} onChange={setTagIds} />}
+          {editing?.occasional && <p className="text-[10px] text-[#cfd9e0]">Las etiquetas de un gasto ocasional vienen del ocasional al que pertenece (se cambian en su configuración).</p>}
+          {!editing && <AttachmentPicker file={file} onChange={setFile} />}
+        </Disclosure>
         <div className="modal-actions flex gap-2 pt-2">
           <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>Cancelar</Button>
           <Button type="submit" className="flex-1" disabled={saving} notched>

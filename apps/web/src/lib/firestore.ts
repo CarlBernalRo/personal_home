@@ -85,6 +85,11 @@ export async function getExpenses(userId: string, fresh = false) {
  * out of is charged the difference, and when the account changes the old one gets its money back and the new
  * one is charged.
  */
+/** Only the date changes: amount and account stay, so no balance moves. */
+export async function updateExpenseDate(id: string, date: Date) {
+  await updateDoc(doc(db, 'expenses', id), { date: Timestamp.fromDate(date) })
+}
+
 export async function updateExpense(
   id: string,
   next: { description: string; amount: number; category: string; date: Date; accountId?: string; notes?: string; tagIds?: string[] },
@@ -1651,6 +1656,9 @@ export async function confirmPendingMovement(pm: PendingMovement, accountId?: st
   })
 
   // work that only needs to happen once the commit above actually landed (figures of the debts, telling the person who was paid)
+  if (pm.kind === 'fixed' && pm.attachmentId && fixedShared.length) {
+    await updateDoc(doc(db, 'attachments', pm.attachmentId), { sharedWith: fixedShared }).catch(() => {})
+  }
   if (pm.kind === 'abono' && plan && hh) {
     const myName = ((hh.memberNames as Record<string, string> | undefined) ?? {})[pm.userId] || 'Alguien'
     // the person who was paid is told, with the detail, so they can confirm it and say in which account they got it

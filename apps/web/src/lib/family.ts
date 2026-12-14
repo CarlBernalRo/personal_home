@@ -6,6 +6,7 @@ import { db } from './firebase'
 import { listenSynced, listenSyncedDoc } from './sync'
 import { createNotification } from './firestore'
 import { sameList, viewersOf, type Family, type FamilyShare } from '@/shared'
+import { receiptShareChange } from './receiptShare'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -234,6 +235,19 @@ export async function syncFamilySharing(uid: string, family: Family | null) {
     const batch = writeBatch(db)
     for (const u of updates.slice(i, i + 450)) batch.update(u.ref, { sharedWith: u.sharedWith, ...(u.payableBy ? { payableBy: u.payableBy } : {}) })
     await batch.commit()
+  }
+  // the receipts follow their payment, the old ones too. One at a time: a receipt that is gone must not stop the rest
+  for (const d of paySnap.docs) {
+    const data = d.data()
+    const viewers = want.get(data.fixedExpenseId) ?? []
+    const change = receiptShareChange(data, uid, viewers)
+    if (!change) continue
+    try {
+      const receipt = doc(db, 'attachments', change.id)
+      if (change.add.length) await updateDoc(receipt, { sharedWith: arrayUnion(...change.add) })
+      if (change.remove.length) await updateDoc(receipt, { sharedWith: arrayRemove(...change.remove) })
+      await updateDoc(d.ref, { receiptShare: { id: change.id, uids: viewers } })
+    } catch { /* tried again the next time the app is opened */ }
   }
   return updates.length
 }

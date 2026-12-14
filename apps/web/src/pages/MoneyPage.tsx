@@ -7,6 +7,7 @@ import { es } from 'date-fns/locale'
 import { clsx } from 'clsx'
 import {
   ArrowLeftRight, Banknote, BarChart3, Bell, CalendarDays, Heart, CalendarPlus, ChevronLeft, ChevronRight, LayoutGrid, List, PieChart, Plus, RotateCcw, Settings, ShoppingBag, Wallet, X,
+  CalendarClock,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Skeleton, SkeletonBlock, SkeletonList } from '@/components/ui/Skeleton'
@@ -15,6 +16,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar'
 import { MobileBlockTitle, MobileSectionBar, useMobileSections } from '@/components/ui/MobileSections'
 import { CurvedScrollContainer } from '@/components/ui/CurvedScrollContainer'
 import { MultiSelect } from '@/components/ui/MultiSelect'
+import { Disclosure } from '@/components/ui/Disclosure'
 import { AppIcon } from '@/components/ui/AppIcon'
 import { useToast } from '@/components/ui/Toast'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
@@ -31,7 +33,7 @@ import {
   getAccountTransfers, getAllFixedExpensePayments, getFixedExpenses, materializeAutoPayments, updateFixedExpense,
 } from '@/lib/firestore'
 import {
-  PERSONAL_CATEGORIES, formatCOP, reminderDates, type Reminder, indexPayments, monthBounds, monthKey, periodEntries, planAutoPayments, settingsFor, shiftMonth, withAutoPayments,
+  PERSONAL_CATEGORIES, formatCOP, reminderDates, moveReminderDate, moveReminderSeries, moveSeriesDay, type Reminder, indexPayments, monthBounds, monthKey, periodEntries, planAutoPayments, settingsFor, shiftMonth, withAutoPayments,
   type DueOverride, type MonthEntry,
 } from '@/shared'
 import { SalaryPanel } from '@/components/salary/SalaryPanel'
@@ -48,11 +50,13 @@ import { STATUS_META, PROGRESS_STATES, entryAccountId, entryStatusKey, statusGro
 import { buildExpenseRows } from '@/components/expenses/rows'
 import { ExpenseFormModal, type EditableSpend } from '@/components/money/ExpenseFormModal'
 import { IncomeFormModal } from '@/components/money/IncomeFormModal'
+import { SpendDetailModal } from '@/components/money/SpendDetailModal'
 import { MovementDetailModal } from '@/components/money/MovementDetailModal'
 import { SharedFixedModal } from '@/components/money/SharedFixedModal'
 import { MoneyReport } from '@/components/money/MoneyReport'
 import { ReminderDetailModal, ReminderFormModal } from '@/components/money/ReminderModals'
-import { subscribeReminders } from '@/lib/reminders'
+import { syncFixedHouseholdShares } from '@/lib/fixedHousehold'
+import { saveReminderMove, subscribeReminders } from '@/lib/reminders'
 import { Avatar } from '@/components/ui/Avatar'
 import { useFamily } from '@/hooks/useFamily'
 import { useDisplayName } from '@/hooks/useDisplayName'
@@ -198,6 +202,7 @@ export default function MoneyPage() {
   const [programming, setProgramming] = useState<{ editing: any | null } | null>(null)
   const [spendForm, setSpendForm] = useState<{ editing: EditableSpend | null } | null>(null)
   const [incomeOpen, setIncomeOpen] = useState(false)
+  const [spendDetail, setSpendDetail] = useState<string | null>(null)
   // the "+" of the phone bar opens a form here (?nuevo=…), once
   const wanted = params.get('nuevo')
   useEffect(() => {
@@ -328,6 +333,22 @@ export default function MoneyPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reminders, salary.salaries, salary.allExtras, salary.movesMoney, salary.personal, salary.budgets, household.abonos, householdList, transfers, bounds])
 
+  const cashSpends = useMemo(
+    () => salary.personal.flatMap((e) => {
+      const date = asDate(e.date)
+      if (!e.variableBudgetId || salary.movesMoney(date, e.accountId)) return []
+      return [{ id: e.id as string, budgetId: e.variableBudgetId as string, date, amount: e.amount as number, concept: (e.description as string) || 'Gasto ocasional', notes: (e.notes as string) || undefined }]
+    }),
+    [salary.personal, salary.movesMoney],
+  )
+
+  // the calendar tab is a calendar month, whatever the pay period
+  const calendarAdditional = useMemo(
+    () => buildExpenseRows(salary.personal, { start: new Date(my, mm - 1, 1), end: new Date(my, mm, 1) })
+      .map((r) => ({ id: r.id, date: r.date, amount: r.amount, concept: r.description || 'Gasto adicional', notes: r.notes, cash: r.counted && !salary.movesMoney(r.date, r.accountId), locked: salary.personal.some((e) => e.id === r.id && e.familyTransfer) })),
+    [salary.personal, salary.movesMoney, my, mm],
+  )
+
   // ── Filters applied ─────────────────────────────────────────────────────────
   const byAccount = (id?: string, to?: string) => accountFilter.length === 0 || (!!id && accountFilter.includes(id)) || (!!to && accountFilter.includes(to))
   const wantKind = (k: FlowKind) => kinds.length === 0 || kinds.includes(k)
@@ -376,6 +397,12 @@ export default function MoneyPage() {
       return reminderDates(r, start, end).map((k) => ({
         key: `rem|${r.id}|${k}`, day: Number(k.slice(8)), title: r.title, done: !!r.done[k],
         owner: theirs ? { name: r.ownerName || 'Familiar', photo: r.ownerPhoto } : undefined,
+        date: k,
+        moved: Object.values(r.moved ?? {}).includes(k),
+        // only its owner can move it, and a date already done stays where it was done
+        every: r.every,
+        onMove: theirs || r.done[k] ? undefined : (to: string | null, scope?: 'one' | 'all') => handleReminderMove(r, k, to, scope),
+        datesIn: (s: Date, e: Date, to?: string | null, scope?: 'one' | 'all') => reminderDates(to === undefined ? r : { ...r, ...(scope === 'all' && to ? moveReminderSeries(r, k, to) : moveReminderDate(r, k, to)) }, s, e),
         onOpen: () => setReminderSel({ reminder: r, date: k }),
       }))
     })
@@ -399,6 +426,14 @@ export default function MoneyPage() {
     .filter((i) => categories.length === 0 || (!!i.category && categories.includes(i.category)))
   const filtering = kinds.length > 0 || statusFilter.length > 0 || accountFilter.length > 0 || categories.length > 0 || people.length > 0
   const showBudgets = statusFilter.length === 0 && accountFilter.length === 0 && categories.length === 0 && wantKind('occasional') && wantPerson('me')
+
+  // what the bank already debited by itself in the current salary period (it is no longer "to pay")
+  const paidAuto = (() => {
+    const from = (salary.currentPeriod?.start ?? bounds.start).getTime()
+    const to = (salary.currentPeriod?.end ?? bounds.end).getTime()
+    const list = payments.filter((p) => p.auto && new Date(p.paymentDate).getTime() >= from && new Date(p.paymentDate).getTime() < to)
+    return { total: list.reduce((t, p) => t + (p.paidAmount || 0), 0), count: list.length }
+  })()
 
   // ── Period summary ──────────────────────────────────────────────────────────
   const sumOf = (k: FlowKind) => allItems.filter((i) => i.kind === k && !i.history && !i.cash).reduce((s, i) => s + Math.abs(i.amount), 0)
@@ -425,7 +460,34 @@ export default function MoneyPage() {
     .filter((c) => c.count > 0 || categories.includes(c.value))
 
   // ── Calendar: moving a fixed expense's date ────────────────────────────────
-  async function handleMove(fe: any, occMonth: string, target: DueOverride | null) {
+  async function handleReminderMove(r: Reminder, from: string, to: string | null, scope?: 'one' | 'all') {
+    const change = scope === 'all' && to ? moveReminderSeries(r, from, to) : moveReminderDate(r, from, to)
+    if (!change) {
+      if (to && to !== from) showToast('Ese recordatorio ya cae ese día', 'error')
+      return
+    }
+    try {
+      await saveReminderMove(r.id, change)
+      showToast(to ? 'Fecha movida' : 'Fecha restablecida', 'edit')
+    } catch (err) {
+      showToast('Error al mover la fecha', 'error')
+      throw err
+    }
+  }
+
+  async function handleMove(fe: any, occMonth: string, target: DueOverride | null, scope?: 'one' | 'all') {
+    if (scope === 'all' && target) {
+      try {
+        await updateFixedExpense(fe.id, moveSeriesDay(fe, occMonth, target.day))
+        await loadFixed()
+        if (user) syncFixedHouseholdShares(user.uid).catch(() => {})
+        showToast(`Desde ${occMonth} se paga los días ${target.day}`, 'edit')
+      } catch (err) {
+        showToast('Error al mover las fechas', 'error')
+        throw err
+      }
+      return
+    }
     const overrides: Record<string, DueOverride> = { ...(fe.dueOverrides ?? {}) }
     const unchanged = target && target.month === occMonth && target.day === settingsFor(fe, occMonth).paymentDay
     if (target && !unchanged) overrides[occMonth] = target
@@ -434,6 +496,26 @@ export default function MoneyPage() {
       await updateFixedExpense(fe.id, { dueOverrides: overrides })
       await loadFixed()
       showToast(target && !unchanged ? 'Fecha movida' : 'Fecha restablecida', 'edit')
+    } catch (err) {
+      showToast('Error al mover la fecha', 'error')
+      throw err
+    }
+  }
+
+  // a registered spend picked in the calendar: its detail first, like a payment; found by id so a removed one closes
+  const detailSpend = spendDetail ? salary.personal.find((x) => x.id === spendDetail) ?? null : null
+  function editSpend() {
+    const e = detailSpend
+    if (!e) return
+    const id = e.id as string
+    setSpendDetail(null)
+    setSpendForm({ editing: { id, description: e.description ?? '', amount: e.amount, category: e.category, date: asDate(e.date), accountId: e.accountId, notes: e.notes, tagIds: e.tagIds, occasional: !!e.variableBudgetId } })
+  }
+
+  async function handleSpendMove(id: string, date: Date) {
+    try {
+      await salary.moveSpend(id, date)
+      showToast('Fecha movida', 'edit')
     } catch (err) {
       showToast('Error al mover la fecha', 'error')
       throw err
@@ -514,7 +596,6 @@ export default function MoneyPage() {
             <span className="font-pixel text-[8px] text-brand-400 uppercase tracking-widest">Personal</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight">Mi dinero</h1>
-          <p className="hidden lg:block text-xs text-[#d3dde3] mt-1">Ingresos, gastos fijos, ocasionales y adicionales del período, en un solo lugar.</p>
         </div>
 
         {loading ? (
@@ -534,11 +615,14 @@ export default function MoneyPage() {
         {/* The period in numbers and the fixed expenses' progress: tapping a line filters the movements (and, on phones, goes there) */}
         <div className={clsx('space-y-5', sections.only('resumen'))}>
           {/* The period in numbers: each line filters the timeline to that kind */}
-          <div className="rounded-2xl border border-white/10 bg-[#181c36] p-4 sm:p-5 space-y-2 shadow-xl">
-            <div className="flex items-center justify-between">
-              <p className="font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold">Resumen del período</p>
-              {bounds && <span className="text-[10px] font-mono text-[#cfd9e0]">{format(bounds.start, 'd MMM', { locale: es })} – {format(new Date(bounds.end.getTime() - 86_400_000), 'd MMM', { locale: es })}</span>}
-            </div>
+          <Disclosure
+            id="money-period-summary"
+            icon={List}
+            title="Resumen del período"
+            summary={<>{net < 0 ? '−' : '+'}{formatCOP(Math.abs(net))}</>}
+            summaryTone={net < 0 ? 'text-red-300' : 'text-brand-300'}
+          >
+            {bounds && <p className="text-[10px] font-mono text-[#cfd9e0]">{format(bounds.start, 'd MMM', { locale: es })} – {format(new Date(bounds.end.getTime() - 86_400_000), 'd MMM', { locale: es })} · toca una línea para ver solo esos movimientos</p>}
             <ul className="stagger space-y-0.5">
               {summaryRows.map((r) => {
                 const k = flowKind(r.kind)
@@ -567,7 +651,7 @@ export default function MoneyPage() {
               <span className="font-semibold text-[#f0fae8]">Neto del período</span>
               <span className={clsx('font-mono text-base font-bold', net < 0 ? 'text-red-300' : 'text-brand-300')}>{net < 0 ? '−' : '+'}<AnimatedNumber value={Math.abs(net)} format={formatCOP} sensitive={false} fromZero duration={900} /></span>
             </div>
-            <p className="px-2 text-[10px] text-[#cfd9e0]">Lo que entró a tus cuentas menos lo que salió de ellas en el período. Los traslados entre tus cuentas no cuentan.</p>
+            <p className="px-2 text-[10px] text-[#cfd9e0]">Lo que entró a tus cuentas menos lo que salió de ellas. Los traslados entre tus cuentas no cuentan.</p>
             {(cashOut > 0 || cashIn > 0) && (
               <p className="mx-2 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[11px] text-[#c7ccd1]">
                 En efectivo (sin cuenta): {cashOut > 0 && <>salieron <span className="font-mono font-semibold">{formatCOP(cashOut)}</span></>}
@@ -575,17 +659,17 @@ export default function MoneyPage() {
                 {cashIn > 0 && <>entraron <span className="font-mono font-semibold">{formatCOP(cashIn)}</span></>}. Se listan, pero no se suman aquí ni descuentan de tus cuentas.
               </p>
             )}
-          </div>
+          </Disclosure>
 
           {/* Fixed expenses' progress: each state filters the timeline */}
           {rows.length > 0 && (
-            <div className="rounded-2xl border border-white/10 bg-[#181c36] p-4 sm:p-5 space-y-3 shadow-xl">
-              <div className="flex items-center justify-between">
-                <p className="font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold">Fijos del período</p>
-                <span className="font-mono text-xs font-bold text-brand-400 bg-brand-500/10 px-2.5 py-1 rounded-lg border border-brand-500/30">
-                  {paidCount} / {rows.length} pagados
-                </span>
-              </div>
+            <Disclosure
+              id="money-fixed-progress"
+              icon={CalendarClock}
+              title="Fijos del período"
+              summary={`${paidCount} / ${rows.length} pagados`}
+              summaryTone="text-brand-300"
+            >
               <p className="text-xs text-[#d3dde3]">
                 Pagado <span className="font-mono font-bold text-brand-300">{formatCOP(fixedPaid)}</span>
                 {fixedOwed > 0 && <> · falta <span className="font-mono font-bold text-[#f0fae8]">{formatCOP(fixedOwed)}</span></>}
@@ -607,15 +691,14 @@ export default function MoneyPage() {
                   </li>
                 ))}
               </ul>
-            </div>
+            </Disclosure>
           )}
         </div>
 
         {catSummary.length > 0 && (
           <div className={sections.only('analisis')}>
-            <div className="rounded-2xl border border-white/10 bg-[#181c36] p-4 sm:p-5 space-y-3 shadow-xl">
-              <p className="font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold">Gastos por categoría</p>
-              <p className="text-[10px] text-[#cfd9e0] -mt-2">Adicionales y ocasionales. Toca una para ver solo esos gastos.</p>
+            <Disclosure id="money-categories" icon={PieChart} title="Gastos por categoría" summary={`${catSummary.length} ${catSummary.length === 1 ? 'categoría' : 'categorías'}`} summaryTone="text-[#d3dde3]" defaultOpen={typeof window !== 'undefined' && window.innerWidth < 1024}>
+              <p className="text-[10px] text-[#cfd9e0]">Adicionales y ocasionales. Toca una para ver solo esos gastos.</p>
               <div className="stagger space-y-2">
                 {catSummary.map((c) => {
                   const pct = catBase > 0 ? Math.round((c.total / catBase) * 100) : 0
@@ -634,13 +717,13 @@ export default function MoneyPage() {
                   )
                 })}
               </div>
-            </div>
+            </Disclosure>
           </div>
         )}
 
         <div className={clsx('space-y-5', sections.only('analisis'))}>
           <MobileBlockTitle>Proyección, débitos y pausados</MobileBlockTitle>
-          {outlook && <AutoManualCard projection={outlook.projection} />}
+          {outlook && <AutoManualCard projection={outlook.projection} paidAuto={paidAuto} />}
           <PausedNotesCard expenses={expenses} onManage={() => { setView('config'); sections.open('movimientos') }} />
         </div>
           </>
@@ -814,7 +897,7 @@ export default function MoneyPage() {
             ) : view === 'report' ? (
               <MoneyReport salary={salary} expenses={expenses} paymentIndex={paymentIndex} abonos={household.abonos} month={month} />
             ) : view === 'calendar' ? (
-              <FixedCalendar month={month} expenses={wantPerson('me') ? expenses : []} paymentIndex={paymentIndex} onSelect={setPayEntry} onMove={handleMove} variable={wantPerson('me') ? salary.variable : undefined} shared={sharedGroups} onSelectShared={openShared} reminders={calendarReminders} />
+              <FixedCalendar month={month} expenses={wantPerson('me') ? expenses : []} paymentIndex={paymentIndex} onSelect={setPayEntry} onMove={handleMove} variable={wantPerson('me') ? salary.variable : undefined} cashSpends={wantPerson('me') ? cashSpends : undefined} additional={wantPerson('me') ? calendarAdditional : undefined} onOpenSpend={setSpendDetail} onMoveSpend={handleSpendMove} shared={sharedGroups} onSelectShared={openShared} reminders={calendarReminders} periods={salary.periods} />
             ) : user ? (
               <FixedConfigPanel userId={user.uid} expenses={expenses} paymentIndex={paymentIndex} salary={salary} onChanged={loadFixed} onProgram={(fe) => setProgramming({ editing: fe ?? null })} />
             ) : null}
@@ -846,6 +929,8 @@ export default function MoneyPage() {
         onSaved={loadFixed}
       />
       <ExpenseFormModal open={!!spendForm} onClose={() => setSpendForm(null)} editing={spendForm?.editing ?? null} salary={salary} />
+      <SpendDetailModal spend={detailSpend} salary={salary} onClose={() => setSpendDetail(null)} onEdit={editSpend}
+        onDelete={() => detailSpend && deleteSpend(detailSpend.id, !!detailSpend.variableBudgetId, detailSpend.familyTransfer)} />
       <IncomeFormModal open={incomeOpen} onClose={() => setIncomeOpen(false)} salary={salary} />
       {family && <FamilyTransferModal open={familyTransferOpen} onClose={() => setFamilyTransferOpen(false)} family={family} salary={salary} />}
       <TransferModal open={transferOpen} onClose={() => setTransferOpen(false)} userId={user?.uid ?? ''} accounts={salary.accounts} onDone={() => { loadTransfers(); salary.reloadAccounts() }} />

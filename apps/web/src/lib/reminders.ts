@@ -16,6 +16,8 @@ const asReminder = (id: string, d: Record<string, any>): Reminder => ({
   date: d.date,
   every: d.every ?? 0,
   sharedWith: d.sharedWith ?? [],
+  moved: d.moved ?? {},
+  history: d.history ?? [],
   done: d.done ?? {},
   createdAt: d.createdAt instanceof Timestamp ? d.createdAt.toDate() : undefined,
 })
@@ -41,11 +43,18 @@ export async function addReminder(owner: { uid: string; name: string; photo: str
   })
 }
 
-export async function updateReminder(id: string, r: ReminderInput) {
+/** `restart`: the first date or the repetition changed, so the dates moved one by one no longer apply. */
+export async function updateReminder(id: string, r: ReminderInput, restart = false) {
   await updateDoc(doc(db, 'reminders', id), {
     title: r.title.trim(), date: r.date, every: r.every, sharedWith: r.sharedWith,
     notes: r.notes?.trim() ? r.notes.trim() : deleteField(),
+    ...(restart ? { moved: deleteField(), history: deleteField() } : {}),
   })
+}
+
+/** Stores what `moveReminderDate` worked out (only its owner can). */
+export async function saveReminderMove(id: string, change: Partial<Pick<Reminder, 'date' | 'moved' | 'history'>>) {
+  await updateDoc(doc(db, 'reminders', id), change)
 }
 
 export async function deleteReminder(id: string) {

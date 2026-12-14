@@ -159,7 +159,7 @@ export async function createReminderNotices(d: JobDeps, apply = true): Promise<n
   const key = dayKey(today)
   let created = 0
   for (const r of await d.db.query('reminders').catch(() => [])) {
-    if (!r.date || !reminderDates({ date: r.date as string, every: Number(r.every) || 0 }, today, tomorrow).includes(key)) continue
+    if (!r.date || !reminderDates({ date: r.date as string, every: Number(r.every) || 0, moved: r.moved as Record<string, string> | undefined, history: r.history as { date: string; until: string }[] | undefined }, today, tomorrow).includes(key)) continue
     if ((r.done as Record<string, unknown> | undefined)?.[key]) continue
     const people = [r.userId as string, ...((r.sharedWith as string[] | undefined) ?? [])].filter(Boolean)
     for (const uid of people) {

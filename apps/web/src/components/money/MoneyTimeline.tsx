@@ -374,7 +374,7 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
                             )}
                           </span>
                           <span className="flex items-center gap-2">
-                            {!owner && (payment as any)?.attachmentId ? <AttachmentButton compact attachmentId={(payment as any).attachmentId} /> : <span className="hidden sm:block w-7 flex-shrink-0" aria-hidden="true" />}
+                            {(payment as any)?.attachmentId ? <AttachmentButton compact attachmentId={(payment as any).attachmentId} /> : <span className="hidden sm:block w-7 flex-shrink-0" aria-hidden="true" />}
                             <span className={clsx('sm:w-[9.5rem] text-center whitespace-nowrap rounded-md px-2 py-1 text-[9px] font-bold uppercase tracking-wider border', STATUS_META[sk].chip)}>
                               {labelOf(entry)}
                             </span>

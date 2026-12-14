@@ -53,7 +53,7 @@ export function ReminderFormModal({ open, onClose, editing, family }: { open: bo
     setSaving(true)
     try {
       const input = { title, date, every: Number(every), notes, sharedWith }
-      if (editing) await updateReminder(editing.id, input)
+      if (editing) await updateReminder(editing.id, input, date !== editing.date || Number(every) !== editing.every)
       else await addReminder({ uid: user.uid, name: myName, photo: user.photoURL ?? null }, input)
       onClose()
       showToast(editing ? 'Recordatorio actualizado' : 'Recordatorio creado', editing ? 'edit' : 'success')

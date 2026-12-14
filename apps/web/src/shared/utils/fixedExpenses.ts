@@ -159,6 +159,18 @@ export function reviseHistory(fe: ExpenseLike, effectiveFrom: string): SettingsR
 }
 
 /**
+ * The change that makes the expense fall on `day` from the occurrence of `occMonth` onwards (earlier months keep
+ * theirs), as editing the day in its configuration does. Single dates moved from there on go back to the series.
+ */
+export function moveSeriesDay(fe: ExpenseLike, occMonth: string, day: number) {
+  return {
+    paymentDay: day,
+    history: reviseHistory(fe, occMonth),
+    dueOverrides: Object.fromEntries(Object.entries(fe.dueOverrides ?? {}).filter(([m]) => m < occMonth)),
+  };
+}
+
+/**
  * Occurrences whose effective due date falls in `month`. A moved occurrence belongs to the
  * month it was moved to, so `occMonth` (the payment key) can differ from `month`.
  */

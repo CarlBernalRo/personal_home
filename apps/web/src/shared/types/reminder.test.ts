@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nextReminderDate, reminderDates } from './reminder'
+import { moveReminderDate, moveReminderSeries, nextReminderDate, reminderDates } from './reminder'
 
 const d = (y: number, m: number, day: number) => new Date(y, m - 1, day)
 
@@ -23,5 +23,36 @@ describe('nextReminderDate', () => {
   it('skips the dates already done', () => {
     const r = { date: '2026-11-01', every: 1, done: { '2026-12-01': { by: 'u', name: 'U', at: '' } } }
     expect(nextReminderDate(r, d(2026, 11, 20))).toBe('2027-01-01')
+  })
+})
+
+describe('moving a reminder', () => {
+  const monthly = { date: '2026-11-10', every: 1 }
+  const dec = [d(2026, 12, 1), d(2027, 1, 1)] as const
+
+  it('a one-off changes its date', () => {
+    expect(moveReminderDate({ date: '2026-11-10', every: 0 }, '2026-11-10', '2026-11-20')).toEqual({ date: '2026-11-20' })
+  })
+  it('a repeating one changes only that date, and can be put back', () => {
+    const change = moveReminderDate(monthly, '2026-12-10', '2027-01-05') as { moved: Record<string, string> }
+    expect(change.moved).toEqual({ '2026-12-10': '2027-01-05' })
+    const after = { ...monthly, ...change }
+    expect(reminderDates(after, ...dec)).toEqual([])
+    expect(reminderDates(after, d(2027, 1, 1), d(2027, 2, 1))).toEqual(['2027-01-05', '2027-01-10'])
+    expect(moveReminderDate(after, '2027-01-05', '2027-01-06')).toEqual({ moved: { '2026-12-10': '2027-01-06' } })
+    expect(moveReminderDate(after, '2027-01-05', null)).toEqual({ moved: {} })
+  })
+  it('never onto a day it already has', () => {
+    expect(moveReminderDate(monthly, '2026-12-10', '2027-01-10')).toBeNull()
+  })
+})
+
+describe('moving a reminder and all that follow', () => {
+  it('the earlier dates stay; from that one on it follows the new day', () => {
+    const r = { date: '2026-11-13', every: 1 }
+    const after = { ...r, ...moveReminderSeries(r, '2027-01-13', '2027-01-14') }
+    expect(reminderDates(after, d(2026, 11, 1), d(2027, 4, 1))).toEqual(['2026-11-13', '2026-12-13', '2027-01-14', '2027-02-14', '2027-03-14'])
+    const again = { ...after, ...moveReminderSeries(after, '2027-03-14', '2027-03-20') }
+    expect(reminderDates(again, d(2026, 12, 1), d(2027, 5, 1))).toEqual(['2026-12-13', '2027-01-14', '2027-02-14', '2027-03-20', '2027-04-20'])
   })
 })

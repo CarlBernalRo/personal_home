@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FIXED_DATA_CHANGED } from '@/hooks/useAutoDebits'
 import { useAuth } from '@/hooks/useAuth'
-import { addExpense, addIncome, deleteExpense, deleteIncome, getAccounts, getExpenses, getIncomes, updateExpense, updateUserProfile } from '@/lib/firestore'
+import { addExpense, addIncome, deleteExpense, deleteIncome, getAccounts, getExpenses, getIncomes, updateExpense, updateExpenseDate, updateUserProfile } from '@/lib/firestore'
 import { useAuthStore } from '@/store/auth'
 import { useHouseholdOwed } from '@/hooks/useHouseholdOwed'
 import { useMyHouseholds } from '@/hooks/useMyHouseholds'
@@ -292,12 +292,17 @@ export function useSalary() {
     await load()
   }
 
+  async function moveSpend(id: string, date: Date) {
+    await updateExpenseDate(id, date)
+    await load()
+  }
+
   async function removeSpend(id: string) {
     await deleteExpense(id)
     await load()
   }
 
-  return { periodMode, boundsSchedule, accounts, accountsLoaded, reloadAccounts, depositAccountId, pickAccount, rememberAccount, schedule: usable ? schedule : null, salaries, extras: countedExtras, allExtras: extras, movesMoney, budgets, spends: allSpends, variable, addBudget, updateBudget, removeBudget, removeBudgets, archiveBudgets, unarchiveBudget, registerSpend, removeSpend, personal, addPersonalExpense, editPersonalExpense, addExtra, removeExtra, periods, currentPeriod, pending, confirm, loading, reload: load }
+  return { periodMode, boundsSchedule, accounts, accountsLoaded, reloadAccounts, depositAccountId, pickAccount, rememberAccount, schedule: usable ? schedule : null, salaries, extras: countedExtras, allExtras: extras, movesMoney, budgets, spends: allSpends, variable, addBudget, updateBudget, removeBudget, removeBudgets, archiveBudgets, unarchiveBudget, registerSpend, removeSpend, personal, addPersonalExpense, editPersonalExpense, moveSpend, addExtra, removeExtra, periods, currentPeriod, pending, confirm, loading, reload: load }
 }
 
 export type SalaryState = ReturnType<typeof useSalary>

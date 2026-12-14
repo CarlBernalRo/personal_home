@@ -7,7 +7,7 @@ import { Select } from '@/components/ui/Select'
 import { AccountSelect } from '@/components/ui/AccountSelect'
 import { useToast } from '@/components/ui/Toast'
 import { addFixedExpense, updateFixedExpense } from '@/lib/firestore'
-import { FIXED_EXPENSE_CATEGORIES, monthKey, shiftMonth, startMonthOf } from '@/shared'
+import { FIXED_EXPENSE_CATEGORIES, effectiveDue, monthKey, shiftMonth, startMonthOf } from '@/shared'
 
 const CATEGORY_OPTIONS = FIXED_EXPENSE_CATEGORIES.map((c) => ({ value: c.id, label: c.label }))
 
@@ -29,8 +29,7 @@ interface Props {
 export function scheduledDate(fe: any): Date {
   const month = startMonthOf(fe, monthKey(new Date()))
   const [y, m] = month.split('-').map(Number)
-  const lastDay = new Date(y, m, 0).getDate()
-  return new Date(y, m - 1, Math.min(fe.paymentDay ?? 1, lastDay))
+  return effectiveDue(fe, month) ?? new Date(y, m - 1, 1)
 }
 
 /**
@@ -81,6 +80,7 @@ export function ProgramExpenseModal({ open, onClose, userId, editing, accounts, 
         // it exists for that single month: from the month after it is switched off
         startMonth: month,
         pauses: [{ from: shiftMonth(month, 1) }],
+        dueOverrides: {},
       }
       if (editing) await updateFixedExpense(editing.id, data as any)
       else await addFixedExpense({ ...data, userId, active: true } as any)
