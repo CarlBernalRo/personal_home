@@ -61,7 +61,7 @@ async function setup(amount: number) {
 describe('Telegram: household movements from a screenshot', () => {
   it('a guest paid me: their abono to me, into my account', async () => {
     const { db, last, press } = await setup(20000)
-    await press('f:ok'); await press('f:ok')
+    
     expect(last.text).toContain('Pepe</b> (invitado)')
     await press('f:k:received')
     await press('f:hh:h1')
@@ -73,7 +73,6 @@ describe('Telegram: household movements from a screenshot', () => {
     expect(last.text).toContain('le debe <b>$30.000</b> a ti')
     await press('f:rt:d1')
     await press('f:acc:a1')
-    await press('f:skip')
     expect(last.text).toContain('queda como tu ingreso')
     await press('f:send')
     const pm = db.all('pendingMovements')[0]
@@ -82,17 +81,16 @@ describe('Telegram: household movements from a screenshot', () => {
 
   it('a guest paid someone else: no account of mine moves', async () => {
     const { db, last, press } = await setup(15000)
-    await press('f:ok'); await press('f:ok')
+    
     await press('f:k:received')
     await press('f:hh:h1')
     await press(`f:db:${GUEST}`)
     await press(`f:cr:${ALE}`)
     expect(last.text).toContain('Pepe (invitado) no le debe nada registrado a Ale')
     await press('f:rt:auto')
-    // straight to the comment: the account is not asked
-    expect(last.text).toContain('comentario')
+    // straight to the summary: the account is not asked
+    expect(last.text).toContain('Esto <b>no se registra todavía</b>')
     expect(last.text).not.toContain('Cuenta:')
-    await press('f:skip')
     expect(last.text).toContain('Ninguna de tus cuentas se mueve')
     await press('f:send')
     const pm = db.all('pendingMovements')[0]
@@ -103,14 +101,13 @@ describe('Telegram: household movements from a screenshot', () => {
 
   it('I pay: it is my own abono, as always', async () => {
     const { db, press } = await setup(10000)
-    await press('f:ok'); await press('f:ok')
+    
     await press('f:k:received')
     await press('f:hh:h1')
     await press(`f:db:${ME}`)
     await press(`f:cr:${ALE}`)
     await press('f:rt:auto')
     await press('f:acc:a1')
-    await press('f:skip')
     await press('f:send')
     const pm = db.all('pendingMovements')[0]
     expect(pm).toMatchObject({ kind: 'abono', creditorId: ALE, accountId: 'a1', concept: 'Abono a Ale · Casa' })
@@ -119,7 +116,7 @@ describe('Telegram: household movements from a screenshot', () => {
 
   it('a shared expense a guest paid, split in percentages', async () => {
     const { db, last, press, type } = await setup(90000)
-    await press('f:ok'); await press('f:ok')
+    
     await press('f:k:shared')
     await press('f:hh:h1')
     await type('Asado')
@@ -136,7 +133,6 @@ describe('Telegram: household movements from a screenshot', () => {
     await press('f:py:done')
     expect(last.text).toContain('fecha acordada')
     await press('f:due:none')
-    await press('f:skip')
     expect(last.text).not.toContain("Cuenta:")
     expect(last.text).toContain('Tú le debes $45.000 a Pepe')
     expect(last.text).toContain('Ale le debe $27.000 a Pepe')
@@ -151,7 +147,7 @@ describe('Telegram: household movements from a screenshot', () => {
 
   it('a shared expense two people paid, equal parts, my part from my account', async () => {
     const { db, last, press, type } = await setup(60000)
-    await press('f:ok'); await press('f:ok')
+    
     await press('f:k:shared')
     await press('f:hh:h1')
     await type('Gasolina')
@@ -166,7 +162,6 @@ describe('Telegram: household movements from a screenshot', () => {
     expect(last.text).toContain('salió tu parte ($40.000)')
     await press('f:acc:a1')
     await type('30/11/2026')
-    await press('f:skip')
     expect(last.text).toContain('El aporte de Ale queda por confirmar')
     await press('f:send')
     const pm = db.all('pendingMovements')[0]

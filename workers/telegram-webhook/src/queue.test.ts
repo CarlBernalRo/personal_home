@@ -55,16 +55,12 @@ describe('several receipts at once', () => {
     expect(t.all('telegramQueue')).toHaveLength(3)
     expect(t.sent.filter((s) => s.includes('Recibí varios'))).toHaveLength(1)
     expect(t.sent.filter((s) => s.includes('Leyendo'))).toHaveLength(1)
-
-    await t.press('f:ok')
     expect(t.screen.text).toContain('comprobante 1 de 4')
-    await t.press('f:ok'); await t.press('f:k:occasional'); await t.press('f:bd:gas'); await t.press('f:acc:a1'); await t.press('f:skip'); await t.press('f:send')
+    await t.press('f:k:occasional'); await t.press('f:bd:gas'); await t.press('f:acc:a1'); await t.press('f:send')
 
     // the second opened by itself, with the shortcut
-    await t.press('f:ok')
     expect(t.screen.text).toContain('comprobante 2 de 4')
     expect(t.screen.text).toContain('$2.000')
-    await t.press('f:ok')
     expect(buttons(t.screen.kb)).toContain('⚡ Igual que el anterior')
     await t.press('f:again')
     expect(t.screen.text).toContain('Gasolina')
@@ -72,12 +68,11 @@ describe('several receipts at once', () => {
     await t.press('f:send')
 
     // skip the third: only it is dropped
-    await t.press('f:ok')
     expect(t.screen.text).toContain('comprobante 3 de 4')
     expect(buttons(t.screen.kb)).toContain('⏭ Saltar este')
     await t.press('f:cancel')
 
-    await t.press('f:ok'); await t.press('f:ok'); await t.press('f:again'); await t.press('f:send')
+    await t.press('f:again'); await t.press('f:send')
     expect(t.all('pendingMovements').map((p: any) => [p.amount, p.budgetId, p.accountId])).toEqual([[1000, 'gas', 'a1'], [2000, 'gas', 'a1'], [4000, 'gas', 'a1']])
     expect(t.all('telegramQueue')).toHaveLength(0)
     expect(t.all('telegramFlows')).toHaveLength(0)
@@ -88,7 +83,6 @@ describe('several receipts at once', () => {
     await t.send(1, 1000)
     await t.send(2, 2000)
     expect(t.sent.some((s) => s.includes('en la fila'))).toBe(true)
-    await t.press('f:ok')
     expect(t.screen.text).toContain('$1.000')
     await t.press('f:all')
     expect(t.all('telegramQueue')).toHaveLength(0)

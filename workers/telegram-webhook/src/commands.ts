@@ -33,7 +33,7 @@ export function bogotaToday(now = Date.now()): Date {
 
 export const HELP =
   '<b>Comandos</b>\n' + COMMANDS.filter((c) => c.command !== 'ayuda').map((c) => `/${c.command} — ${esc(c.description)}`).join('\n') +
-  '\n\n📸 <b>Envíame una captura</b> de un pago o ingreso y te ayudo a registrarlo paso a paso. Queda pendiente: lo confirmas en la app. <i>La lectura corre dentro de tu cuenta de Cloudflare: la imagen no se envía a otras empresas.</i>' +
+  '\n\n📸 <b>Envíame una captura</b> de un pago o ingreso y leo el valor y la fecha. Cuéntame el resto en una <b>nota de voz</b> o en una frase (ej. <i>gasolina, con Nequi</i>), o elige con los botones. Queda pendiente: lo confirmas en la app. <i>La lectura corre dentro de tu cuenta de Cloudflare: la imagen y el audio no se envían a otras empresas.</i>' +
   '\n\nTambién recibes aquí tus avisos de la app. /stop para dejar de recibirlos.'
 
 // ── /saldo ───────────────────────────────────────────────────────────────────────────────────────────────────────

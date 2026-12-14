@@ -17,7 +17,8 @@ import { createDb } from './db'
 import { pendingSummaryNow } from './format'
 import { familyPending } from './family'
 import { COMMANDS, HELP, bogotaToday, runCommand } from './commands'
-import { clearFlow, onCallback, onText, receiveImage, type FlowDeps } from './flow'
+import { clearFlow, onCallback, onText, onVoice, receiveImage, type FlowDeps } from './flow'
+import { transcribe, understand } from './spoken'
 import type { ImageFiles } from './queue'
 import { onActionCallback, onActionText, onPayFixedCallback } from './actions'
 import { saveAutoDebits, sendDailyPending, sendPaydayReminders, sendTelegramAvisos, sendWeeklyClose, type JobName } from './jobs'
@@ -32,6 +33,9 @@ interface Env {
   AI?: AiRunner
   /** Optional model override for the screenshot reader. */
   VISION_MODEL?: string
+  /** Optional model overrides for voice notes: writing them down, and reading the fields from the text. */
+  SPEECH_MODEL?: string
+  TEXT_MODEL?: string
 }
 
 /** A link code is valid for 5 minutes and works once (it is removed from the profile when it links). */
@@ -157,6 +161,11 @@ const flowDeps = (env: Env): FlowDeps => {
   return {
     db: createDb(sa.project_id, () => accessToken(sa)),
     tg,
+    // voice notes and sentences (without the AI binding there is only the buttons)
+    ...(env.AI ? {
+      hear: async (fileId: string, words: string[]) => transcribe({ AI: env.AI!, SPEECH_MODEL: env.SPEECH_MODEL }, (await tg.download(fileId)).bytes, words),
+      think: (prompt: string) => understand({ AI: env.AI!, TEXT_MODEL: env.TEXT_MODEL }, prompt),
+    } : {}),
     // how a screenshot is read and kept, from its Telegram file ids (also for the ones that waited in line)
     source: (files: ImageFiles) => {
       const today = bogotaToday()
@@ -201,6 +210,15 @@ async function handle(env: Env, msg: any) {
     const uid = await ownerOf(env, chatId)
     if (!uid) { await say(env, chatId, 'Primero vincula tu cuenta: entra a la app → <b>Perfil → Avisos</b> y toca <b>Vincular Telegram</b>.'); return }
     await receiveImage(flowDeps(env), uid, chatId, { order: msg.message_id, album: msg.media_group_id, files })
+    return
+  }
+
+  // a voice note: says at once what the screenshot doesn't
+  const voice = msg.voice ?? msg.audio
+  if (voice?.file_id) {
+    const uid = await ownerOf(env, chatId)
+    if (!uid) { await say(env, chatId, 'Primero vincula tu cuenta: entra a la app → <b>Perfil → Avisos</b> y toca <b>Vincular Telegram</b>.'); return }
+    await onVoice(flowDeps(env), uid, chatId, { fileId: voice.file_id, duration: voice.duration })
     return
   }
 

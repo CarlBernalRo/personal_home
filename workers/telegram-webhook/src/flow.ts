@@ -1,10 +1,10 @@
 /**
  * Register a movement from a screenshot, step by step, in the chat.
  *
- * Nothing is assumed: what the screenshot says is only OFFERED (amount, date, concept) and the person confirms or
- * corrects each one; type, fixed expense / budget, category and account are always chosen by them. Every step has a
- * "Atrás". At the end nothing is registered: a `pendingMovements` document is created and the person confirms it
- * inside the app.
+ * The amount and date read from the screenshot are taken as they are (they read well) and can be corrected. The rest
+ * is chosen with buttons, or said at once in a voice note or a sentence: what it says is filled in and only what is
+ * still missing gets asked. Before anything is sent there is a summary where every field can be changed. At the end
+ * nothing is registered: a `pendingMovements` document is created and the person confirms it inside the app.
  *
  * The state of the conversation lives in `telegramFlows/{chatId}` (the Worker keeps nothing in memory).
  */
@@ -13,6 +13,7 @@ import { fixedFor, bogotaToday, households } from './commands'
 import type { Db } from './db'
 import type { Keyboard, Telegram } from './telegram'
 import { EMPTY_EXTRACTED, b64, type Extracted } from './vision'
+import { cleanSpoken, spokenPrompt, type Spoken, type SpokenOptions } from './spoken'
 import { dequeue, emptyQueue, enqueue, once, waiting, type ImageFiles } from './queue'
 
 /**
@@ -92,6 +93,12 @@ export interface Flow {
   done?: number
   queued?: number
   previous?: FlowData
+  /** Going through the summary (after a voice note, or editing from it): only what is missing gets asked. */
+  review?: boolean
+  /** The summary is showing the list of fields to edit. */
+  menu?: boolean
+  /** What was last heard or read from the person, shown once so they can tell if it was understood. */
+  heard?: string
   updatedAt: Date
 }
 
@@ -102,6 +109,10 @@ export interface FlowDeps {
   now?: () => number
   /** Builds the reading of a queued image from its Telegram file ids. */
   source?: (files: ImageFiles) => ImageSource
+  /** A voice note as text (`words`: names it is likely to hear). Absent without Workers AI. */
+  hear?: (fileId: string, words: string[]) => Promise<string>
+  /** The model's reading of a sentence (already parsed JSON). Absent without Workers AI. */
+  think?: (prompt: string) => Promise<unknown>
 }
 
 /** A registration left untouched this long no longer holds new receipts back: the new one takes its place. */
@@ -247,11 +258,11 @@ function stepsOf(f: Flow): Step[] {
   // with a family, money that comes in or goes out may be a transfer with one of them
   const fam: Step[] = f.family?.members.length ? ['family'] : []
   switch (f.data.kind) {
-    case 'income': return [...head, ...fam, ...(f.data.familyWith ? [] : (['concept'] as Step[])), 'account', 'comment', 'confirm']
-    case 'fixed': return [...head, 'fixed', 'account', 'comment', 'confirm']
-    case 'abono': return [...head, 'household', 'creditor', 'target', 'account', 'comment', 'confirm']
+    case 'income': return [...head, ...fam, ...(f.data.familyWith ? [] : (['concept'] as Step[])), 'account', 'confirm']
+    case 'fixed': return [...head, 'fixed', 'account', 'confirm']
+    case 'abono': return [...head, 'household', 'creditor', 'target', 'account', 'confirm']
     // a payment between any two people of the household: the account is only asked when the user's money moves
-    case 'received': return [...head, 'household', 'debtor', 'creditor', 'rtarget', ...(f.data.debtorId === f.userId || f.data.creditorId === f.userId ? (['account'] as Step[]) : []), 'comment', 'confirm']
+    case 'received': return [...head, 'household', 'debtor', 'creditor', 'rtarget', ...(f.data.debtorId === f.userId || f.data.creditorId === f.userId ? (['account'] as Step[]) : []), 'confirm']
     case 'shared': {
       const d = f.data
       return [
@@ -261,11 +272,11 @@ function stepsOf(f: Flow): Step[] {
         ...((d.payers?.length ?? 0) > 1 ? (['payamounts'] as Step[]) : []),
         // the account only matters for the user's own part
         ...(d.payers?.includes(f.userId) ? (['account'] as Step[]) : []),
-        'due', 'comment', 'confirm',
+        'due', 'confirm',
       ]
     }
     // an expense of its own (not a budget's) can carry tags, like in the app; only asked when the person has some
-    case 'occasional': return [...head, ...fam, ...(f.data.familyWith ? [] : (['budget', ...(f.data.budgetId === 'other' ? (['concept', 'category', ...(f.tags?.length ? ['tags'] : [])] as Step[]) : [])] as Step[])), 'account', 'comment', 'confirm']
+    case 'occasional': return [...head, ...fam, ...(f.data.familyWith ? [] : (['budget', ...(f.data.budgetId === 'other' ? (['concept', 'category', ...(f.tags?.length ? ['tags'] : [])] as Step[]) : [])] as Step[])), 'account', 'confirm']
     default: return head
   }
 }
@@ -279,7 +290,45 @@ function enter(f: Flow) {
         : f.step === 'date' && !(f.data.date ?? (validIso(f.extracted.date) ? f.extracted.date : null)) ? 'date'
           : null
 }
+/** Whether a step already has its answer. */
+function answered(f: Flow, step: Step): boolean {
+  const d = f.data
+  switch (step) {
+    case 'amount': return !!d.amount
+    case 'date': return !!d.date
+    case 'kind': return !!d.kind
+    case 'family': return d.familyWith !== undefined
+    case 'concept': return !!d.concept
+    case 'fixed': return !!d.fixedExpenseId
+    case 'budget': return !!d.budgetId
+    case 'category': case 'hcategory': return !!d.category
+    case 'tags': return d.tagIds !== undefined
+    case 'household': return !!d.householdId
+    case 'creditor': return !!d.creditorId
+    case 'target': case 'rtarget': return !!d.targetDebtId
+    case 'debtor': return !!d.debtorId
+    case 'participants': return !!d.participants?.length
+    case 'split': return !!d.splitMode
+    case 'shares': return d.shareValues?.length === d.participants?.length
+    case 'payers': return !!d.payers?.length
+    case 'payamounts': return d.payerAmounts?.length === d.payers?.length
+    case 'due': return d.dueDate !== undefined
+    case 'account': return d.accountId !== undefined
+    case 'comment': return d.comment !== undefined
+    case 'confirm': return false
+  }
+}
+/** Jumps to the first thing still missing, or to the summary when nothing is. */
+function settle(f: Flow) {
+  const order = stepsOf(f)
+  const next = order.find((s) => s !== 'confirm' && !answered(f, s)) ?? (order.includes('confirm') ? 'confirm' : 'kind')
+  f.history = order.slice(0, order.indexOf(next))
+  f.step = next
+  f.menu = false
+  enter(f)
+}
 function advance(f: Flow) {
+  if (f.review || f.step === 'comment') { settle(f); return }
   const order = stepsOf(f)
   const next = order[order.indexOf(f.step) + 1]
   if (!next) return
@@ -335,6 +384,12 @@ function recap(f: Flow): string {
   if (d.accountId !== undefined && !noOwnMoney) lines.push(`🏦 Cuenta: <b>${esc(d.accountId ? d.accountLabel : 'Sin cuenta')}</b>`)
   return lines.length ? `${lines.join('\n')}\n\n` : ''
 }
+const STEP_LABEL: Record<Step, string> = {
+  amount: '💵 Valor', date: '📅 Fecha', kind: '🏷 Tipo', family: '💞 Familia', concept: '📝 Concepto', fixed: '📌 Gasto fijo', budget: '🛒 Presupuesto',
+  category: '🗂 Categoría', tags: '🔖 Etiquetas', household: '🏠 Grupo', creditor: '➡️ Quién recibe', target: '🎯 A qué deuda', debtor: '🙋 Quién paga',
+  rtarget: '🎯 A qué deuda', hcategory: '🗂 Categoría', participants: '👥 Entre quiénes', split: '➗ División', shares: '🔢 Partes',
+  payers: '💳 Quién puso', payamounts: '💰 Cuánto puso', due: '⏰ Fecha acordada', account: '🏦 Cuenta', comment: '💬 Comentario', confirm: 'Resumen',
+}
 const KIND_LABEL: Record<Kind, string> = { income: 'Ingreso', fixed: 'Gasto fijo', occasional: 'Gasto ocasional', abono: 'Abono al grupo', received: 'Pago de una deuda del grupo', shared: 'Gasto compartido del grupo' }
 
 /** Who pays in a household payment: the user in an abono, whoever was chosen in a payment between any two people. */
@@ -383,6 +438,16 @@ function syncAccountAsk(f: Flow) {
   else { d.accountId = null; delete d.accountLabel }
 }
 
+/** Another type: what belonged to the previous one no longer applies. */
+function clearKindChoices(d: FlowData) {
+  delete d.concept; delete d.category; delete d.fixedExpenseId; delete d.occMonth; delete d.fixedLabel
+  delete d.budgetId; delete d.budgetLabel; delete d.accountId; delete d.accountLabel
+  delete d.householdId; delete d.householdLabel; delete d.creditorId; delete d.creditorLabel; delete d.targetDebtId; delete d.targetLabel
+  delete d.familyWith; delete d.familyName; delete d.tagIds
+  clearHouseholdChoices(d)
+  delete d.memberNames; delete d.guestIds
+}
+
 /** What belonged to one household's choice (who paid, the split…) no longer applies to another one. */
 function clearHouseholdChoices(d: FlowData) {
   delete d.debtorId; delete d.debtorLabel
@@ -393,6 +458,7 @@ const payersOf = (d: FlowData) => (d.payers ?? []).map((m, i) => ({ memberId: m,
 async function render(d: FlowDeps, f: Flow): Promise<{ text: string; kb: Keyboard }> {
   f.queued = (await waiting(d.db, f.chatId).catch(() => [])).length
   const out = await renderStep(d, f)
+  if (f.heard) { out.text = `${f.heard}\n\n${out.text}`; delete f.heard }
   if (!f.queued && !f.done) return out
   if (!f.queued) return out
   // with more waiting: "Cancelar" skips only this one, and there is a way to drop them all
@@ -440,12 +506,13 @@ async function renderStep(d: FlowDeps, f: Flow): Promise<{ text: string; kb: Key
       }
       const again = againLabel(f.previous)
       return {
-        text: `${head}${body}¿Qué tipo de movimiento es?${hint}${again ? `\n\n⚡ Anterior: <b>${esc(again)}</b>` : ''}`,
+        text: `${head}${body}¿Qué tipo de movimiento es?${hint}${d.hear ? '\n\n🎙 <b>O cuéntamelo todo en una nota de voz</b> (o escríbelo). Ej.: <i>«gasolina, pagué con Nequi»</i>.' : ''}${again ? `\n\n⚡ Anterior: <b>${esc(again)}</b>` : ''}`,
         kb: [
           ...(again ? [[{ text: '⚡ Igual que el anterior', data: 'f:again' }]] : []),
           [{ text: '💰 Ingreso', data: 'f:k:income' }], [{ text: '📌 Gasto fijo', data: 'f:k:fixed' }], [{ text: '🛒 Gasto ocasional', data: 'f:k:occasional' }],
           [{ text: '🤝 Pago de una deuda del grupo (quién paga a quién)', data: 'f:k:received' }],
-          [{ text: '👥 Gasto compartido del grupo', data: 'f:k:shared' }], NAV[0],
+          [{ text: '👥 Gasto compartido del grupo', data: 'f:k:shared' }],
+          [{ text: '✏️ Valor', data: 'f:ed:amount' }, { text: '✏️ Fecha', data: 'f:ed:date' }, { text: '❌ Cancelar', data: 'f:cancel' }],
         ],
       }
     }
@@ -645,6 +712,10 @@ async function renderStep(d: FlowDeps, f: Flow): Promise<{ text: string; kb: Key
     case 'comment':
       return { text: `${head}${body}💬 ¿Quieres agregar un <b>comentario</b>? Escríbelo, o toca Omitir.`, kb: [[{ text: 'Omitir', data: 'f:skip' }], NAV[0]] }
     case 'confirm': {
+      if (f.menu) {
+        const fields = [...stepsOf(f).filter((s) => s !== 'confirm'), 'comment' as Step]
+        return { text: `${head}${body}✏️ ¿Qué quieres <b>cambiar</b>?`, kb: [...rows(fields.map((s) => ({ text: STEP_LABEL[s], data: `f:ed:${s}` })), 2), [{ text: '⬅️ Volver', data: 'f:back' }]] }
+      }
       const c = f.data.comment
       let extra = ''
       if (f.data.kind === 'shared') {
@@ -667,8 +738,8 @@ async function renderStep(d: FlowDeps, f: Flow): Promise<{ text: string; kb: Key
             : `<i>Ninguna de tus cuentas se mueve: solo baja lo que ${esc(x.debtorLabel)} le debe a ${esc(x.creditorLabel)}${guestTo ? '' : `, y a ${esc(x.creditorLabel)} le llega para confirmar que lo recibió`}.</i>\n\n`
       }
       return {
-        text: `${head}${body}${c ? `💬 Comentario: <b>${esc(c)}</b>\n\n` : ''}${extra}Esto <b>no se registra todavía</b>: queda pendiente para que lo confirmes dentro de la app.`,
-        kb: [[{ text: '📨 Enviar a la app', data: 'f:send' }], NAV[0]],
+        text: `${head}${body}${c ? `💬 Comentario: <b>${esc(c)}</b>\n\n` : ''}${extra}Esto <b>no se registra todavía</b>: queda pendiente para que lo confirmes dentro de la app.${d.hear ? '\n<i>Para corregir algo, dímelo por voz o toca Editar.</i>' : ''}`,
+        kb: [[{ text: '📨 Enviar a la app', data: 'f:send' }], [{ text: '✏️ Editar', data: 'f:menu' }, { text: '❌ Cancelar', data: 'f:cancel' }]],
       }
     }
   }
@@ -726,6 +797,14 @@ export interface ImageSource {
   keep: () => Promise<{ bytes: Uint8Array; mime: string } | null>
 }
 
+/** The amount and date read from a real receipt are not asked again; anything doubtful still is. */
+function takeAsRead(f: Flow, today: Date) {
+  const ex = f.extracted
+  if (!ex.is_payment_proof) return
+  if (f.step === 'amount' && ex.amount && (!ex.currency || ex.currency === 'COP')) { f.data.amount = Math.round(ex.amount); advance(f) }
+  if (f.step === 'date' && validIso(ex.date) && ex.date <= isoOf(today)) { f.data.date = ex.date; advance(f) }
+}
+
 /** A screenshot arrived from a linked chat: read it, keep a small copy, and open the flow. */
 export async function startFromImage(d: FlowDeps, userId: string, chatId: number, source: ImageSource, batch: { done?: number; previous?: FlowData } = {}) {
   const messageId = await d.tg.send(chatId, '🔍 Leyendo tu captura…')
@@ -767,6 +846,7 @@ export async function startFromImage(d: FlowDeps, userId: string, chatId: number
   } catch (e) { console.error('tags:', (e as Error)?.message) }
   const flow: Flow = { userId, chatId, step: 'amount', history: [], awaiting: null, editing: false, extracted, data: {}, messageId, attachmentId, family, tags, ...(batch.done ? { done: batch.done } : {}), ...(batch.previous ? { previous: batch.previous } : {}), updatedAt: new Date(clock(d)) }
   enter(flow)
+  takeAsRead(flow, bogotaToday(clock(d)))
   const { text, kb } = await render(d, flow)
   await d.tg.edit(chatId, messageId, note + text, kb)
   await save(d, flow)
@@ -792,6 +872,7 @@ export async function onCallback(d: FlowDeps, userId: string, cb: { id: string; 
   const [, action, a, b] = cb.data.split(':')
   const today = bogotaToday(clock(d))
   const d0 = f.data
+  const amountBefore = d0.amount
   let notice: string | undefined
 
   switch (action) {
@@ -811,7 +892,25 @@ export async function onCallback(d: FlowDeps, userId: string, cb: { id: string; 
     case 'again':
       if (f.step === 'kind' && againLabel(f.previous)) applyPrevious(f)
       break
+    case 'menu':
+      if (f.step === 'confirm') f.menu = true
+      break
+    case 'ed': {
+      const step = a as Step
+      const order = stepsOf(f)
+      if (!(step in STEP_LABEL) || (step !== 'comment' && step !== 'amount' && step !== 'date' && !order.includes(step))) break
+      f.review = true
+      f.menu = false
+      f.history = order.slice(0, Math.max(0, order.indexOf(step)))
+      f.step = step
+      enter(f)
+      if (step === 'amount' || step === 'date') { f.awaiting = step; f.editing = true }
+      break
+    }
     case 'back':
+      if (f.menu) { f.menu = false; break }
+      // editing from the summary: back is back to it, leaving things as they were
+      if (f.review && (answered(f, f.step) || f.step === 'comment')) { settle(f); break }
       if (f.editing) { f.editing = false; f.awaiting = null } else if (!goBack(f)) { await d.tg.answer(cb.id, 'Ya estás en el primer paso'); return }
       break
     case 'edit':
@@ -827,15 +926,7 @@ export async function onCallback(d: FlowDeps, userId: string, cb: { id: string; 
       break
     case 'k': {
       if (f.step !== 'kind' || !['income', 'fixed', 'occasional', 'abono', 'received', 'shared'].includes(a)) break
-      if (d0.kind !== a) {
-        // another type: what belonged to the previous one no longer applies
-        delete d0.concept; delete d0.category; delete d0.fixedExpenseId; delete d0.occMonth; delete d0.fixedLabel
-        delete d0.budgetId; delete d0.budgetLabel; delete d0.accountId; delete d0.accountLabel
-        delete d0.householdId; delete d0.householdLabel; delete d0.creditorId; delete d0.creditorLabel; delete d0.targetDebtId; delete d0.targetLabel
-        delete d0.familyWith; delete d0.familyName; delete d0.tagIds
-        clearHouseholdChoices(d0)
-        delete d0.memberNames; delete d0.guestIds
-      }
+      if (d0.kind !== a) clearKindChoices(d0)
       d0.kind = a as Kind
       advance(f)
       break
@@ -989,7 +1080,7 @@ export async function onCallback(d: FlowDeps, userId: string, cb: { id: string; 
       break
     case 'tg': {
       if (f.step !== 'tags') break
-      if (a === 'done') { advance(f); break }
+      if (a === 'done') { d0.tagIds ??= []; advance(f); break }
       const tag = f.tags?.[Number(a)]
       if (!tag) { notice = 'Esa etiqueta ya no está disponible'; break }
       const chosen = new Set(d0.tagIds ?? [])
@@ -1016,6 +1107,7 @@ export async function onCallback(d: FlowDeps, userId: string, cb: { id: string; 
       if (f.step === 'confirm') { await d.tg.answer(cb.id); await send(d, f); return }
       break
   }
+  if (d0.amount !== amountBefore) amountChanged(f)
   await d.tg.answer(cb.id, notice)
   await show(d, f)
 }
@@ -1027,7 +1119,13 @@ export async function onText(d: FlowDeps, userId: string, chatId: number, text: 
   const today = bogotaToday(clock(d))
   const t = text.trim()
 
-  if (!f.awaiting) { await d.tg.send(chatId, 'Usa los botones del mensaje de arriba, o escribe /cancelar para empezar de nuevo.'); return true }
+  if (!f.awaiting) {
+    // a sentence instead of a button: read it like a voice note
+    if (d.think) await interpret(d, f, t)
+    else await d.tg.send(chatId, 'Usa los botones del mensaje de arriba, o escribe /cancelar para empezar de nuevo.')
+    return true
+  }
+  const amountBefore = f.data.amount
 
   if (f.awaiting === 'amount') {
     const v = parseAmount(t)
@@ -1075,8 +1173,199 @@ export async function onText(d: FlowDeps, userId: string, chatId: number, text: 
     f.data.dueDate = v
     advance(f)
   }
+  if (f.data.amount !== amountBefore) { amountChanged(f); if (f.review) settle(f) }
   await show(d, f)
   return true
+}
+
+/** Parts typed as money were for the old total. */
+function amountChanged(f: Flow) {
+  delete f.data.payerAmounts
+  if (f.data.splitMode === 'fixed') delete f.data.shareValues
+  if (f.review && f.step === 'confirm') settle(f)
+}
+
+// ── said instead of tapped ───────────────────────────────────────────────────────────────────────────────────────
+const MAX_VOICE_SECONDS = 120
+
+/** The person's own lists, each entry with the short key the model answers with. */
+async function optionsFor(d: FlowDeps, f: Flow) {
+  const today = bogotaToday(clock(d))
+  const [accounts, budgets, fixed, hhs] = await Promise.all([
+    accountsOf(d, f.userId),
+    budgetsOf(d, f.userId),
+    fixedFor(d.db, f.userId, today).then(({ entries, next }) => fixedOptions([...entries, ...next], f.data.date?.slice(0, 7))),
+    households(d.db, f.userId),
+  ])
+  const keyed = <T,>(prefix: string, items: T[], name: (x: T) => string) => items.map((x, i) => ({ key: `${prefix}${i + 1}`, name: name(x), item: x }))
+  const groups = keyed('g', hhs, (x) => String(x.h.name)).map((g) => ({
+    ...g, members: keyed(`${g.key}m`, g.item.members.filter((m) => m !== f.userId), (m) => g.item.name(m)),
+  }))
+  const lists = {
+    accounts: keyed('a', accounts, (x) => String(x.name)),
+    budgets: keyed('b', budgets, (x) => x.concept),
+    fixed: keyed('f', fixed, (x) => `${x.concept} (${monthLabel(x.occMonth)}, ${cop(x.amount)})`),
+    categories: keyed('c', [...PERSONAL_CATEGORIES], (x) => x.label),
+    groupCategories: keyed('h', [...HOUSEHOLD_DEBT_CATEGORIES], (x) => x.label),
+    tags: keyed('t', f.tags ?? [], (x) => x.name),
+    family: keyed('p', f.family?.members ?? [], (x) => x.name),
+    groups,
+  }
+  return lists
+}
+type Lists = Awaited<ReturnType<typeof optionsFor>>
+
+/** Writes what was said into the registration, with the same effects as the buttons. */
+function applySpoken(f: Flow, said: Spoken, o: Lists) {
+  const d = f.data
+  const pick = <T,>(items: { key: string; item: T }[], key?: string) => items.find((i) => i.key === key)?.item
+  const fixed = pick(o.fixed, said.fixed)
+  const budget = pick(o.budgets, said.budget)
+  const kind: Kind | undefined = said.kind ?? (fixed ? 'fixed' : budget || said.budget === 'other' ? 'occasional' : undefined)
+  if (kind && kind !== d.kind && !(d.kind === 'abono' && kind === 'received')) { clearKindChoices(d); d.kind = kind }
+  if (said.amount) { const v = parseAmount(said.amount); if (v && v !== d.amount) { d.amount = v; delete d.payerAmounts; if (d.splitMode === 'fixed') delete d.shareValues } }
+  if (said.date) d.date = said.date
+  if (!d.kind) return
+
+  const relative = pick(o.family, said.family)
+  const category = (list: Lists['categories'] | Lists['groupCategories']) => (pick(list as { key: string; item: { id: string } }[], said.category) as { id: string } | undefined)?.id
+
+  if (d.kind === 'fixed' && fixed) {
+    d.fixedExpenseId = fixed.id; d.occMonth = fixed.occMonth; d.fixedLabel = `${fixed.concept} · ${monthLabel(fixed.occMonth)}`; d.concept = fixed.concept
+  }
+  if (d.kind === 'income') {
+    if (relative) { d.familyWith = relative.uid; d.familyName = relative.name; d.concept = `Transferencia de ${relative.name}` }
+    else if (said.concept) d.concept = said.concept
+  }
+  if (d.kind === 'occasional') {
+    if (relative) {
+      d.familyWith = relative.uid; d.familyName = relative.name; d.budgetId = 'other'; delete d.budgetLabel; delete d.tagIds
+      d.concept = `Transferencia a ${relative.name}`; d.category = 'transferencias'
+    } else if (budget) {
+      d.budgetId = budget.id; d.budgetLabel = budget.concept; d.concept = budget.concept; d.category = budget.category; delete d.tagIds
+    } else if (said.budget === 'other' || said.concept || category(o.categories)) {
+      // an expense of its own: said so, or described without naming a budget
+      const own = said.budget === 'other' || !d.budgetId || d.budgetId === 'other'
+      if (own) {
+        d.budgetId = 'other'; delete d.budgetLabel
+        if (said.concept) d.concept = said.concept
+        d.category = category(o.categories) ?? d.category
+      }
+    }
+    if (said.tags && d.budgetId === 'other') d.tagIds = said.tags.map((t) => pick(o.tags, t)?.id).filter((x): x is string => !!x)
+  }
+
+  if (d.kind === 'shared' || d.kind === 'received' || d.kind === 'abono') {
+    const group = o.groups.find((g) => g.key === said.group) ?? (!d.householdId && o.groups.length === 1 ? o.groups[0] : undefined)
+    if (group && group.item.h.id !== d.householdId) {
+      delete d.creditorId; delete d.creditorLabel; delete d.targetDebtId; delete d.targetLabel
+      clearHouseholdChoices(d)
+      const hh = group.item
+      d.householdId = hh.h.id; d.householdLabel = String(hh.h.name)
+      d.memberNames = Object.fromEntries(hh.members.map((m) => [m, m === f.userId ? 'Tú' : hh.name(m)]))
+      d.guestIds = ((hh.h as any).guestIds ?? []) as string[]
+      if (d.kind === 'shared') { d.participants = [...hh.members]; d.payers = [f.userId] }
+    }
+    const current = o.groups.find((g) => g.item.h.id === d.householdId)
+    const uidOf = (key?: string) => (key === 'yo' ? f.userId : current ? pick(current.members, key) : undefined)
+    // in the household's order, so typed values line up with the names shown
+    const ordered = (uids: (string | undefined)[]) => (current?.item.members ?? []).filter((m) => uids.includes(m))
+
+    if (d.kind === 'received') {
+      const payer = uidOf(said.payer)
+      const receiver = uidOf(said.receiver)
+      if (payer && payer !== d.debtorId) { delete d.creditorId; delete d.creditorLabel; delete d.targetDebtId; delete d.targetLabel; d.debtorId = payer; d.debtorLabel = personLabel(f, payer, d.memberNames?.[payer] ?? 'alguien') }
+      if (receiver && receiver !== d.debtorId) { d.creditorId = receiver; d.creditorLabel = personLabel(f, receiver, d.memberNames?.[receiver] ?? 'alguien'); delete d.targetDebtId; delete d.targetLabel }
+      if (d.debtorId && d.creditorId) { d.targetDebtId ??= 'auto'; syncAccountAsk(f) }
+    }
+    if (d.kind === 'shared') {
+      if (said.concept) d.concept = said.concept
+      d.category = category(o.groupCategories) ?? d.category
+      if (said.participants) { d.participants = ordered(said.participants.map(uidOf)); delete d.shareValues }
+      if (said.split) { if (d.splitMode !== said.split) delete d.shareValues; d.splitMode = said.split }
+      d.splitMode ??= 'equal'
+      if (said.shares && d.splitMode !== 'equal' && said.participants?.length === said.shares.length) {
+        // the values come in the order the people were named
+        const byUid = new Map(said.participants.map((k, i) => [uidOf(k), said.shares![i]]))
+        d.shareValues = (d.participants ?? []).map((u) => byUid.get(u) ?? 0)
+        if (sharedPreviewShares(f)) delete d.shareValues
+      }
+      if (said.payers) {
+        const paid = new Map(said.payers.map((p) => [uidOf(p.who), p.amount]))
+        d.payers = ordered([...paid.keys()])
+        delete d.payerAmounts
+        const values = d.payers.map((u) => paid.get(u))
+        if (d.payers.length > 1 && values.every((v) => v !== undefined) && values.reduce((s, v) => s! + v!, 0) === d.amount) d.payerAmounts = values as number[]
+        if (d.payers.includes(f.userId)) { if (d.accountId === null) delete d.accountId }
+        else { d.accountId = null; delete d.accountLabel }
+      }
+      if (said.due) d.dueDate = said.due
+      else if (d.dueDate === undefined) d.dueDate = null
+    }
+  }
+
+  if (said.account) {
+    if (said.account === 'none') { d.accountId = null; delete d.accountLabel }
+    else { const acc = pick(o.accounts, said.account); if (acc) { d.accountId = acc.id; d.accountLabel = String(acc.name) } }
+  }
+  if (said.comment) d.comment = said.comment
+  // not mentioning a relative means it wasn't one, unless the screenshot names one (then it is asked)
+  if (d.familyWith === undefined && (d.kind === 'income' || d.kind === 'occasional')) {
+    const seen = plain(`${f.extracted.counterparty ?? ''} ${f.extracted.concept ?? ''}`)
+    if (!(f.family?.members ?? []).some((m) => { const first = plain(m.name).split(/\s+/)[0]; return first.length >= 3 && seen.includes(first) })) d.familyWith = null
+  }
+  // optional: left empty when not mentioned
+  if (d.budgetId === 'other') d.tagIds ??= []
+}
+
+/** Fills the registration from a sentence and shows the summary, or asks what is still missing. */
+async function interpret(d: FlowDeps, f: Flow, said: string) {
+  if (!d.think) return
+  const today = isoOf(bogotaToday(clock(d)))
+  let lists: Lists
+  let spoken: Spoken
+  try {
+    lists = await optionsFor(d, f)
+    const plainLists = lists as unknown as SpokenOptions
+    const known = recap(f).replace(/<[^>]+>/g, '').trim()
+    spoken = cleanSpoken(await d.think(spokenPrompt(said, plainLists, today, known)), plainLists)
+  } catch (e: any) {
+    console.error('spoken:', e?.message)
+    await d.tg.send(f.chatId, 'No pude interpretarlo ahora. Usa los botones o intenta otra vez.')
+    return
+  }
+  // the registration may have moved on (a button, a cancel) while the model was reading
+  const fresh = await load(d, f.chatId)
+  if (!fresh || fresh.messageId !== f.messageId) return
+  if (Object.keys(spoken).length === 0) {
+    await d.tg.send(f.chatId, `Te entendí «${esc(clip(said, 200))}», pero no encontré datos del movimiento. Dilo de otra forma o usa los botones.`)
+    return
+  }
+  applySpoken(fresh, spoken, lists)
+  // without a type there is nothing to hang the rest on
+  fresh.review = true
+  fresh.heard = `🎙 <i>«${esc(clip(said, 300))}»</i>`
+  settle(fresh)
+  await show(d, fresh)
+}
+
+/** A voice note arrived: written down and read into the open registration. */
+export async function onVoice(d: FlowDeps, userId: string, chatId: number, voice: { fileId: string; duration?: number }) {
+  const f = await load(d, chatId)
+  if (!f || f.userId !== userId) { await d.tg.send(chatId, 'Primero envíame la captura del comprobante; después me cuentas el resto por voz.'); return }
+  if (!d.hear || !d.think) { await d.tg.send(chatId, 'Ahora no puedo escuchar audios. Usa los botones.'); return }
+  if ((voice.duration ?? 0) > MAX_VOICE_SECONDS) { await d.tg.send(chatId, 'Ese audio es muy largo. Envíame uno de menos de 2 minutos.'); return }
+  const wait = await d.tg.send(chatId, '🎙 Escuchando…')
+  let said = ''
+  try {
+    const [accounts, budgets, hhs] = await Promise.all([accountsOf(d, userId), budgetsOf(d, userId), households(d.db, userId)])
+    said = await d.hear(voice.fileId, [
+      ...accounts.map((a) => String(a.name)), ...budgets.map((b) => b.concept), ...(f.family?.members ?? []).map((m) => m.name),
+      ...hhs.flatMap((h) => [String(h.h.name), ...h.members.filter((m) => m !== userId).map((m) => h.name(m))]),
+    ])
+  } catch (e: any) { console.error('voice:', e?.message) }
+  await d.tg.edit(chatId, wait, said ? '🎙 Audio recibido: mira el registro de arriba.' : 'No pude entender el audio. Intenta otra vez o usa los botones.', [])
+  if (said) await interpret(d, f, said)
 }
 
 /** Creates the pending movement (nothing is registered yet) and closes the flow. */
