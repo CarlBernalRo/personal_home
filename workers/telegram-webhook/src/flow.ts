@@ -13,6 +13,7 @@ import { fixedFor, bogotaToday, households } from './commands'
 import type { Db } from './db'
 import type { Keyboard, Telegram } from './telegram'
 import { EMPTY_EXTRACTED, b64, type Extracted } from './vision'
+import { accountForReceipt, bankOf } from './bank'
 import { cleanSpoken, spokenPrompt, type Spoken, type SpokenOptions } from './spoken'
 import { dequeue, emptyQueue, enqueue, once, waiting, type ImageFiles } from './queue'
 
@@ -68,6 +69,10 @@ export interface FlowData {
   /** null = the person chose "sin cuenta" */
   accountId?: string | null
   accountLabel?: string
+  /** The account was taken from the receipt (its bank matched one account): said in the summary so it can be checked. */
+  accountFrom?: 'receipt'
+  /** The account the receipt's bank points to, kept so that changing the type does not lose it. */
+  receiptAccount?: { id: string; label: string }
   comment?: string | null
 }
 
@@ -232,23 +237,34 @@ async function openNext(d: FlowDeps, userId: string, chatId: number, done: numbe
 
 const AGAIN_KINDS: Kind[] = ['income', 'occasional']
 /** What "igual que el anterior" would repeat, in words (null when the previous one can't be repeated). */
-function againLabel(prev: FlowData | undefined): string | null {
+function againLabel(prev: FlowData | undefined, bank?: string | null): string | null {
   if (!prev?.kind || !AGAIN_KINDS.includes(prev.kind)) return null
-  return [KIND_LABEL[prev.kind], prev.familyName, prev.budgetLabel, prev.accountId ? prev.accountLabel : 'sin cuenta'].filter(Boolean).join(' · ')
+  // when this receipt is from another bank, the account is not repeated: it is asked
+  const other = !!prev.accountId && !!bank && bankOf(prev.accountLabel) !== bank
+  return [KIND_LABEL[prev.kind], prev.familyName, prev.budgetLabel, other ? 'eliges la cuenta' : prev.accountId ? prev.accountLabel : 'sin cuenta'].filter(Boolean).join(' · ')
 }
 /** Copies the previous one's choices onto this receipt (its own value and date stay) and goes straight to confirm. */
 function applyPrevious(f: Flow) {
   const p = f.previous!
   const d = f.data
-  for (const k of ['kind', 'budgetId', 'budgetLabel', 'category', 'tagIds', 'accountId', 'accountLabel', 'familyWith', 'familyName'] as const) {
+  for (const k of ['kind', 'budgetId', 'budgetLabel', 'category', 'tagIds', 'familyWith', 'familyName'] as const) {
     if (p[k] !== undefined) (d as any)[k] = p[k]
+  }
+  // the account: the one this receipt's bank points to; otherwise the previous one (the button said which), unless the
+  // receipt shows another bank — two receipts in a row can come from different banks, and then it is asked
+  if (d.accountFrom !== 'receipt') {
+    const sameBank = p.accountId === null || !f.extracted.bank || bankOf(p.accountLabel) === f.extracted.bank
+    if (sameBank && p.accountId !== undefined) { d.accountId = p.accountId; if (p.accountLabel) d.accountLabel = p.accountLabel }
+    else { delete d.accountId; delete d.accountLabel }
   }
   // the concept: the budget's or the family transfer's own; otherwise what this receipt says
   d.concept = p.budgetId && p.budgetId !== 'other' || p.familyWith ? p.concept : conceptCandidates(f)[0] ?? p.concept
   d.comment = null
   const order = stepsOf(f)
-  f.history = order.slice(0, order.indexOf('confirm'))
-  f.step = 'confirm'
+  // straight to the summary, unless the account still has to be chosen
+  const stop = d.accountId === undefined && order.includes('account') ? 'account' : 'confirm'
+  f.history = order.slice(0, order.indexOf(stop))
+  f.step = stop
   enter(f)
 }
 
@@ -330,10 +346,12 @@ function settle(f: Flow) {
 function advance(f: Flow) {
   if (f.review || f.step === 'comment') { settle(f); return }
   const order = stepsOf(f)
-  const next = order[order.indexOf(f.step) + 1]
-  if (!next) return
+  let i = order.indexOf(f.step) + 1
+  if (!order[i]) return
   f.history.push(f.step)
-  f.step = next
+  // the account read from the receipt is not asked again (it shows in the summary; "Atrás" reaches it to change it)
+  while (order[i] === 'account' && order[i + 1] && f.data.accountFrom === 'receipt' && f.data.accountId) { f.history.push(order[i]); i++ }
+  f.step = order[i]
   enter(f)
 }
 function goBack(f: Flow): boolean {
@@ -381,7 +399,7 @@ function recap(f: Flow): string {
   if (tagNames.length) lines.push(`🔖 Etiquetas: <b>${esc(tagNames.join(', '))}</b>`)
   // a shared expense the user put nothing into moves none of their accounts
   const noOwnMoney = (d.kind === 'shared' && !d.payers?.includes(f.userId)) || (d.kind === 'received' && !!d.creditorId && d.debtorId !== f.userId && d.creditorId !== f.userId)
-  if (d.accountId !== undefined && !noOwnMoney) lines.push(`🏦 Cuenta: <b>${esc(d.accountId ? d.accountLabel : 'Sin cuenta')}</b>`)
+  if (d.accountId !== undefined && !noOwnMoney) lines.push(`🏦 Cuenta: <b>${esc(d.accountId ? d.accountLabel : 'Sin cuenta')}</b>${d.accountId && d.accountFrom === 'receipt' ? ' <i>(según el comprobante)</i>' : ''}`)
   return lines.length ? `${lines.join('\n')}\n\n` : ''
 }
 const STEP_LABEL: Record<Step, string> = {
@@ -441,7 +459,9 @@ function syncAccountAsk(f: Flow) {
 /** Another type: what belonged to the previous one no longer applies. */
 function clearKindChoices(d: FlowData) {
   delete d.concept; delete d.category; delete d.fixedExpenseId; delete d.occMonth; delete d.fixedLabel
-  delete d.budgetId; delete d.budgetLabel; delete d.accountId; delete d.accountLabel
+  delete d.budgetId; delete d.budgetLabel; delete d.accountId; delete d.accountLabel; delete d.accountFrom
+  // the account read from the receipt does not depend on the type
+  if (d.receiptAccount) { d.accountId = d.receiptAccount.id; d.accountLabel = d.receiptAccount.label; d.accountFrom = 'receipt' }
   delete d.householdId; delete d.householdLabel; delete d.creditorId; delete d.creditorLabel; delete d.targetDebtId; delete d.targetLabel
   delete d.familyWith; delete d.familyName; delete d.tagIds
   clearHouseholdChoices(d)
@@ -504,7 +524,7 @@ async function renderStep(d: FlowDeps, f: Flow): Promise<{ text: string; kb: Key
           ? `\n<i>Menciona a ${tag}: puede ser un pago que te hizo en el grupo.</i>`
           : `\n<i>Menciona a ${tag}: puede ser el pago de una deuda del grupo o un gasto compartido.</i>`
       }
-      const again = againLabel(f.previous)
+      const again = againLabel(f.previous, f.extracted.bank)
       return {
         text: `${head}${body}¿Qué tipo de movimiento es?${hint}${d.hear ? '\n\n🎙 <b>O cuéntamelo todo en una nota de voz</b> (o escríbelo). Ej.: <i>«gasolina, pagué con Nequi»</i>.' : ''}${again ? `\n\n⚡ Anterior: <b>${esc(again)}</b>` : ''}`,
         kb: [
@@ -705,7 +725,8 @@ async function renderStep(d: FlowDeps, f: Flow): Promise<{ text: string; kb: Key
       const myPart = f.data.kind === 'shared' ? payersOf(f.data).find((p) => p.memberId === f.userId)?.amount ?? 0 : 0
       const question = moneyIn ? 'lo recibiste' : f.data.kind === 'shared' ? `salió tu parte (${cop(myPart)})` : 'se pagó'
       return {
-        text: `${head}${body}¿En qué <b>cuenta</b> ${question}?\n<i>Al confirmarlo en la app, el saldo de la cuenta se ${effect}.</i>`,
+        text: `${head}${body}¿En qué <b>cuenta</b> ${question}?\n${f.data.accountFrom === 'receipt' && f.data.accountLabel ? `<i>Según el comprobante es ${esc(f.data.accountLabel)}; elige otra si no es así.</i>
+` : ''}${f.data.accountFrom !== 'receipt' && f.extracted.bank ? `<i>El comprobante parece de ${esc(f.extracted.bank)}, pero no tengo claro cuál de tus cuentas es.</i>\n` : ''}<i>Al confirmarlo en la app, el saldo de la cuenta se ${effect}.</i>`,
         kb: [...accounts.map((a) => [{ text: clip(a.name, 40), data: `f:acc:${a.id}` }]), [{ text: 'Sin cuenta', data: 'f:acc:none' }], NAV[0]],
       }
     }
@@ -845,6 +866,11 @@ export async function startFromImage(d: FlowDeps, userId: string, chatId: number
     tags = ((profile?.tags ?? []) as any[]).filter((t) => t?.id && t?.name).map((t) => ({ id: String(t.id), name: String(t.name) }))
   } catch (e) { console.error('tags:', (e as Error)?.message) }
   const flow: Flow = { userId, chatId, step: 'amount', history: [], awaiting: null, editing: false, extracted, data: {}, messageId, attachmentId, family, tags, ...(batch.done ? { done: batch.done } : {}), ...(batch.previous ? { previous: batch.previous } : {}), updatedAt: new Date(clock(d)) }
+  // the account the receipt's bank points to, when it is unmistakable; otherwise it is asked later
+  try {
+    const acc = accountForReceipt(extracted.bank, extracted.last4, (await accountsOf(d, userId)).map((a) => ({ id: String(a.id), name: String(a.name ?? ''), parentId: a.parentId as string | null | undefined })))
+    if (acc) flow.data = { ...flow.data, accountId: acc.id, accountLabel: acc.name, accountFrom: 'receipt', receiptAccount: { id: acc.id, label: acc.name } }
+  } catch (e) { console.error('account:', (e as Error)?.message) }
   enter(flow)
   takeAsRead(flow, bogotaToday(clock(d)))
   const { text, kb } = await render(d, flow)
@@ -890,7 +916,7 @@ export async function onCallback(d: FlowDeps, userId: string, cb: { id: string; 
       await d.tg.edit(f.chatId, cb.messageId, '❌ Cancelé este y los que estaban en la fila.', [])
       return
     case 'again':
-      if (f.step === 'kind' && againLabel(f.previous)) applyPrevious(f)
+      if (f.step === 'kind' && againLabel(f.previous, f.extracted.bank)) applyPrevious(f)
       break
     case 'menu':
       if (f.step === 'confirm') f.menu = true
@@ -1091,6 +1117,7 @@ export async function onCallback(d: FlowDeps, userId: string, cb: { id: string; 
     }
     case 'acc': {
       if (f.step !== 'account') break
+      delete d0.accountFrom
       if (a === 'none') { d0.accountId = null; delete d0.accountLabel }
       else {
         const acc = (await accountsOf(d, f.userId)).find((x) => x.id === a)
@@ -1305,6 +1332,7 @@ function applySpoken(f: Flow, said: Spoken, o: Lists) {
   }
 
   if (said.account) {
+    delete d.accountFrom
     if (said.account === 'none') { d.accountId = null; delete d.accountLabel }
     else { const acc = pick(o.accounts, said.account); if (acc) { d.accountId = acc.id; d.accountLabel = String(acc.name) } }
   }

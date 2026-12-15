@@ -89,3 +89,27 @@ describe('several receipts at once', () => {
     expect(t.all('telegramFlows')).toHaveLength(0)
   })
 })
+
+describe('the account of each receipt', () => {
+  it('takes it from the receipt bank, and does not repeat the previous one when the bank is another', async () => {
+    const t = setup()
+    await t.d.db.set('accounts/dv', { userId: 'u', name: 'Cuenta Davivienda' })
+    // the first receipt is from Nequi, the second from a bank the person has no account named after
+    const banks: Record<string, string> = { '1000': 'Nequi', '2000': 'BBVA' }
+    t.d.source = (files) => ({ extract: async () => ({ ...EMPTY_EXTRACTED, is_payment_proof: true, amount: Number(files.read), date: '2026-12-08', app: banks[String(files.read)], bank: banks[String(files.read)] }), keep: async () => null })
+    await Promise.all([t.send(1, 1000, 'alb'), t.send(2, 2000, 'alb')])
+
+    // Nequi is read from the receipt and said so
+    await t.press('f:k:occasional'); await t.press('f:bd:gas')
+    expect(t.screen.text).toContain('Nequi')
+    expect(t.screen.text).toContain('según el comprobante')
+    await t.press('f:send')
+
+    // "igual que el anterior" keeps the budget but asks the account: this receipt is from another bank
+    expect(t.screen.text).toContain('eliges la cuenta')
+    await t.press('f:again')
+    expect(t.screen.text).toContain('parece de BBVA')
+    await t.press('f:acc:dv'); await t.press('f:send')
+    expect(t.all('pendingMovements').map((p: any) => [p.amount, p.accountId])).toEqual([[1000, 'a1'], [2000, 'dv']])
+  })
+})

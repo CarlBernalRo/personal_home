@@ -1,3 +1,5 @@
+import { bankOf } from './bank'
+
 /**
  * Reads a screenshot of a payment / transfer / receipt and returns what it SAYS (amount, date, concept…), with Cloudflare
  * Workers AI (a vision model that runs inside your own Cloudflare account: free daily allowance, no key, and the image
@@ -18,11 +20,15 @@ export interface Extracted {
   counterparty: string | null
   reference: string | null
   app: string | null
+  /** The issuer as one known name (Davivienda, Nequi…), or null when it is not one we know. */
+  bank: string | null
+  /** Last digits of the account the money left from (or arrived to), when the receipt prints them ("****9474"). */
+  last4: string | null
 }
 
 export const EMPTY_EXTRACTED: Extracted = {
   is_payment_proof: false, direction: 'unknown', amount: null, currency: null, date: null, time: null,
-  concept: null, counterparty: null, reference: null, app: null,
+  concept: null, counterparty: null, reference: null, app: null, bank: null, last4: null,
 }
 
 /** The Workers AI binding (`[ai] binding = "AI"` in wrangler.toml), or anything with the same `run`. */
@@ -71,6 +77,8 @@ export function sanitize(raw: any): Extracted {
     counterparty: str(o.counterparty),
     reference: str(o.reference, 60),
     app: str(o.app, 40),
+    bank: bankOf(str(o.app, 40)),
+    last4: typeof o.origin_last4 === 'string' && /\d{3,4}\s*$/.test(o.origin_last4) ? o.origin_last4.replace(/\D/g, '').slice(-4) : null,
   }
 }
 
@@ -108,7 +116,9 @@ export async function extractFromImage(env: VisionEnv, image: { bytes: Uint8Arra
     ' "date": "YYYY-MM-DD" o null, "time": "HH:MM" (24 h) o null,',
     ' "concept": para qué fue el pago (descripción/mensaje escrito en el movimiento) o null,',
     ' "counterparty": persona o negocio que envió o recibió el dinero, o null,',
-    ' "reference": número de referencia/aprobación o null, "app": banco o billetera (Nequi, Bancolombia, Daviplata…) o null}',
+    ' "reference": número de referencia/aprobación o null,',
+    ' "app": el banco o billetera QUE EMITIÓ el comprobante (la app donde se tomó la captura): míralo en el logo, el encabezado o los colores de la marca, o en el origen del dinero. NO es el banco de quien recibe: textos como "Llave Bancolombia", "Número Nequi", "Para", "Destino" o "Cuenta destino" describen al otro. Si no se ve con claridad, null,',
+    ' "origin_last4": los últimos dígitos de la cuenta de origen si aparecen (por ejemplo "****9474" → "9474"), o null}',
   ].join('\n')
 
   const out = await env.AI.run(env.VISION_MODEL || DEFAULT_VISION_MODEL, {
