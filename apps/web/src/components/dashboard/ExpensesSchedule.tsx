@@ -504,7 +504,7 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
                   <button type="button" onClick={() => step(prevDay)} disabled={!prevDay} className="rounded-full border border-white/15 p-1.5 text-slate-200 enabled:hover:bg-white/10 disabled:opacity-30" aria-label="Día anterior con movimientos"><ChevronLeft size={15} /></button>
                   <button type="button" onClick={play} className="rounded-full bg-sky-400 p-2 text-ink transition hover:scale-110 hover:bg-sky-300" aria-label={playing ? 'Pausar el recorrido' : 'Recorrer el período'}>{playing ? <Pause size={15} /> : <Play size={15} />}</button>
                   <button type="button" onClick={() => step(nextDay)} disabled={!nextDay} className="rounded-full border border-white/15 p-1.5 text-slate-200 enabled:hover:bg-white/10 disabled:opacity-30" aria-label="Día siguiente con movimientos"><ChevronRight size={15} /></button>
-                  <p className="ml-1 text-sm font-bold capitalize text-on">{longDay(focused.date)}{focused.day === todayKey && <span className="ml-2 rounded-full bg-sky-400 px-2 py-0.5 align-middle text-[11px] font-bold text-ink">Hoy</span>}</p>
+                  <p className="ml-1 text-sm font-bold capitalize text-t1">{longDay(focused.date)}{focused.day === todayKey && <span className="ml-2 rounded-full bg-sky-400 px-2 py-0.5 align-middle text-[11px] font-bold text-ink">Hoy</span>}</p>
                 </div>
                 {lateCount > 0 && (
                   <button
