@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { clsx } from 'clsx'
-import { CalendarCheck, ChartPie, Landmark, ListTree, Scale } from 'lucide-react'
+import { CalendarCheck, CalendarRange, Landmark, ListTree, Scale } from 'lucide-react'
 import { useSalary } from '@/hooks/useSalary'
 import { useFixedData } from '@/hooks/useFixedData'
 import { useHouseholdOwed } from '@/hooks/useHouseholdOwed'
@@ -13,8 +13,10 @@ import { FlowReport } from '@/components/reports/FlowReport'
 import { SpendExplorer } from '@/components/reports/SpendExplorer'
 import { FixedReport } from '@/components/reports/FixedReport'
 import { AccountsReport } from '@/components/reports/AccountsReport'
+import { PeriodReport } from '@/components/reports/PeriodReport'
 
 const TABS = [
+  { id: 'periodo', label: 'Este período', icon: CalendarRange, what: 'Distribución, cronograma y tendencia' },
   { id: 'resumen', label: 'Resumen', icon: Scale, what: 'Ingresos, gastos y lo que quedó' },
   { id: 'gastos', label: 'Gastos', icon: ListTree, what: 'De lo general a cada movimiento' },
   { id: 'fijos', label: 'Gastos fijos', icon: CalendarCheck, what: 'Puntualidad y estimado vs. pagado' },
@@ -35,7 +37,7 @@ export default function ReportsPage() {
   const household = useHouseholdOwed(true)
   const { tags } = useTags()
   const [params, setParams] = useSearchParams()
-  const tab = (TABS.some((t) => t.id === params.get('vista')) ? params.get('vista') : 'resumen') as Tab
+  const tab = (TABS.some((t) => t.id === params.get('vista')) ? params.get('vista') : 'periodo') as Tab
   const setTab = (t: Tab) => setParams((p) => { const n = new URLSearchParams(p); n.set('vista', t); return n }, { replace: true })
 
   const [range, setRangeState] = useState<number>(() => {
@@ -64,21 +66,17 @@ export default function ReportsPage() {
     <div className="space-y-4 max-w-[1280px] mx-auto">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 mb-1 notch-sm bg-white/[0.04] border border-white/[0.08]">
-            <ChartPie size={11} className="text-orange-300" />
-            <span className="font-pixel text-[8px] text-orange-300 uppercase tracking-widest">Análisis</span>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight">Reportes</h1>
-          <p className="text-xs text-t2 mt-1">Tus últimos períodos de sueldo analizados, desde el total hasta cada movimiento.</p>
+          <h1 className="font-display text-2xl font-bold text-t1 sm:text-3xl">Reportes</h1>
+          <p className="mt-1 text-sm text-t3">Cómo vas a lo largo del tiempo: el período actual en detalle y tus últimos períodos de sueldo.</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className={clsx('flex items-center gap-2', tab === 'periodo' && 'invisible')}>
           <span className="text-[11px] font-semibold text-t2">Rango</span>
           <Segmented label="Rango de períodos" value={range} onChange={setRange} options={RANGES.map((r) => ({ value: r, label: `${r} períodos` }))} />
         </div>
       </header>
 
       {/* the reports */}
-      <div role="tablist" aria-label="Reportes" className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+      <div role="tablist" aria-label="Reportes" className="grid grid-cols-2 gap-2 lg:grid-cols-5">
         {TABS.map((t) => {
           const Icon = t.icon
           const active = t.id === tab
@@ -91,13 +89,13 @@ export default function ReportsPage() {
               onClick={() => setTab(t.id)}
               className={clsx(
                 'flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-left transition-colors',
-                active ? 'border-brand-500/50 bg-brand-500/15' : 'border-white/10 bg-s1 hover:bg-s2',
+                active ? 'border-transparent bg-acc text-on shadow-[0_10px_22px_-12px_rgb(124_58_237/0.9)]' : 'border-line bg-s1 hover:bg-s2',
               )}
             >
-              <Icon size={18} className={active ? 'text-brand-300' : 'text-t2'} aria-hidden="true" />
+              <Icon size={18} className={active ? 'text-on' : 'text-acc-fg'} aria-hidden="true" />
               <span className="min-w-0">
-                <span className={clsx('block text-[13px] font-bold', active ? 'text-t1' : 'text-t2')}>{t.label}</span>
-                <span className="block truncate text-[10px] text-t2">{t.what}</span>
+                <span className={clsx('block text-[13px] font-bold', active ? 'text-on' : 'text-t1')}>{t.label}</span>
+                <span className={clsx('block truncate text-[11px]', active ? 'text-on/85' : 'text-t3')}>{t.what}</span>
               </span>
             </button>
           )
@@ -105,7 +103,9 @@ export default function ReportsPage() {
       </div>
 
       <div role="tabpanel" aria-label={TABS.find((t) => t.id === tab)?.label} key={tab} className="slide-up">
-        {loading ? (
+        {tab === 'periodo' ? (
+          <PeriodReport />
+        ) : loading ? (
           <div className="space-y-4" role="status" aria-label="Cargando tus reportes">
             <SkeletonBlock figure lines={2} />
             <SkeletonBlock lines={6} />
