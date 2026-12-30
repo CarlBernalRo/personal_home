@@ -1,3 +1,4 @@
+import { isMoneyMasked } from '@/shared'
 import type { ReactNode } from 'react'
 import { TIP_SURFACE } from '@/components/ui/tooltipStyle'
 import { Link } from 'react-router-dom'
@@ -32,6 +33,7 @@ export const CHART = {
 
 /** $1,2M / $850K style, for axes where the full amount would not fit. */
 export function compactCOP(n: number): string {
+  if (isMoneyMasked()) return '$ ••'
   const a = Math.abs(n)
   const sign = n < 0 ? '-' : ''
   if (a >= 1_000_000) return `${sign}$${(a / 1_000_000).toFixed(a >= 10_000_000 ? 0 : 1).replace('.', ',')}M`

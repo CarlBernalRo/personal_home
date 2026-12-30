@@ -22,13 +22,14 @@ export function BalanceVisibilityToggle({ variant = 'mobile' }: Props) {
       aria-pressed={hidden}
       aria-label={label}
       className={clsx(
-        'relative rounded-lg p-1.5 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400',
-        hidden ? 'bg-amber-500/15 text-amber-300' : 'text-t2 hover:bg-white/5 hover:text-t1',
+        'relative inline-flex items-center rounded-lg p-1.5 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400',
+        hidden ? 'bg-warn/15 text-warn pr-2.5' : 'text-t2 hover:bg-white/5 hover:text-t1',
       )}
     >
       <span className={clsx('privacy-icon', hidden && 'is-active')}>
         {hidden ? <EyeOff size={variant === 'mobile' ? 19 : 17} /> : <Eye size={variant === 'mobile' ? 19 : 17} />}
       </span>
+      {hidden && <span className="ml-1 text-[11px] font-bold max-lg:hidden">Saldos ocultos</span>}
     </button>
   )
 

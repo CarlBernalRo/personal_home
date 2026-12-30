@@ -1,15 +1,14 @@
 import { useMemo, useState } from 'react'
-import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { CalendarClock, CheckCheck, CheckCircle2, Heart, Home, Inbox, Layers, Loader2, MessageSquare, Send, ShoppingBag, Trash2, Wallet } from 'lucide-react'
 import { clsx } from 'clsx'
+import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
 import { AccountSelect } from '@/components/ui/AccountSelect'
 import { TagPicker } from '@/components/ui/TagPicker'
 import { syncFixedHouseholdShares } from '@/lib/fixedHousehold'
-import { CurvedScrollContainer } from '@/components/ui/CurvedScrollContainer'
-import { SkeletonBlock, SkeletonList } from '@/components/ui/Skeleton'
+import { SkeletonList } from '@/components/ui/Skeleton'
 import { useToast } from '@/components/ui/Toast'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { AttachmentButton } from '@/components/pending/AttachmentButton'
@@ -287,6 +286,8 @@ export default function PendingMovementsPage() {
   const { items, receipts, contributions, counts, loading, refresh } = usePendingMovements()
   const { showToast } = useToast()
   const ask = useConfirm()
+  const { profile } = useAuth()
+  const tgLinked = !!(profile as any)?.telegramChatId
   const salary = useSalary()
   const accounts = salary.accounts as Account[]
   const [filter, setFilter] = useState<Filter>('all')
@@ -323,53 +324,35 @@ export default function PendingMovementsPage() {
     else showToast(`${done} registrados; ${failed.length} no se pudieron registrar (${failed[0]})`, 'error')
   }
 
+  const nothing = !loading && counts.total === 0 && receipts.length === 0 && contributions.length === 0
+  const chips = FILTERS.filter(({ id }) => id === 'all' || countOf(id) > 0 || filter === id)
+
   return (
-    <div className="flex flex-col gap-5 fade-in text-t1 lg:flex-row lg:h-full lg:min-h-0">
-      <CurvedScrollContainer
-        className={clsx('lg:w-[32%] lg:min-w-[300px] lg:max-w-[420px] lg:flex-shrink-0 lg:min-h-0 app-pane rounded-3xl border border-white/[0.14] glass-panel')}
-        contentClassName="max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 max-lg:!px-0 max-lg:!py-1 lg:py-4 lg:!pl-4 lg:!pr-6"
-        corners="both"
-        borderRadius={24}
-        offset={7}
-        variant="plain"
-        themeColor="brand"
-      >
-        <div className="max-lg:hidden">
-          <h1 className="text-2xl text-t1">Pendientes</h1>
-          <p className="mt-1 text-xs text-t2" aria-live="polite">
-            {loading && counts.total === 0 ? 'Cargando…' : counts.total > 0 ? `${counts.total} por confirmar` : 'Estás al día'}
+    <div className="mx-auto flex w-full max-w-[980px] flex-col gap-4 fade-in text-t1">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-t1 sm:text-3xl">Pendientes por confirmar</h1>
+          <p className="mt-1 text-sm text-t2" aria-live="polite">
+            {loading && counts.total === 0 ? 'Cargando…' : counts.total > 0 ? `${counts.total} ${counts.total === 1 ? 'movimiento espera' : 'movimientos esperan'} tu confirmación. Nada de esto está registrado todavía.` : 'Estás al día: no hay nada por confirmar.'}
           </p>
         </div>
-
-        {loading && counts.total === 0 ? <SkeletonBlock figure lines={1} /> : (
-        <div className="space-y-3 lg:rounded-2xl lg:border lg:border-white/10 lg:bg-s2 lg:p-4">
-          <div className="flex items-end gap-2 max-lg:hidden">
-            <span className="font-mono text-4xl font-bold leading-none tabular-nums text-t1"><AnimatedNumber value={counts.total} format={String} sensitive={false} fromZero duration={900} /></span>
-            <span className="pb-0.5 text-sm text-t2">{counts.total === 1 ? 'movimiento por confirmar' : 'movimientos por confirmar'}</span>
-          </div>
-          <Button type="button" size="sm" notched className="w-full" disabled={visible.length === 0 || bulk} onClick={confirmAll}>
+        {!nothing && (
+          <Button type="button" size="sm" disabled={visible.length === 0 || bulk} onClick={confirmAll}>
             {bulk ? <Loader2 size={14} className="animate-spin" /> : <CheckCheck size={14} />} Confirmar {filter === 'all' ? `todos (${visible.length})` : `los de este tipo (${visible.length})`}
           </Button>
-          <p className="max-lg:hidden text-[11px] leading-snug text-t2">Cada uno se registra con la cuenta que elegiste en Telegram.</p>
-        </div>
         )}
+      </header>
 
+      {!nothing && chips.length > 1 && (
         <nav aria-label="Filtrar por tipo" className="chip-rail flex flex-wrap gap-1.5">
-          {FILTERS.filter(({ id }) => id === 'all' || countOf(id) > 0 || filter === id).map(({ id, label, icon: Icon }) => {
+          {chips.map(({ id, label, icon: Icon }) => {
             const active = filter === id
             const count = countOf(id)
             const color = id === 'all' ? undefined : COLOR[id]
             return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setFilter(id)}
-                aria-pressed={active}
-                className={clsx(
-                  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-acc',
-                  active ? 'border-transparent bg-acc text-on' : 'border-line bg-s1 text-t2 hover:text-t1 hover:bg-s2',
-                )}
-              >
+              <button key={id} type="button" onClick={() => setFilter(id)} aria-pressed={active}
+                className={clsx('inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-acc',
+                  active ? 'border-transparent bg-acc text-on' : 'border-line bg-s1 text-t2 hover:bg-s2 hover:text-t1')}>
                 {color ? <span className="h-2 w-2 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" /> : <Icon size={12} aria-hidden="true" />}
                 {label}
                 {count > 0 && <span className="font-mono text-[10px] opacity-70">{count > 99 ? '99+' : count}</span>}
@@ -377,31 +360,45 @@ export default function PendingMovementsPage() {
             )
           })}
         </nav>
+      )}
 
-        <p className="text-[11px] leading-relaxed text-t2">
-          Nada de esto está registrado todavía. Al confirmar se crea el ingreso o gasto y se mueve el saldo de la cuenta.
-        </p>
-      </CurvedScrollContainer>
-
-      <CurvedScrollContainer
-        className="lg:flex-1 lg:min-h-0"
-        contentClassName="max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 max-lg:!px-0 max-lg:!py-1 lg:py-4 lg:!pl-4 lg:!pr-6"
-        corners="both"
-        borderRadius={24}
-        offset={7}
-        variant="plain"
-        themeColor="brand"
-      >
-        {loading && items.length === 0 && receipts.length === 0 && contributions.length === 0 ? (
-          <SkeletonList count={3} />
-        ) : visible.length === 0 && visibleReceipts.length === 0 && visibleContributions.length === 0 ? (
-          <div className="notch border border-white/10 bg-s1 px-6 py-12 text-center">
-            <Inbox size={34} className="mx-auto mb-3 text-t2" aria-hidden="true" />
-            <p className="text-sm font-bold text-t1">{filter === 'all' ? 'No tienes nada pendiente' : `Sin ${KIND[filter].plural.toLowerCase()} pendientes`}</p>
-            <p className="mx-auto mt-1 max-w-sm text-xs text-t2">{EMPTY_TEXT[filter]}</p>
+      {loading && items.length === 0 && receipts.length === 0 && contributions.length === 0 ? (
+        <SkeletonList count={3} />
+      ) : nothing ? (
+        // nothing waiting: say how things get here, so the page teaches instead of sitting empty
+        <div className="overflow-hidden rounded-3xl border border-line bg-s1 shadow-card">
+          <div className="flex items-center gap-4 px-6 py-6 text-on" style={{ background: 'var(--grad-hero)' }}>
+            <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-on/20"><CheckCircle2 size={24} aria-hidden="true" /></span>
+            <div>
+              <p className="font-display text-lg font-bold">Todo confirmado</p>
+              <p className="text-sm text-on/85">Cuando registres algo desde Telegram o te llegue un pago del grupo, aparecerá aquí para que lo revises.</p>
+            </div>
           </div>
-        ) : (
-          <>
+          <ol className="grid gap-px bg-line sm:grid-cols-3">
+            {[
+              { icon: Send, t: 'Lo envías', d: 'Una captura del comprobante, una nota de voz o una frase al bot de Telegram.' },
+              { icon: Inbox, t: 'Llega aquí', d: 'Con el monto, la fecha y la cuenta que el bot entendió, listo para revisar.' },
+              { icon: CheckCheck, t: 'Lo confirmas', d: 'Solo al confirmar se registra el gasto o ingreso y se mueve el saldo.' },
+            ].map(({ icon: Icon, t, d }) => (
+              <li key={t} className="flex gap-3 bg-s1 px-5 py-4">
+                <Icon size={18} className="mt-0.5 flex-shrink-0 text-acc-fg" aria-hidden="true" />
+                <span><span className="block text-sm font-bold text-t1">{t}</span><span className="block text-xs text-t2">{d}</span></span>
+              </li>
+            ))}
+          </ol>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-5 py-3">
+            <p className="text-xs text-t2">{tgLinked ? 'Tu bot de Telegram está vinculado.' : '¿Aún no tienes el bot vinculado?'}</p>
+            <Link to="/perfil?tab=avisos" className="inline-flex items-center gap-1 text-xs font-bold text-acc-fg hover:underline"><MessageSquare size={13} aria-hidden="true" /> {tgLinked ? 'Ajustes de Telegram' : 'Vincular Telegram'}</Link>
+          </div>
+        </div>
+      ) : visible.length === 0 && visibleReceipts.length === 0 && visibleContributions.length === 0 ? (
+        <div className="rounded-3xl border border-line bg-s1 px-6 py-12 text-center">
+          <Inbox size={30} className="mx-auto mb-3 text-t2" aria-hidden="true" />
+          <p className="text-sm font-bold text-t1">{filter === 'all' ? 'No tienes nada pendiente' : `Sin ${KIND[filter].plural.toLowerCase()} pendientes`}</p>
+          <p className="mx-auto mt-1 max-w-sm text-xs text-t2">{EMPTY_TEXT[filter]}</p>
+        </div>
+      ) : (
+        <>
           {visibleContributions.length > 0 && (
             <PendingContributionsCard items={visibleContributions} accounts={accounts} onDone={refresh} />
           )}
@@ -417,9 +414,8 @@ export default function PendingMovementsPage() {
               {grouped[g].map((pm) => <PendingCard key={pm.id} pm={pm} accounts={accounts} onDone={refresh} />)}
             </section>
           ))}
-          </>
-        )}
-      </CurvedScrollContainer>
+        </>
+      )}
     </div>
   )
 }

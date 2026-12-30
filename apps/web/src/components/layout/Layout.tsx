@@ -1,3 +1,5 @@
+import { usePrivacyStore } from '@/store/privacy'
+import { setMoneyMasked } from '@/shared'
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { UserPhoto } from '@/components/ui/UserPhoto'
 import { LayoutDashboard, CircleDollarSign, UsersRound, Wallet, User, LogOut, ShieldCheck, ChartPie, Palette, type LucideIcon } from 'lucide-react'
@@ -136,6 +138,9 @@ function ProfileMenu() {
 }
 
 export default function Layout() {
+  // "Ocultar saldos": every amount is written masked while it is on; the screen is drawn again when it changes
+  const hideBalances = usePrivacyStore((st) => st.hideBalances)
+  setMoneyMasked(hideBalances)
   const { isAdmin } = useAuth()
   // due automatic debits are saved as soon as the person is in the app, whichever screen they land on
   useAutoDebits()
@@ -215,7 +220,7 @@ export default function Layout() {
               // the screens with two panes use the full width
               wideScreen ? 'max-w-none' : 'max-w-[1400px]',
             )}>
-              <Outlet />
+              <Outlet key={hideBalances ? 'masked' : 'clear'} />
             </div>
           </main>
 

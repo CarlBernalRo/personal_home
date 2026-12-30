@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
 import { Bell, BellOff, CheckCheck, Trash2, Undo2 } from 'lucide-react'
 import { clsx } from 'clsx'
 import type { AppNotification, NotificationZone } from '@/shared/types/notification'
@@ -7,8 +6,7 @@ import { useNotifications } from '@/hooks/useNotifications'
 import { useToast } from '@/components/ui/Toast'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { Button } from '@/components/ui/Button'
-import { SkeletonBlock, SkeletonList } from '@/components/ui/Skeleton'
-import { CurvedScrollContainer } from '@/components/ui/CurvedScrollContainer'
+import { SkeletonList } from '@/components/ui/Skeleton'
 import { NotificationCard } from '@/components/notifications/NotificationCard'
 import { ZONE_ICON, ZONE_LABEL, dateGroup, type DateGroup } from '@/components/notifications/meta'
 
@@ -79,146 +77,92 @@ export default function NotificationsPage() {
     showToast('Notificaciones eliminadas', 'delete')
   }
 
+  const sections = [
+    { k: 'now' as const, title: 'Hazlo ya', hint: 'Vencido o en riesgo', dot: 'bg-danger' },
+    { k: 'soon' as const, title: 'Pronto', hint: 'Vence en los próximos días', dot: 'bg-warn' },
+    { k: 'fyi' as const, title: 'Para saber', hint: 'No piden nada de ti', dot: 'bg-info' },
+  ].filter((x) => lanes[x.k].length > 0)
+  const zones = FILTERS.filter(({ id }) => id === 'all' || filter === id || source.some((n) => n.zone === id))
+
   return (
-    <div className="flex flex-col gap-5 fade-in text-t1 lg:flex-row lg:h-full lg:min-h-0">
-      <CurvedScrollContainer
-        className={clsx('lg:w-[270px] lg:flex-shrink-0 lg:min-h-0 app-pane rounded-3xl border border-white/[0.14] glass-panel')}
-        contentClassName="max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 max-lg:!px-0 max-lg:!py-1 lg:py-4 lg:!pl-4 lg:!pr-6"
-        corners="both"
-        borderRadius={24}
-        offset={7}
-        variant="plain"
-        themeColor="brand"
-      >
-        <div className="max-lg:hidden">
-          <h1 className="text-2xl text-t1">Notificaciones</h1>
-          <p className="text-xs text-t2 mt-1" aria-live="polite">
-            {loading && notifications.length === 0 ? 'Cargando…' : view === 'history' ? `${history.length} en el historial` : unread > 0 ? `${unread} sin leer` : 'Estás al día'}
+    <div className="mx-auto flex w-full max-w-[980px] flex-col gap-4 fade-in text-t1">
+      {/* what it is, how it stands, and what can be done with all of it at once */}
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-t1 sm:text-3xl">Notificaciones</h1>
+          <p className="mt-1 text-sm text-t2" aria-live="polite">
+            {loading && notifications.length === 0 ? 'Cargando…' : view === 'history' ? `${history.length} en el historial` : notifications.length === 0 ? 'Estás al día' : [`${notifications.length} ${notifications.length === 1 ? 'activa' : 'activas'}`, unread > 0 && `${unread} sin leer`, lanes.now.length > 0 ? `${lanes.now.length} ${lanes.now.length === 1 ? 'pide' : 'piden'} acción ya` : 'nada urgente'].filter(Boolean).join(' · ')}
           </p>
         </div>
+        {view === 'active' && (
+          <div className="flex flex-wrap items-center gap-2">
+            {hiddenCount > 0 && (
+              <Button type="button" variant="ghost" size="sm" onClick={restoreHidden}><Undo2 size={14} /> Restaurar {hiddenCount}</Button>
+            )}
+            <Button type="button" variant="ghost" size="sm" disabled={notifications.length === 0} onClick={handleClear}><Trash2 size={14} /> Limpiar</Button>
+            <Button type="button" size="sm" disabled={unread === 0} onClick={handleMarkAll}><CheckCheck size={14} /> Marcar todo como leído</Button>
+          </div>
+        )}
+      </header>
 
-        <div role="tablist" aria-label="Vista" className="grid grid-cols-2 gap-1 p-1 rounded-full bg-s1 border border-line">
+      {/* the view and the zones on one row */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div role="tablist" aria-label="Vista" className="flex gap-1 rounded-full border border-line bg-s1 p-1">
           {([['active', 'Activas'], ['history', 'Historial']] as const).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={view === id}
-              onClick={() => setView(id)}
-              className={clsx('rounded-full py-1.5 text-xs font-bold transition', view === id ? 'bg-acc text-on' : 'text-t2 hover:text-t1')}
-            >{label}</button>
+            <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)}
+              className={clsx('rounded-full px-4 py-1.5 text-xs font-bold transition', view === id ? 'bg-acc text-on' : 'text-t2 hover:text-t1')}>{label}</button>
           ))}
         </div>
-
-        {loading && notifications.length === 0 ? <SkeletonBlock figure lines={1} /> : (
-        <div className="space-y-3 rounded-2xl border border-white/10 bg-s2 p-4">
-          {view === 'active' ? (
-            <>
-              <div className="flex items-end gap-2">
-                <span className="font-mono text-4xl font-bold leading-none tabular-nums text-t1"><AnimatedNumber value={unread} format={String} sensitive={false} fromZero duration={900} /></span>
-                <span className="pb-0.5 text-sm text-t2">sin leer</span>
-              </div>
-              <Button type="button" size="sm" notched className="w-full" disabled={unread === 0} onClick={handleMarkAll}>
-                <CheckCheck size={14} /> Marcar todo como leído
-              </Button>
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="ghost" size="sm" disabled={notifications.length === 0} onClick={handleClear}>
-                  <Trash2 size={14} /> Limpiar
-                </Button>
-                {hiddenCount > 0 && (
-                  <Button type="button" variant="ghost" size="sm" onClick={restoreHidden}>
-                    <Undo2 size={14} /> Restaurar {hiddenCount} descartada{hiddenCount > 1 ? 's' : ''}
-                  </Button>
-                )}
-              </div>
-            </>
-          ) : (
-            <div className="flex items-end gap-2">
-              <span className="font-mono text-4xl font-bold leading-none tabular-nums text-t1"><AnimatedNumber value={history.length} format={String} sensitive={false} fromZero duration={900} /></span>
-              <span className="pb-0.5 text-sm text-t2">en el historial</span>
-            </div>
-          )}
-        </div>
-        )}
-
+        <span className="h-6 w-px bg-line max-sm:hidden" aria-hidden="true" />
         <nav aria-label="Filtrar por zona" className="chip-rail flex flex-wrap gap-1.5">
-          {FILTERS.filter(({ id }) => id === 'all' || filter === id || source.some((n) => n.zone === id)).map(({ id, label }) => {
+          {zones.map(({ id, label }) => {
             const count = view === 'history' ? 0 : id === 'all' ? unread : unreadByZone[id]
             const Icon = id === 'all' ? Bell : ZONE_ICON[id]
             const active = filter === id
             return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setFilter(id)}
-                aria-pressed={active}
-                className={clsx(
-                  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-acc',
-                  active ? 'border-transparent bg-acc text-on' : 'border-line bg-s1 text-t2 hover:text-t1 hover:bg-s2',
-                )}
-              >
-                <Icon size={12} aria-hidden="true" />
-                {label}
-                {count > 0 && (
-                  <span className="min-w-[18px] rounded-full bg-red-500 px-1 text-center font-mono text-[10px] font-bold leading-[18px] text-on" aria-label={`${count} sin leer`}>
-                    {count > 99 ? '99+' : count}
-                  </span>
-                )}
+              <button key={id} type="button" onClick={() => setFilter(id)} aria-pressed={active}
+                className={clsx('inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-acc',
+                  active ? 'border-transparent bg-acc text-on' : 'border-line bg-s1 text-t2 hover:bg-s2 hover:text-t1')}>
+                <Icon size={12} aria-hidden="true" /> {label}
+                {count > 0 && <span className={clsx('min-w-[18px] rounded-full px-1 text-center font-mono text-[10px] font-bold leading-[18px]', active ? 'bg-on/25 text-on' : 'bg-danger text-on')}>{count > 99 ? '99+' : count}</span>}
               </button>
             )
           })}
         </nav>
-      </CurvedScrollContainer>
+      </div>
 
-      <CurvedScrollContainer
-        className="lg:flex-1 lg:min-h-0"
-        contentClassName="max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 max-lg:!px-0 max-lg:!py-1 lg:py-4 lg:!pl-4 lg:!pr-6"
-        corners="both"
-        borderRadius={24}
-        offset={7}
-        variant="plain"
-        themeColor="brand"
-      >
-        {loading && notifications.length === 0 ? (
-          <SkeletonList count={4} />
-        ) : visible.length === 0 ? (
-          <div className="notch bg-s1 border border-white/10 text-center py-12 px-6">
-            <BellOff size={34} className="mx-auto text-t2 mb-3" aria-hidden="true" />
-            <p className="text-sm font-bold text-t1">
-              {view === 'history' ? 'Aún no hay historial' : filter === 'all' ? 'Todo en orden' : `Sin avisos de ${ZONE_LABEL[filter]}`}
-            </p>
-            <p className="text-xs text-t2 mt-1 max-w-sm mx-auto">{EMPTY_TEXT[filter]}</p>
-          </div>
-        ) : view === 'active' ? (
-          <div className="grid gap-4 xl:grid-cols-3">
-            {([
-              ['now', 'Hazlo ya', 'Vencido o en riesgo', 'var(--grad-hero)'],
-              ['soon', 'Pronto', 'Vence en los próximos días', 'var(--grad-warm)'],
-              ['fyi', 'Para saber', 'No piden nada de ti', 'rgb(var(--s3))'],
-            ] as const).map(([k, title, hint, bg]) => (
-              <section key={k} aria-label={title} className="flex min-w-0 flex-col gap-3">
-                <header className={clsx('flex items-center justify-between rounded-2xl px-4 py-3 shadow-card', k === 'fyi' ? 'text-t1' : 'text-on')} style={{ background: bg }}>
-                  <span>
-                    <span className="block font-display text-base font-bold">{title}</span>
-                    <span className={clsx('block text-[11px]', k === 'fyi' ? 'text-t2' : 'text-on/85')}>{hint}</span>
-                  </span>
-                  <span className="font-display text-3xl font-bold tabular-nums">{lanes[k].length}</span>
-                </header>
-                {lanes[k].length === 0
-                  ? <p className="rounded-2xl border border-dashed border-line px-4 py-6 text-center text-xs text-t2">Nada aquí</p>
-                  : <div className="stagger space-y-3">{lanes[k].map((n) => <NotificationCard key={n.key} n={n} historical={false} />)}</div>}
-              </section>
-            ))}
-          </div>
-        ) : (
-          GROUPS.filter((g) => grouped[g].length > 0).map((g) => (
-            <section key={g} aria-label={g} className="stagger space-y-3">
-              <h2 className="flex items-center gap-2 font-display text-sm text-t1">{g} <span className="rounded-full bg-s2 px-2 py-0.5 font-mono text-[11px] text-t2">{grouped[g].length}</span><span className="h-px flex-1 bg-line" /></h2>
-              {grouped[g].map((n) => <NotificationCard key={n.key} n={n} historical={view === 'history'} />)}
-            </section>
-          ))
-        )}
-      </CurvedScrollContainer>
+      {loading && notifications.length === 0 ? (
+        <SkeletonList count={4} />
+      ) : visible.length === 0 ? (
+        <div className="rounded-3xl border border-line bg-s1 px-6 py-14 text-center shadow-card">
+          <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl text-on shadow-card" style={{ background: 'var(--grad-hero)' }}><BellOff size={26} aria-hidden="true" /></span>
+          <p className="font-display text-base font-bold text-t1">
+            {view === 'history' ? 'Aún no hay historial' : filter === 'all' ? 'Todo en orden' : `Sin avisos de ${ZONE_LABEL[filter]}`}
+          </p>
+          <p className="mx-auto mt-1 max-w-sm text-sm text-t2">{EMPTY_TEXT[filter]}</p>
+        </div>
+      ) : view === 'active' ? (
+        // one list, the most urgent first: a section only for the urgency that has something
+        sections.map((x) => (
+          <section key={x.k} aria-label={x.title} className="space-y-2.5">
+            <h2 className="flex items-center gap-2.5">
+              <span className={clsx('h-2.5 w-2.5 rounded-full', x.dot)} aria-hidden="true" />
+              <span className="font-display text-base font-bold text-t1">{x.title}</span>
+              <span className="rounded-full bg-s2 px-2 py-0.5 font-mono text-[11px] text-t2">{lanes[x.k].length}</span>
+              <span className="text-xs text-t3 max-sm:hidden">{x.hint}</span>
+              <span className="h-px flex-1 bg-line" aria-hidden="true" />
+            </h2>
+            <div className="stagger space-y-2.5">{lanes[x.k].map((n) => <NotificationCard key={n.key} n={n} historical={false} />)}</div>
+          </section>
+        ))
+      ) : (
+        GROUPS.filter((g) => grouped[g].length > 0).map((g) => (
+          <section key={g} aria-label={g} className="stagger space-y-2.5">
+            <h2 className="flex items-center gap-2 font-display text-sm text-t1">{g} <span className="rounded-full bg-s2 px-2 py-0.5 font-mono text-[11px] text-t2">{grouped[g].length}</span><span className="h-px flex-1 bg-line" /></h2>
+            {grouped[g].map((n) => <NotificationCard key={n.key} n={n} historical />)}
+          </section>
+        ))
+      )}
     </div>
   )
 }

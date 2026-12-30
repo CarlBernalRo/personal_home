@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Check, CheckCircle2, Mail, MailOpen, Trash2, X } from 'lucide-react'
+import { ArrowRight, Check, CheckCircle2, Mail, MailOpen, Trash2, X } from 'lucide-react'
+import { maskMoneyText } from '@/shared'
 import { clsx } from 'clsx'
 import type { AppNotification } from '@/shared/types/notification'
 import { useNotifications } from '@/hooks/useNotifications'
@@ -71,6 +72,15 @@ export function NotificationCard({ n, compact = false, historical = false, onNav
   }
 
   const inert = isInvite && !n.link
+  // what following the link does, said as an action
+  const action = !n.link || isInvite || n.receipt ? null
+    : n.link.startsWith('/dinero?pagar') || n.link.startsWith('/dinero?nuevo=pagar') ? 'Pagar'
+    : n.link.startsWith('/pendientes') ? 'Revisar'
+    : n.zone === 'sueldo' && n.link === '/' ? 'Confirmar sueldo'
+    : n.link.startsWith('/hogar') ? 'Ver el grupo'
+    : n.link.startsWith('/perfil?tab=familia') ? 'Ver familia'
+    : n.link.includes('vista=config') ? 'Revisar estimado'
+    : 'Abrir'
   const receipt = n.receipt
 
   // the actions under the text line up with it (after the icon)
@@ -85,7 +95,7 @@ export function NotificationCard({ n, compact = false, historical = false, onNav
     >
       {/* the colour of the severity, dimmer once read */}
       <span className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: color, opacity: n.read ? 0.4 : 1 }} aria-hidden="true" />
-      <div className={clsx('flex items-start gap-3', compact ? 'p-3 pl-4' : 'p-4 pl-5')}>
+      <div className={clsx('flex items-start gap-3', compact ? 'p-3 pl-4' : 'px-4 py-3 pl-5')}>
         <button
           type="button"
           onClick={open}
@@ -111,11 +121,12 @@ export function NotificationCard({ n, compact = false, historical = false, onNav
                   <span className="sr-only">No leída. </span>
                 </>
               )}
-              <span className={clsx('leading-snug text-t1', compact ? 'text-sm' : 'text-base', n.read ? 'font-medium' : 'font-bold', compact && 'line-clamp-2')}>{n.title}</span>
+              <span className={clsx('leading-snug text-t1', compact ? 'text-sm' : 'text-base', n.read ? 'font-medium' : 'font-bold', compact && 'line-clamp-2')}>{maskMoneyText(n.title)}</span>
             </span>
-            <span className={clsx('mt-1 block text-xs leading-relaxed text-t3', compact && 'line-clamp-2')}>{n.body}</span>
-            <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[11px] text-t2">
-              <KindChip color={color}>{SEVERITY_LABEL[n.severity]}</KindChip>
+            <span className={clsx('mt-1 block text-xs leading-relaxed text-t3', compact && 'line-clamp-2')}>{maskMoneyText(n.body)}</span>
+            <span className={clsx('flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[11px] text-t2', compact ? 'mt-2' : 'mt-1.5')}>
+              {/* the full page already groups by urgency: the chip only where it doesn't (the bell) */}
+              {(compact || historical) && <KindChip color={color}>{SEVERITY_LABEL[n.severity]}</KindChip>}
               <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[10px] text-t3">{ZONE_LABEL[n.zone]}</span>
               <time dateTime={n.createdAt.toISOString()}>{relativeTime(n.createdAt)}</time>
               {historical && n.archived && <span>· Descartada</span>}
@@ -125,6 +136,13 @@ export function NotificationCard({ n, compact = false, historical = false, onNav
 
         {!isInvite && (
           <div className="flex flex-shrink-0 items-center gap-0.5">
+            {action && !compact && !historical && (
+              <button type="button" onClick={open}
+                className="mr-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold text-on shadow-card transition hover:brightness-110 max-sm:hidden"
+                style={{ background: n.severity === 'critical' ? 'var(--grad-hero)' : n.severity === 'warning' ? 'var(--grad-warm)' : 'rgb(var(--acc))' }}>
+                {action} <ArrowRight size={13} aria-hidden="true" />
+              </button>
+            )}
             <IconTip text={n.read ? 'Marcar como no leída' : 'Marcar como leída'} className="inline-flex">
               <button
                 type="button"

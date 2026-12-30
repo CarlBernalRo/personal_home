@@ -1,3 +1,4 @@
+import { isMoneyMasked } from '@/shared'
 import type { ReactNode } from 'react'
 import { clsx } from 'clsx'
 import type { LucideIcon } from 'lucide-react'
@@ -21,6 +22,7 @@ export const CHART = {
 }
 
 export function compactCOP(n: number): string {
+  if (isMoneyMasked()) return '$ ••'
   const a = Math.abs(n)
   const sign = n < 0 ? '-' : ''
   if (a >= 1_000_000) return `${sign}$${(a / 1_000_000).toFixed(a >= 10_000_000 ? 0 : 1).replace('.', ',')}M`

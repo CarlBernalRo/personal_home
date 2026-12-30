@@ -2,13 +2,14 @@ import type { AppNotification } from '../types/notification';
 import type { DebtLine, VariableBudget, VariableSpend } from '../types/variableBudget';
 import type { MonthEntry } from './fixedExpenses';
 import type { PayDate, PeriodLedger } from './paySchedule';
+import { MONEY_MASK, isMoneyMasked } from './currency';
 
 const DAY_MS = 86_400_000;
 /** Payments due within this many days count as coming up. */
 const SOON_DAYS = 3;
 
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-const cop = (n: number) => `$${Math.round(n).toLocaleString('es-CO')}`;
+const cop = (n: number) => (isMoneyMasked() ? MONEY_MASK : `$${Math.round(n).toLocaleString('es-CO')}`);
 
 /** "hoy", "mañana", "en 3 días" or "hace 2 días". */
 export function relativeDay(date: Date, today: Date): string {
@@ -89,7 +90,7 @@ export function deriveAlerts(i: AlertInput): AppNotification[] {
       key: `fx-overdue|${overdue.map((e) => `${e.fe.id}:${e.hostMonth}`).sort().join(',')}`, zone: 'fijos', severity: 'critical',
       title: overdue.length === 1 ? '1 pago vencido' : `${overdue.length} pagos vencidos`,
       body: `${names}${overdue.length > 3 ? '…' : ''} · ${cop(total)} por pagar.`,
-      link: '/dinero',
+      link: overdue.length === 1 ? `/dinero?pagar=${overdue[0].fe.id}|${overdue[0].hostMonth}` : '/dinero?nuevo=pagar',
     });
   }
   for (const e of owed.filter((x) => x.status === 'due-soon' && x.arrears.length === 0 && x.due)) {
@@ -97,7 +98,7 @@ export function deriveAlerts(i: AlertInput): AppNotification[] {
       key: `fx-soon|${e.fe.id}|${e.hostMonth}`, zone: 'fijos', severity: 'warning',
       title: `${e.fe.concept} vence ${relativeDay(e.due!, today)}`,
       body: `${cop(e.total)} · ${(e.fe.autoDebit ?? []).length > 0 ? 'se debita automáticamente si tienes el saldo' : 'recuerda pagarlo'}.`,
-      link: '/dinero',
+      link: `/dinero?pagar=${e.fe.id}|${e.hostMonth}`,
     });
   }
 

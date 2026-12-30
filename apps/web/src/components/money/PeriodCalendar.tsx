@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { addDays, format, startOfDay, startOfWeek } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { clsx } from 'clsx'
-import { amountFor, formatCOP, ownPaidAmount } from '@/shared'
+import { amountFor, formatCOP, isMoneyMasked, ownPaidAmount } from '@/shared'
 import { STATUS_META, entryDisplayDate, entryStatusKey } from '@/components/fixed/status'
 import { flowKind, worst, type FlowItem, type TimelineEntry } from './MoneyTimeline'
 
@@ -10,6 +10,7 @@ const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 
 /** 1.441.000 → "1,4 M"; 64.300 → "64 mil"; 4.200 → "4,2 mil": short enough for a calendar cell. */
 export function shortCOP(v: number): string {
+  if (isMoneyMasked()) return '••'
   const a = Math.abs(v)
   const t = (n: number) => n.toFixed(1).replace('.', ',').replace(/,0$/, '')
   if (a >= 1_000_000) return `${t(a / 1_000_000)} M`
@@ -20,6 +21,7 @@ export function shortCOP(v: number): string {
 
 /** Even shorter, for a phone's cell: "1,5M", "220k". */
 function tinyCOP(v: number): string {
+  if (isMoneyMasked()) return '••'
   const a = Math.abs(v)
   if (a >= 1_000_000) return `${(a / 1_000_000).toFixed(1).replace('.', ',').replace(/,0$/, '')}M`
   if (a >= 1000) return `${Math.round(a / 1000)}k`

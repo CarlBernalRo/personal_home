@@ -567,6 +567,19 @@ export default function MoneyPage() {
   }
 
   const loading = loadingFixed || salary.loading || !salary.accountsLoaded || household.loading
+  // a notice's "Pagar" opens that very payment (?pagar=expenseId|month); if it is no longer owed, the list of what is
+  const payParam = params.get('pagar')
+  useEffect(() => {
+    if (!payParam || loading) return
+    const [id, m] = payParam.split('|')
+    const hit = rows.find((r) => r.fe.id === id && r.hostMonth === m && r.owed.length > 0)
+    if (hit) setPayEntry(hit)
+    else setChooser('pagar')
+    const next = new URLSearchParams(params)
+    next.delete('pagar')
+    setParams(next, { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [payParam, loading])
   const framed = 'app-pane rounded-3xl border border-white/[0.14] glass-panel'
   const scrollProps = {
     contentClassName: 'max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 max-lg:!px-0 max-lg:!py-1 lg:py-4 lg:!pl-4 lg:!pr-6',
