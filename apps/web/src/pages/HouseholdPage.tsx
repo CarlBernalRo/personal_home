@@ -1007,15 +1007,24 @@ export default function HouseholdPage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col gap-5 fade-in lg:flex-row lg:h-full lg:min-h-0" role="status" aria-label="Cargando cuentas compartidas">
-        <div className="space-y-4 app-pane rounded-3xl border border-white/[0.14] glass-panel p-4 lg:w-[32%] lg:min-w-[340px] lg:overflow-hidden">
-          <Skeleton className="h-8 w-2/3" />
-          <Skeleton className="h-10 w-full" />
-          <SkeletonList count={3} />
+      <div className="flex flex-col gap-5 fade-in lg:h-full lg:min-h-0" role="status" aria-label="Cargando cuentas compartidas">
+        {/* the face-to-face band: two photos and who owes whom */}
+        <div className="flex items-center gap-4 rounded-3xl p-5 opacity-60" style={{ background: 'var(--grad-hero)' }} aria-hidden="true">
+          <Skeleton className="h-14 w-14 rounded-full !bg-on/25" />
+          <Skeleton className="h-3 w-10 !bg-on/25" />
+          <Skeleton className="h-14 w-14 rounded-full !bg-on/25" />
+          <div className="flex-1 space-y-2"><Skeleton className="h-6 w-64 max-w-full !bg-on/25" /><Skeleton className="h-3 w-40 !bg-on/25" /></div>
         </div>
-        <div className="space-y-4 app-pane rounded-3xl border border-white/[0.14] glass-panel p-4 lg:flex-1 lg:overflow-hidden">
-          <SkeletonBlock figure lines={1} />
-          <SkeletonList count={4} />
+        <div className="flex flex-col gap-5 lg:flex-1 lg:min-h-0 lg:flex-row">
+          <div className="space-y-4 rounded-3xl border border-line bg-s1 p-4 shadow-[var(--shadow-card)] lg:w-[30%] lg:min-w-[320px] lg:overflow-hidden">
+            <Skeleton className="h-6 w-2/3" />
+            <Skeleton className="h-10 w-full rounded-2xl" />
+            <SkeletonList count={3} />
+          </div>
+          <div className="space-y-4 rounded-3xl border border-line bg-s1 p-4 shadow-[var(--shadow-card)] lg:flex-1 lg:overflow-hidden">
+            <div className="flex gap-2"><Skeleton className="h-9 w-32 rounded-full" /><Skeleton className="h-9 w-28 rounded-full" /></div>
+            <SkeletonList count={4} />
+          </div>
         </div>
       </div>
     )

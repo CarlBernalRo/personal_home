@@ -6,7 +6,7 @@ import { useNotifications } from '@/hooks/useNotifications'
 import { useToast } from '@/components/ui/Toast'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { Button } from '@/components/ui/Button'
-import { SkeletonList } from '@/components/ui/Skeleton'
+import { Skeleton, SkeletonList } from '@/components/ui/Skeleton'
 import { NotificationCard } from '@/components/notifications/NotificationCard'
 import { ZONE_ICON, ZONE_LABEL, dateGroup, type DateGroup } from '@/components/notifications/meta'
 
@@ -132,7 +132,10 @@ export default function NotificationsPage() {
       </div>
 
       {loading && notifications.length === 0 ? (
-        <SkeletonList count={4} />
+        <div className="space-y-3" role="status" aria-label="Cargando avisos">
+          <div className="flex items-center gap-3"><Skeleton className="h-2.5 w-2.5 rounded-full" /><Skeleton className="h-4 w-24" /><Skeleton className="h-px flex-1" /></div>
+          <SkeletonList count={4} />
+        </div>
       ) : visible.length === 0 ? (
         <div className="rounded-3xl border border-line bg-s1 px-6 py-14 text-center shadow-card">
           <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl text-on shadow-card" style={{ background: 'var(--grad-hero)' }}><BellOff size={26} aria-hidden="true" /></span>

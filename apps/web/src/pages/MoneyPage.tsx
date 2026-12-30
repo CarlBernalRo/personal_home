@@ -11,7 +11,7 @@ import {
   PlusCircle,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { Skeleton, SkeletonBlock, SkeletonList } from '@/components/ui/Skeleton'
+import { Skeleton, SkeletonBlock, SkeletonCalendar, SkeletonDays, SkeletonList } from '@/components/ui/Skeleton'
 import { SegmentedBar } from '@/components/ui/SegmentedBar'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { MobileBlockTitle, MobileSectionBar, useMobileSections } from '@/components/ui/MobileSections'
@@ -706,7 +706,14 @@ export default function MoneyPage() {
       {/* The period in one band: each kind is a tile that filters the list; the net closes the band */}
       <section aria-label="El período en números" className={clsx('flex-shrink-0', sections.only('resumen'))}>
         {loading ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-[88px] rounded-2xl" />)}</div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" aria-hidden="true">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div key={i} className="flex h-[88px] flex-col justify-between rounded-2xl border border-line bg-s1 px-4 pb-3 pt-4 shadow-card">
+                <Skeleton className="h-3 w-20" /><Skeleton className="h-5 w-24" />
+              </div>
+            ))}
+            <div className="col-span-2 h-[88px] rounded-2xl opacity-60 max-sm:order-first sm:col-span-1" style={{ background: 'var(--grad-hero)' }} />
+          </div>
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             {summaryRows.map((r) => {
@@ -855,7 +862,7 @@ export default function MoneyPage() {
                 <p className="text-[11px] text-t3">{tabNow === 'days' ? 'Lo más reciente arriba' : 'Sin fecha ni valor fijo'}</p>
               </div>
               <CurvedScrollContainer className="lg:flex-1 lg:min-h-0" {...scrollProps} corners="both">
-                {loading ? <SkeletonList count={5} /> : tabNow === 'occasional' ? (
+                {loading ? <SkeletonDays count={3} /> : tabNow === 'occasional' ? (
                   <div className="space-y-3">
                     <p className="flex items-center gap-2 rounded-xl border border-dashed border-warn/50 bg-warn/10 px-3 py-2 text-xs text-t1">
                       <PlusCircle size={15} className="flex-shrink-0 text-warn" aria-hidden="true" />
@@ -911,7 +918,7 @@ export default function MoneyPage() {
                 </div>
               )}
               <CurvedScrollContainer className="lg:flex-1 lg:min-h-0" {...scrollProps} corners="both">
-                {loading ? <SkeletonList count={5} /> : mode === 'period' ? (
+                {loading ? <SkeletonCalendar /> : mode === 'period' ? (
                   <PeriodCalendar
                     bounds={bounds}
                     entries={entries}
