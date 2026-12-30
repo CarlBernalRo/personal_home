@@ -73,7 +73,7 @@ export default function ReportsPage() {
   function openPeriod(i: number) { setFocus(i); setTab('gastos') }
 
   return (
-    <div className="space-y-4 max-w-[1280px] mx-auto">
+    <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-t1 sm:text-3xl">Reportes</h1>

@@ -123,8 +123,22 @@ export function FreeHero({ data }: { data: DashboardData }) {
   const lastDay = new Date(bounds.end.getTime() - DAY_MS)
   const pay = outlook?.projection.nextPay
   const daysToPay = pay ? differenceInCalendarDays(pay.date, today) : null
-  const R = 26
-  const C = 2 * Math.PI * R
+  const daysLeft = Math.max(1, total - day + 1)
+  // what the period's money is already spoken for: everything but what is still free
+  const used = Math.max(0, available - left)
+  const timePct = (day / total) * 100
+  const usedPct = available > 0 ? (used / available) * 100 : 0
+  const perDay = left / daysLeft
+  const spentPerDay = (ledger.additionalSpent + ledger.variableSpent) / day
+  const owedFixed = data.entries.filter((e) => e.owed.length > 0)
+  const pendingFixed = owedFixed.reduce((n, e) => n + e.total, 0)
+  const pendingCount = owedFixed.length
+  const payText = daysToPay === null ? '' : daysToPay <= 0 ? ' Hoy es día de pago.' : daysToPay === 1 ? ' El sueldo llega mañana.' : ` El sueldo llega en ${daysToPay} días.`
+  const pace = left < 0
+    ? `Con el ${Math.round(timePct)}% del período ya está comprometido todo el sueldo: para cerrar en cero faltan ${money(-left)}.${payText}`
+    : usedPct > timePct + 15
+      ? `El dinero va más rápido que el tiempo: llevas el ${Math.round(timePct)}% del período y ya está comprometido el ${Math.round(usedPct)}%.${payText}`
+      : `Vas a buen ritmo: el ${Math.round(timePct)}% del período y el ${Math.round(usedPct)}% del sueldo comprometido.${payText}`
 
   return (
     <section className="relative flex h-full flex-col justify-between gap-4 overflow-hidden rounded-3xl bg-[image:var(--grad-hero)] p-5 text-on shadow-[0_24px_48px_-24px_rgb(214_31_105/0.9)] sm:p-6">
@@ -138,15 +152,39 @@ export function FreeHero({ data }: { data: DashboardData }) {
       <p className="mt-2 text-sm text-on/85">de {money(available)} que entraron este período</p>
       </div>
 
-      <div className="flex items-center gap-3 rounded-2xl bg-white/15 p-3">
-        <svg width="60" height="60" viewBox="0 0 60 60" className="flex-shrink-0 -rotate-90" aria-hidden="true">
-          <circle cx="30" cy="30" r={R} fill="none" stroke="rgb(255 255 255 / 0.25)" strokeWidth="6" />
-          <circle cx="30" cy="30" r={R} fill="none" stroke="#ffb020" strokeWidth="6" strokeLinecap="round" strokeDasharray={`${(day / total) * C} ${C}`} />
-        </svg>
-        <p className="text-sm leading-snug text-on">
-          <b>Día {day} de {total}.</b>{' '}
-          {daysToPay === null ? '' : daysToPay <= 0 ? 'Hoy es día de pago.' : daysToPay === 1 ? 'El sueldo llega mañana.' : `El sueldo llega en ${daysToPay} días.`}
-        </p>
+      {/* The pace of the period: how much of the time has gone by against how much of the money is already
+          spoken for, and three figures that say what that means day to day */}
+      <div className="space-y-3 rounded-2xl bg-white/15 p-3.5">
+        <div className="space-y-2">
+          {[
+            { k: 'Tiempo del período', v: timePct, hint: `día ${day} de ${total}` },
+            { k: 'Sueldo comprometido', v: usedPct, hint: `${money(used)} de ${money(available)}` },
+          ].map((b) => (
+            <div key={b.k}>
+              <div className="mb-1 flex items-baseline justify-between gap-2 text-xs">
+                <span className="font-semibold text-on/90">{b.k}</span>
+                <span className="tabular-nums text-on/80">{b.hint} · <b className="text-on">{Math.round(b.v)}%</b></span>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-black/20">
+                <span className="grow-x block h-full rounded-full bg-on" style={{ width: `${Math.min(100, b.v)}%` }} />
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="text-sm leading-snug text-on">{pace}</p>
+        <dl className="grid grid-cols-3 gap-2">
+          {[
+            { k: perDay > 0 ? 'Puedes gastar por día' : 'Margen por día', v: money(Math.max(0, perDay)) },
+            { k: 'Gastas por día', v: money(spentPerDay), sub: 'en adicionales' },
+            { k: 'Fijos por pagar', v: money(pendingFixed), sub: `${pendingCount} ${pendingCount === 1 ? 'pago' : 'pagos'}` },
+          ].map((x) => (
+            <div key={x.k} className="min-w-0 rounded-xl bg-black/15 px-2.5 py-2">
+              <dt className="truncate text-[11px] text-on/80">{x.k}</dt>
+              <dd className="truncate font-display text-base font-bold tabular-nums">{x.v}</dd>
+              {x.sub && <dd className="truncate text-[10px] text-on/70">{x.sub}</dd>}
+            </div>
+          ))}
+        </dl>
       </div>
 
       {/* where the period's money went, on a card of its own so the colours are the same as in every other chart */}

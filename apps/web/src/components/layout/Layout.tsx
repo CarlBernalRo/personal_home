@@ -6,14 +6,14 @@ import { LayoutDashboard, CircleDollarSign, UsersRound, Wallet, User, LogOut, Sh
 import { clsx } from 'clsx'
 import { Fragment, useRef, useState, useEffect } from 'react'
 import { useAuth } from '@/hooks/useAuth'
-import { useSession } from '@/hooks/useSession'
+import { SESSION_DURATION, useSession } from '@/hooks/useSession'
 import { useDisplayName } from '@/hooks/useDisplayName'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { Modal } from '@/components/ui/Modal'
 import { logout } from '@/lib/auth'
 import { ToastProvider } from '@/components/ui/Toast'
 import { AppLogo } from '@/components/ui/AppLogo'
-import { SessionClock, SESSION_STATES, sessionStateOf } from '@/components/layout/SessionClock'
+import { SESSION_STATES, sessionStateOf } from '@/components/layout/SessionClock'
 import { ConfirmProvider } from '@/components/ui/ConfirmDialog'
 import { NotificationsProvider } from '@/hooks/useNotifications'
 import { useAutoDebits } from '@/hooks/useAutoDebits'
@@ -49,24 +49,34 @@ const BASE_NAV: NavItemDef[] = [
 const ADMIN_NAV: NavItemDef = { to: '/usuarios', label: 'Usuarios', icon: ShieldCheck }
 const TITLES: Record<string, string> = { '/perfil': 'Perfil', '/notificaciones': 'Notificaciones', '/pendientes': 'Pendientes', '/reportes': 'Reportes', '/usuarios': 'Usuarios' }
 
-function SessionTimer({ onlyWhenLow = false }: { onlyWhenLow?: boolean }) {
+/**
+ * The session's time as the ring around the profile photo: it empties as the hour runs out and turns amber, orange and
+ * red near the end. In the last 5 minutes the minutes left show beside it, so the warning can't be missed.
+ */
+function SessionRing({ children }: { children: React.ReactNode }) {
   const { formatted, remaining } = useSession()
   const state = sessionStateOf(remaining)
   const { color, label } = SESSION_STATES[state]
-
-  // the phone header is small: the countdown shows only when the session is about to end
-  if (onlyWhenLow && remaining > 5 * 60 * 1000) return null
-
+  const fraction = Math.min(1, Math.max(0, remaining / SESSION_DURATION))
+  const R = 19
+  const C = 2 * Math.PI * R
+  const low = remaining <= 5 * 60 * 1000
   return (
-    <div
-      role="timer"
-      aria-label={`${label}: ${formatted} restantes`}
-      className="flex items-center gap-1.5 rounded-full border py-0.5 pl-1 pr-2.5 font-mono text-xs font-semibold tabular-nums transition-colors"
-      style={{ color, borderColor: color + '55', backgroundColor: color + '18' }}
-    >
-      <SessionClock remaining={remaining} size={22} />
-      <span>{formatted}</span>
-    </div>
+    <span className="relative inline-flex items-center" role="timer" aria-label={`${label}: ${formatted} restantes`} title={`${label} · ${formatted}`}>
+      <svg viewBox="0 0 44 44" className="pointer-events-none absolute -inset-[4px] h-[calc(100%+8px)] w-[calc(100%+8px)] -rotate-90" aria-hidden="true">
+        <circle cx="22" cy="22" r={R} fill="none" stroke="rgb(var(--line))" strokeWidth="2.5" />
+        <circle
+          cx="22" cy="22" r={R} fill="none" stroke={state === 'ok' ? 'rgb(var(--acc))' : color} strokeWidth="2.5" strokeLinecap="round"
+          strokeDasharray={`${fraction * C} ${C}`} className={clsx('transition-[stroke-dasharray] duration-1000', state === 'critical' && 'animate-pulse')}
+        />
+      </svg>
+      {children}
+      {low && (
+        <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full px-1.5 font-mono text-[9px] font-bold leading-4 text-white shadow" style={{ background: color }} aria-hidden="true">
+          {formatted}
+        </span>
+      )}
+    </span>
   )
 }
 
@@ -114,9 +124,9 @@ function ProfileMenu() {
         aria-label={`Menú de ${displayName}`}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex items-center rounded-full p-0.5 transition hover:ring-2 hover:ring-acc/50"
+        className="flex items-center rounded-full p-1 transition hover:bg-s2"
       >
-        <UserPhoto name={displayName} photoURL={user?.photoURL} sizeClass="w-8 h-8" />
+        <SessionRing><UserPhoto name={displayName} photoURL={user?.photoURL} sizeClass="w-8 h-8" /></SessionRing>
       </button>
       {open && isMobile && (
         <Modal open onClose={() => setOpen(false)} title={displayName}>
@@ -189,7 +199,6 @@ export default function Layout() {
             <BalanceVisibilityToggle variant="mobile" />
             <PendingMovementsLink variant="sidebar" tipPlacement="top" />
             <NotificationBell variant="sidebar" tipPlacement="top" />
-            <span className="ml-1 hidden lg:block"><SessionTimer /></span>
             <span className="ml-1"><ProfileMenu /></span>
           </div>
         </header>
@@ -205,7 +214,6 @@ export default function Layout() {
               <span className="min-w-0 truncate font-display text-base font-bold tracking-tight text-t1">{title}</span>
             </div>
             <div className="flex flex-shrink-0 items-center gap-1.5 text-t2">
-              <SessionTimer onlyWhenLow />
               <BalanceVisibilityToggle variant="mobile" />
               <PendingMovementsLink />
               <NotificationBell variant="mobile" />
