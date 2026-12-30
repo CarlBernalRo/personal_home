@@ -54,13 +54,19 @@ export function PeriodSchedule({ data }: { data: DashboardData }) {
     list.scrollTop = Math.max(0, row.offsetTop - list.offsetTop - 12)
   }, [stops.length])
 
+  // the period's money so far, and what is still ahead
+  const sum = (pick: (d: Day) => Item[]) => stops.reduce((n, d) => n + pick(d).filter(counts).reduce((m, i) => m + i.amount, 0), 0)
+  const came = sum((d) => d.income)
+  const went = sum((d) => [...d.fixed, ...d.additional, ...d.occasional, ...d.household].filter((i) => !i.planned))
+  const ahead = sum((d) => [...d.fixed, ...d.occasional, ...d.household].filter((i) => i.planned))
+
   const present = TRACKS.filter((t) => stops.some((d) => d[t.track].length > 0))
   const label = period
     ? `${format(from, 'd MMM', { locale: es })} – ${format(addDays(to, -1), 'd MMM', { locale: es })}`
     : 'Este mes'
 
   return (
-    <Tile title="Cronograma del período" link={{ to: '/dinero', label: 'Mi dinero' }} className="flex flex-col lg:max-h-[calc(100vh-7rem)]">
+    <Tile title="Cronograma del período" link={{ to: '/dinero', label: 'Mi dinero' }} className="flex flex-col">
       <p className="-mt-2 mb-3 text-xs text-t3">{label} · toca un día para ver qué tiene</p>
       {present.length > 0 && (
         <ul className="mb-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-t2" aria-label="Tipos">
@@ -76,7 +82,7 @@ export function PeriodSchedule({ data }: { data: DashboardData }) {
       {stops.length === 0 ? (
         <p className="py-6 text-center text-sm text-t3">Aún no hay movimientos en este período.</p>
       ) : (
-        <ol ref={listRef} className="relative -mx-1 min-h-0 flex-1 overflow-y-auto px-1 max-lg:max-h-[420px]">
+        <ol ref={listRef} className="relative -mx-1 mb-3 min-h-0 overflow-y-auto px-1 max-lg:max-h-[420px] lg:max-h-[560px]">
           {/* the spine */}
           <span className="pointer-events-none absolute bottom-2 left-[52px] top-2 w-0.5 rounded-full bg-line" aria-hidden="true" />
           {stops.map((d) => {
@@ -166,6 +172,19 @@ export function PeriodSchedule({ data }: { data: DashboardData }) {
           })}
         </ol>
       )}
+
+      <dl className="mt-auto grid grid-cols-3 gap-2 border-t border-line pt-3 text-center">
+        {[
+          { k: 'Entró', v: came, cls: 'text-pos' },
+          { k: 'Salió', v: went, cls: 'text-t1' },
+          { k: 'Falta pagar', v: ahead, cls: 'text-warn' },
+        ].map((x) => (
+          <div key={x.k} className="rounded-2xl bg-s2 px-2 py-2">
+            <dt className="text-[11px] text-t3">{x.k}</dt>
+            <dd className={clsx('font-display text-sm font-bold tabular-nums', x.cls)}>{money(x.v)}</dd>
+          </div>
+        ))}
+      </dl>
     </Tile>
   )
 }

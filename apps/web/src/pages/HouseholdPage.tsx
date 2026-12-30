@@ -729,7 +729,7 @@ export default function HouseholdPage() {
   const multi = members.length > 2
   // Validated for dark surfaces (dataviz skill, CVD-checked): the previous ad-hoc set failed the
   // dark lightness band on 5 of its 8 hues and collapsed under an all-pairs comparison.
-  const PALETTE = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9', '#e66767']
+  const PALETTE = ['#8b5cf6', '#ea5a32', '#1f8ad6', '#c98500', '#d6338a', '#0f9f7a', '#6366f1', '#e66767']
   const colorOf = (uid: string) => PALETTE[Math.max(0, members.indexOf(uid)) % PALETTE.length]
   const firstNameOf = (uid: string) => memberNames[uid]?.split(' ')[0]
     || (uid.includes('@') ? uid.split('@')[0].replace(/\d+/g, '').replace(/^./, (c: string) => c.toUpperCase()) : 'Integrante')

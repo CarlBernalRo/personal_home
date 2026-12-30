@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { addDays, differenceInCalendarDays, format, isSameDay, startOfDay } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { clsx } from 'clsx'
+import { SERIES } from '@/components/dashboard/shared'
 import { ArrowRight, CircleCheck, TriangleAlert } from 'lucide-react'
 import type { DashboardData } from '@/hooks/useDashboardData'
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
@@ -79,7 +80,7 @@ export function WeekStrip({ items }: { items: Due[] }) {
               <span className="flex h-2 items-center gap-1" aria-hidden="true">
                 {alert && <span className="h-1.5 w-1.5 rounded-full bg-sun" />}
                 {due.slice(0, 3).map((t) => (
-                  <span key={t.key} className={clsx('h-1.5 w-1.5 rounded-full', isToday ? 'bg-on' : t.shared ? 'bg-sky-400' : 'bg-coral')} />
+                  <span key={t.key} className={clsx('h-1.5 w-1.5 rounded-full', isToday && 'bg-on')} style={isToday ? undefined : { background: t.shared ? SERIES.household : SERIES.fixed }} />
                 ))}
               </span>
             </li>
@@ -106,10 +107,10 @@ export function FreeHero({ data }: { data: DashboardData }) {
   const left = ledger.remaining
   const available = income + ledger.carryIn
   const parts = [
-    { key: 'fixed', label: 'Fijos', value: ledger.committed, cls: 'bg-sun' },
-    { key: 'extra', label: 'Adicionales', value: ledger.additionalSpent + ledger.variableSpent, cls: 'bg-coral' },
-    { key: 'reserved', label: 'Reservado', value: ledger.variableReserved, cls: 'bg-[#ffb3d1]' },
-    { key: 'left', label: 'Libre', value: Math.max(0, left), cls: 'bg-on' },
+    { key: 'fixed', label: 'Fijos', value: ledger.committed, color: SERIES.fixed },
+    { key: 'extra', label: 'Adicionales', value: ledger.additionalSpent + ledger.variableSpent, color: SERIES.additional },
+    { key: 'reserved', label: 'Reservado', value: ledger.variableReserved, color: SERIES.reserved },
+    { key: 'left', label: 'Libre', value: Math.max(0, left), color: SERIES.left },
   ]
   const whole = Math.max(parts.reduce((s, p) => s + p.value, 0), available, 1)
   const today = startOfDay(new Date())
@@ -142,20 +143,23 @@ export function FreeHero({ data }: { data: DashboardData }) {
         </p>
       </div>
 
-      <div className="mt-4 flex h-3 overflow-hidden rounded-full bg-black/20" role="img" aria-label={parts.map((p) => `${p.label} ${money(p.value)}`).join(', ')}>
-        {parts.filter((p) => p.value > 0).map((p) => (
-          <span key={p.key} className={clsx('grow-x h-full', p.cls)} style={{ width: `${(p.value / whole) * 100}%` }} />
-        ))}
+      {/* where the period's money went, on a card of its own so the colours are the same as in every other chart */}
+      <div className="mt-4 rounded-2xl bg-s1 p-3 text-t1 shadow-[0_10px_24px_-14px_rgb(0_0_0/0.5)]">
+        <div className="flex h-3 gap-0.5 overflow-hidden rounded-full bg-s3" role="img" aria-label={parts.map((p) => `${p.label} ${money(p.value)}`).join(', ')}>
+          {parts.filter((p) => p.value > 0).map((p) => (
+            <span key={p.key} className="grow-x h-full first:rounded-l-full last:rounded-r-full" style={{ width: `${(p.value / whole) * 100}%`, background: p.color }} />
+          ))}
+        </div>
+        <ul className="mt-2.5 grid grid-cols-1 gap-x-5 gap-y-1 text-sm sm:grid-cols-2">
+          {parts.map((p) => (
+            <li key={p.key} className="flex items-center gap-2">
+              <span className="h-2.5 w-2.5 flex-shrink-0 rounded-full" style={{ background: p.color }} aria-hidden="true" />
+              <span className="text-t2">{p.label}</span>
+              <b className="ml-auto whitespace-nowrap font-semibold tabular-nums">{money(p.value)}</b>
+            </li>
+          ))}
+        </ul>
       </div>
-      <ul className="mt-3 grid grid-cols-1 gap-x-5 gap-y-1.5 text-sm sm:grid-cols-2">
-        {parts.map((p) => (
-          <li key={p.key} className="flex items-center gap-2">
-            <span className={clsx('h-2.5 w-2.5 flex-shrink-0 rounded-sm', p.cls)} aria-hidden="true" />
-            <span className="text-on/90">{p.label}</span>
-            <b className="ml-auto whitespace-nowrap font-semibold tabular-nums">{money(p.value)}</b>
-          </li>
-        ))}
-      </ul>
 
       {notDiscounted > 0 && (
         <p className="mt-4 flex items-start gap-2 rounded-2xl bg-black/20 px-3 py-2 text-xs text-on">
@@ -203,14 +207,14 @@ export function UpcomingTickets({ items }: { items: Due[] }) {
                   <Link
                     to={t.to}
                     className={clsx(
-                      'relative flex items-center gap-3 overflow-hidden rounded-2xl px-3.5 py-3 transition hover:brightness-105',
-                      tone === 'hot' && 'bg-hot text-on',
-                      tone === 'warm' && 'bg-[image:var(--grad-warm)] text-ink',
-                      tone === 'calm' && 'border border-dashed border-sun/60 bg-s2 text-t1',
+                      'relative flex items-center gap-3 overflow-hidden rounded-2xl border bg-s2 py-2.5 pl-4 pr-3.5 text-t1 transition hover:bg-s3',
+                      tone === 'hot' ? 'border-danger/40' : tone === 'warm' ? 'border-warn/40' : 'border-line',
                     )}
                   >
+                    {/* the stripe says how close it is: red late, amber in two days, violet later */}
+                    <span className={clsx('absolute inset-y-0 left-0 w-1', tone === 'hot' ? 'bg-danger' : tone === 'warm' ? 'bg-warn' : 'bg-acc/50')} aria-hidden="true" />
                     <span
-                      className={clsx('flex h-11 w-11 flex-shrink-0 flex-col items-center justify-center rounded-xl leading-none', tone === 'calm' ? 'bg-sun/15 text-t1' : 'bg-black/15')}
+                      className={clsx('flex h-11 w-11 flex-shrink-0 flex-col items-center justify-center rounded-xl leading-none', tone === 'hot' ? 'bg-danger/15 text-danger' : tone === 'warm' ? 'bg-warn/15 text-warn' : 'bg-acc/10 text-acc-fg')}
                       aria-hidden="true"
                     >
                       {t.date ? (
@@ -222,7 +226,7 @@ export function UpcomingTickets({ items }: { items: Due[] }) {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-bold">{t.label}</span>
-                      <span className={clsx('block text-xs font-semibold', tone === 'calm' ? 'text-t3' : 'opacity-90')}>
+                      <span className={clsx('block text-xs font-semibold', tone === 'hot' ? 'text-danger' : tone === 'warm' ? 'text-warn' : 'text-t3')}>
                         {when(t, today)}{t.shared ? ' · Compartido' : ''}
                       </span>
                     </span>
@@ -259,7 +263,7 @@ export function AccountCards({ data }: { data: DashboardData }) {
           return (
             <li
               key={a.id}
-              className="relative flex h-[118px] w-[200px] flex-shrink-0 flex-col justify-between overflow-hidden rounded-2xl p-3.5 text-on shadow-[0_14px_28px_-16px_rgb(0_0_0/0.6)] [text-shadow:0_1px_2px_rgb(0_0_0/0.45)]"
+              className="relative flex h-[118px] min-w-[160px] flex-1 flex-col justify-between overflow-hidden rounded-2xl p-3.5 text-on shadow-[0_14px_28px_-16px_rgb(0_0_0/0.6)] [text-shadow:0_1px_2px_rgb(0_0_0/0.45)]"
               style={{ background: `linear-gradient(135deg, color-mix(in srgb, ${base} 50%, #140b24), color-mix(in srgb, ${base} 30%, #140b24))` } as CSSProperties}
             >
               <span className="absolute -right-6 -top-8 h-24 w-24 rounded-full bg-on/15" aria-hidden="true" />
@@ -302,7 +306,7 @@ export function SharedSummary({ data }: { data: DashboardData }) {
                 <Avatar name={p.name} photoURL={p.photo} color={p.color} size={38} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-bold text-t1">{p.name}</span>
-                  {p.owesMe > 0 && <span className="block text-xs font-semibold text-sky-300">te debe <b className="tabular-nums">{money(p.owesMe)}</b></span>}
+                  {p.owesMe > 0 && <span className="block text-xs font-semibold text-info">te debe <b className="tabular-nums">{money(p.owesMe)}</b></span>}
                   {p.iOwe > 0 && <span className="block text-xs font-semibold text-hot-fg">le debes <b className="tabular-nums">{money(p.iOwe)}</b></span>}
                 </span>
                 <ArrowRight size={16} className="flex-shrink-0 text-t3" aria-hidden="true" />

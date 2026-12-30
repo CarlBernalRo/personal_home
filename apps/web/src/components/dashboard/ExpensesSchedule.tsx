@@ -50,7 +50,7 @@ export interface Item {
 }
 
 /** Sky blue: what moves in the household (abonos paid and debts still to pay). */
-export const HOUSEHOLD = '#38bdf8'
+export const HOUSEHOLD = SERIES.household
 
 /** Green, like "te queda": money that came in. */
 export const INCOME = SERIES.income

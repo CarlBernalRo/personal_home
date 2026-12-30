@@ -28,7 +28,7 @@ interface HouseholdRecords {
  * household-linked expense cost no reads.
  */
 // the same member colours as the household screen (validated for dark surfaces with the dataviz skill)
-const PALETTE = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9', '#e66767']
+const PALETTE = ['#8b5cf6', '#ea5a32', '#1f8ad6', '#c98500', '#d6338a', '#0f9f7a', '#6366f1', '#e66767']
 const memberColor = (members: string[], uid: string) => PALETTE[Math.max(0, members.indexOf(uid)) % PALETTE.length]
 
 export function useHouseholdOwed(enabled: boolean) {

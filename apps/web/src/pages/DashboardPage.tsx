@@ -45,15 +45,18 @@ export default function DashboardPage() {
 
       <WeekStrip items={items} />
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
-        <div className="grid grid-cols-1 gap-4 lg:col-span-8 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-4 lg:col-span-8 xl:grid-cols-2 xl:items-start">
           <div className="xl:col-span-2"><FreeHero data={data} /></div>
           <UpcomingTickets items={items} />
-          <SharedSummary data={data} />
-          <div className="xl:col-span-2"><AccountCards data={data} /></div>
+          {/* who owes whom and where the money is: two short cards stacked beside the payments */}
+          <div className="flex flex-col gap-4">
+            <SharedSummary data={data} />
+            <AccountCards data={data} />
+          </div>
         </div>
-        {/* the period as a vertical line, beside everything else and in view while the page scrolls */}
-        <div className="lg:sticky lg:top-4 lg:col-span-4"><PeriodSchedule data={data} /></div>
+        {/* the period as a vertical line, as tall as everything beside it */}
+        <div className="lg:col-span-4 lg:self-stretch"><PeriodSchedule data={data} /></div>
       </div>
 
       <Link
