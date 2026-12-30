@@ -546,9 +546,9 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
             ['cronologia', 'Cronología', 'Todo lo que pasó, día por día'],
           ] as const).map(([k, label, hint]) => (
             <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)}
-              className={clsx('min-w-0 flex-1 rounded-xl border px-3 py-2 text-left transition sm:flex-none sm:min-w-[11rem]', view === k ? 'border-brand-400/60 bg-brand-500/15' : 'border-white/10 hover:border-white/25')}>
-              <span className={clsx('block text-sm font-semibold', view === k ? 'text-brand-200' : 'text-t1')}>{label}</span>
-              <span className="block text-[10px] leading-snug text-t2">{hint}</span>
+              className={clsx('min-w-0 flex-1 rounded-2xl border px-4 py-2 text-left transition sm:flex-none sm:min-w-[11rem]', view === k ? 'border-transparent bg-acc text-on shadow-card' : 'border-line bg-s1 hover:bg-s2')}>
+              <span className={clsx('block text-sm font-semibold', view === k ? 'text-on' : 'text-t1')}>{label}</span>
+              <span className={clsx('block text-[11px] leading-snug', view === k ? 'text-on/85' : 'text-t2')}>{hint}</span>
             </button>
           ))}
         </div>

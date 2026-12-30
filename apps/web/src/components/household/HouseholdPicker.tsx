@@ -141,12 +141,8 @@ export function HouseholdPicker({
     <div className="fade-in space-y-5 text-t1">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 mb-1 notch-sm bg-white/[0.04] border border-white/[0.08]">
-            <Users size={11} className="text-brand-400" />
-            <span className="font-pixel text-[11px] text-brand-400">Cuentas compartidas</span>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight">¿A cuál grupo quieres entrar?</h1>
-          <p className="text-xs text-t2 mt-1">Un vistazo rápido antes de entrar en el detalle.</p>
+          <h1 className="font-display text-2xl font-bold text-t1">Cuentas compartidas</h1>
+          <p className="text-sm text-t3 mt-1">Cada grupo con lo que falta por pagar y quién lo debe.</p>
         </div>
         {households.length > 0 && (
           <div className="flex gap-2">

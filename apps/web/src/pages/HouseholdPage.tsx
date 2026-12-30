@@ -1037,12 +1037,8 @@ export default function HouseholdPage() {
           <button type="button" onClick={() => handleToggleArchive(activeId as string, false)} className="font-semibold text-brand-300 hover:text-brand-200 whitespace-nowrap">Reactivar</button>
         </div>
       )}
-      <div className="inline-flex items-center gap-1.5 px-2 py-0.5 mb-1 notch-sm bg-white/[0.04] border border-white/[0.08]">
-        <Home size={11} className="text-brand-400" />
-        <span className="font-pixel text-[11px] text-brand-400">Cuentas compartidas</span>
-      </div>
-      <h1 className="text-2xl font-bold tracking-tight break-words">{household.name as string}</h1>
-      <p className="hidden lg:block text-xs text-t2 mt-1">Cuentas compartidas: gastos que se dividen, abonos y cruces entre ustedes.</p>
+      <h1 className="font-display text-2xl font-bold text-t1 break-words">{household.name as string}</h1>
+      <p className="hidden lg:block text-sm text-t3 mt-1">Quién le debe a quién y por qué: gastos que se dividen, abonos y cruces.</p>
     </div>
   )
 
@@ -1232,13 +1228,9 @@ export default function HouseholdPage() {
           <div className={clsx('min-w-0 flex flex-col gap-5 lg:flex-1 lg:min-h-0', mobileView === 'personas' && !selectedDebt && 'max-lg:hidden')}>
             <div className="max-lg:hidden flex flex-wrap items-center justify-between gap-3 flex-shrink-0">
               {!selectedDebt ? (
-                <p className="font-pixel text-[11px] text-brand-400 font-bold">
-                  Historial del grupo
-                </p>
+                <h2 className="font-display text-base font-semibold text-t1">Historial del grupo</h2>
               ) : (
-                <p className="font-pixel text-[11px] text-brand-400 font-bold">
-                  Detalle de deuda
-                </p>
+                <h2 className="font-display text-base font-semibold text-t1">Detalle de la deuda</h2>
               )}
 
               <div className="flex items-center gap-2">{toolsOf(false)}</div>
@@ -1265,7 +1257,7 @@ export default function HouseholdPage() {
                 </CurvedScrollContainer>
               ) : (
                 <>
-                  <div className={clsx('flex-shrink-0 border-b border-white/10 p-5 space-y-3', historyTab === 'movimientos' && 'max-lg:hidden')}>
+                  <div className={clsx('flex-shrink-0 border-b border-line px-5 py-3', historyTab === 'movimientos' && 'max-lg:hidden')}>
                     {debtsLoading ? (
                       <div className="space-y-2" aria-hidden="true">
                         <Skeleton className="h-3 w-44" />
@@ -1273,33 +1265,15 @@ export default function HouseholdPage() {
                         <Skeleton className="h-2 w-full" />
                       </div>
                     ) : (<>
-                    <div className="flex items-end justify-between gap-3">
-                      <div>
-                        <p className="font-pixel text-[11px] text-brand-400 font-bold flex items-center gap-1.5">
-                          Actividad total del grupo
-                          <Tip text="Todo lo que se ha registrado alguna vez, en bruto, antes de restar abonos o cruces — distinto del Balance del grupo, que ya muestra lo pendiente hoy." />
-                        </p>
-                        <p className="text-2xl font-bold font-mono tabular-nums text-brand-300"><AnimatedNumber value={totalGen} format={formatCOP} sensitive={false} fromZero duration={900} /></p>
-                      </div>
-                      <span className="text-xs font-mono text-t2">{allRows.length} {allRows.length === 1 ? 'movimiento' : 'movimientos'}</span>
+                    {/* the group's totals are secondary here: one line, and the report has the detail */}
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-t3">
+                      <span>{allRows.length} {allRows.length === 1 ? 'movimiento' : 'movimientos'} · {formatCOP(totalGen)} registrados · {progress}% ya cubierto</span>
+                      {settlement.toMove > 0 && (
+                        <button type="button" onClick={() => setOpenReport(true)} className="inline-flex items-center gap-1 font-semibold text-warn hover:underline" title="Ver el reporte de cuentas">
+                          {formatCOP(settlement.toMove)} por pagar entre todos
+                        </button>
+                      )}
                     </div>
-                    {totalGen > 0 && (
-                      <div className="space-y-1.5">
-                        <div className="flex flex-wrap items-center justify-between gap-x-3 text-[11px]">
-                          <span className="text-t2 flex items-center gap-1.5">
-                            {formatCOP(covered)} cubierto ({progress}%)
-                            <Tip text={nettedHousehold ? 'De todo lo generado: lo ya pagado, cruzado o compensado (lo que alguien debe se descuenta de lo que le deben).' : 'De todo lo generado: lo ya pagado o cruzado.'} />
-                          </span>
-                          <span className="text-right">
-                            <button type="button" onClick={() => setOpenReport(true)} className="inline-flex items-center gap-1 font-mono font-bold text-amber-300 hover:underline" title="Ver el reporte de cuentas">
-                              {formatCOP(settlement.toMove)} por pagar entre todos
-                            </button>
-                            <Tip text={nettedHousehold ? 'Es lo que realmente tiene que cambiar de manos para que todos queden a mano: este grupo cruzó sus cuentas, así que ya descuenta lo que unos se deben con otros.' : 'Es la suma de lo que cada quien todavía le debe a cada otro, deuda por deuda. Nada se compensa solo: cruzar dos deudas se elige en Caminos.'} />
-                          </span>
-                        </div>
-                        <ProgressBar value={progress} size="sm" />
-                      </div>
-                    )}
                     </>)}
                   </div>
 
@@ -1312,8 +1286,8 @@ export default function HouseholdPage() {
                         aria-selected={historyTab === id}
                         onClick={() => setHistoryTab(id)}
                         className={clsx(
-                          'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition',
-                          historyTab === id ? 'bg-brand-500/20 text-brand-300 border border-brand-500/40' : 'text-t2 border border-transparent hover:bg-white/5 hover:text-t1',
+                          'flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition',
+                          historyTab === id ? 'bg-acc text-on' : 'text-t2 hover:bg-white/5 hover:text-t1',
                         )}
                       >
                         {label}
