@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { moveReminderDate, moveReminderSeries, nextReminderDate, reminderDates } from './reminder'
+import { formatReminderTime, moveReminderDate, moveReminderSeries, nextReminderDate, reminderAlertAt, reminderAlerts, reminderDates } from './reminder'
 
 const d = (y: number, m: number, day: number) => new Date(y, m - 1, day)
 
@@ -54,5 +54,26 @@ describe('moving a reminder and all that follow', () => {
     expect(reminderDates(after, d(2026, 11, 1), d(2027, 4, 1))).toEqual(['2026-11-13', '2026-12-13', '2027-01-14', '2027-02-14', '2027-03-14'])
     const again = { ...after, ...moveReminderSeries(after, '2027-03-14', '2027-03-20') }
     expect(reminderDates(again, d(2026, 12, 1), d(2027, 5, 1))).toEqual(['2026-12-13', '2027-01-14', '2027-02-14', '2027-03-20', '2027-04-20'])
+  })
+})
+
+describe('reminder alerts', () => {
+  it('defaults: 8 a.m. for a plain day; the evening before and 1 hour before for one with an hour', () => {
+    expect(reminderAlerts({})).toEqual(['morning'])
+    expect(reminderAlerts({ time: '06:00' })).toEqual(['day_before', '1h'])
+    // an hour-based alert is dropped when the hour was taken away
+    expect(reminderAlerts({ alerts: ['1h', 'day_before'] })).toEqual(['day_before'])
+  })
+
+  it('works out when each alert goes out (Colombia clock)', () => {
+    const at = (a: Parameters<typeof reminderAlertAt>[2], time?: string) => reminderAlertAt('2027-01-28', time, a)?.toString()
+    expect(at('day_before', '06:00')).toBe(new Date(2027, 0, 27, 19, 0).toString())
+    expect(at('1h', '06:00')).toBe(new Date(2027, 0, 28, 5, 0).toString())
+    expect(at('15m', '00:10')).toBe(new Date(2027, 0, 27, 23, 55).toString())
+    expect(at('morning', '06:00')).toBeUndefined() // already over by 8 a.m.
+    expect(at('morning')).toBe(new Date(2027, 0, 28, 8, 0).toString())
+    expect(at('1h')).toBeUndefined() // no hour
+    expect(formatReminderTime('06:00')).toBe('6:00 a. m.')
+    expect(formatReminderTime('18:30')).toBe('6:30 p. m.')
   })
 })

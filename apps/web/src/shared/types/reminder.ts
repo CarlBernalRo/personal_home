@@ -12,6 +12,10 @@ export interface Reminder {
   notes?: string;
   /** First date, `yyyy-MM-dd` (a calendar day, no time zone). */
   date: string;
+  /** Time of day it happens, `HH:mm` in Colombia (optional: without it, it is just a day). */
+  time?: string;
+  /** When to be told (see REMINDER_ALERTS). Missing: the default for whether it has a time or not. */
+  alerts?: ReminderAlert[];
   /** Repeats every this many months; 0 = only once. */
   every: number;
   /** Family members who see it. */
@@ -33,6 +37,54 @@ export const REMINDER_REPEATS: { value: number; label: string }[] = [
   { value: 6, label: 'Cada 6 meses' },
   { value: 12, label: 'Cada año' },
 ];
+
+/** When a reminder is told: the evening before, the morning of, or some time before its hour (needs `time`). */
+export type ReminderAlert = 'day_before' | 'morning' | '2h' | '1h' | '30m' | '15m' | 'at';
+
+export const REMINDER_ALERTS: { id: ReminderAlert; label: string; needsTime: boolean }[] = [
+  { id: 'day_before', label: 'El día anterior (7 p. m.)', needsTime: false },
+  { id: 'morning', label: 'Ese día a las 8 a. m.', needsTime: false },
+  { id: '2h', label: '2 horas antes', needsTime: true },
+  { id: '1h', label: '1 hora antes', needsTime: true },
+  { id: '30m', label: '30 minutos antes', needsTime: true },
+  { id: '15m', label: '15 minutos antes', needsTime: true },
+  { id: 'at', label: 'A la hora', needsTime: true },
+];
+
+const ALERT_MINUTES: Partial<Record<ReminderAlert, number>> = { '2h': 120, '1h': 60, '30m': 30, '15m': 15, at: 0 };
+
+/** The alerts a reminder uses: its own, or the default (the morning of a plain day; the evening before and 1 h before a timed one). */
+export function reminderAlerts(r: Pick<Reminder, 'time' | 'alerts'>): ReminderAlert[] {
+  // an hour-based alert is dropped when the reminder has no hour (it was taken away later)
+  if (r.alerts) return r.alerts.filter((a) => r.time || ALERT_MINUTES[a] === undefined);
+  return r.time ? ['day_before', '1h'] : ['morning'];
+}
+
+/** "6:00 a. m." for `06:00`. */
+export function formatReminderTime(time: string): string {
+  const [h, m] = time.split(':').map(Number);
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${String(m).padStart(2, '0')} ${h < 12 ? 'a. m.' : 'p. m.'}`;
+}
+
+/**
+ * The moment one alert of the occurrence on `day` (`yyyy-MM-dd`) goes out, as a wall-clock date (read with local getters,
+ * Colombia's clock). null when it makes no sense: a time-based alert without a time, or the 8 a.m. one for something
+ * that is already over by then.
+ */
+export function reminderAlertAt(day: string, time: string | undefined, alert: ReminderAlert): Date | null {
+  const [y, mo, d] = day.split('-').map(Number);
+  const [h, mi] = (time ?? '').split(':').map(Number);
+  const event = time ? new Date(y, mo - 1, d, h, mi) : null;
+  if (alert === 'day_before') return new Date(y, mo - 1, d - 1, 19, 0);
+  if (alert === 'morning') {
+    const at = new Date(y, mo - 1, d, 8, 0);
+    return event && event.getTime() <= at.getTime() ? null : at;
+  }
+  const before = ALERT_MINUTES[alert];
+  if (!event || before === undefined) return null;
+  return new Date(event.getTime() - before * 60_000);
+}
 
 const pad = (n: number) => String(n).padStart(2, '0');
 export const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;

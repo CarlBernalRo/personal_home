@@ -32,13 +32,14 @@ export function subscribeReminders(uid: string, onRows: (rows: Reminder[]) => vo
   return () => { a(); b() }
 }
 
-export type ReminderInput = Pick<Reminder, 'title' | 'date' | 'every' | 'sharedWith'> & { notes?: string }
+export type ReminderInput = Pick<Reminder, 'title' | 'date' | 'every' | 'sharedWith'> & { notes?: string; time?: string; alerts?: Reminder['alerts'] }
 
 export async function addReminder(owner: { uid: string; name: string; photo: string | null }, r: ReminderInput) {
   await addDoc(collection(db, 'reminders'), {
     userId: owner.uid, ownerName: owner.name, ownerPhoto: owner.photo,
     title: r.title.trim(), date: r.date, every: r.every, sharedWith: r.sharedWith,
     ...(r.notes?.trim() ? { notes: r.notes.trim() } : {}),
+    ...(r.time ? { time: r.time } : {}), ...(r.alerts ? { alerts: r.alerts } : {}),
     done: {}, createdAt: serverTimestamp(),
   })
 }
@@ -48,6 +49,8 @@ export async function updateReminder(id: string, r: ReminderInput, restart = fal
   await updateDoc(doc(db, 'reminders', id), {
     title: r.title.trim(), date: r.date, every: r.every, sharedWith: r.sharedWith,
     notes: r.notes?.trim() ? r.notes.trim() : deleteField(),
+    time: r.time ? r.time : deleteField(),
+    alerts: r.alerts ? r.alerts : deleteField(),
     ...(restart ? { moved: deleteField(), history: deleteField() } : {}),
   })
 }

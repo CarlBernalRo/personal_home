@@ -4,7 +4,7 @@
  * no account names, nothing that isn't already shared.
  */
 import {
-  effectiveDue, indexPayments, monthEntries, monthKey, relativeDay, reminderDates, shiftMonth, withAutoPayments,
+  effectiveDue, indexPayments, monthEntries, monthKey, relativeDay, reminderDates, shiftMonth, withAutoPayments, formatReminderTime,
 } from '../../../apps/web/src/shared/index'
 import type { Db, Doc } from './db'
 import { cop, dayShort, esc, quote, rule } from './format'
@@ -68,7 +68,7 @@ export async function familyPending(db: Db, uid: string, today: Date): Promise<s
         if ((r.done as Record<string, unknown> | undefined)?.[k]) continue
         const [y, m, d] = k.split('-').map(Number)
         const at = new Date(y, m - 1, d)
-        rem.push({ at: at.getTime(), text: `• <b>${esc(r.title)}</b> — ${k === dayKey(today) ? 'hoy' : relativeDay(at, today)} (${dayShort(at)})` })
+        rem.push({ at: at.getTime(), text: `• <b>${esc(r.title)}</b> — ${k === dayKey(today) ? 'hoy' : relativeDay(at, today)} (${dayShort(at)}${typeof r.time === 'string' && r.time ? ` · ${formatReminderTime(r.time)}` : ''})` })
       }
     }
     rem.sort((a, b) => a.at - b.at)

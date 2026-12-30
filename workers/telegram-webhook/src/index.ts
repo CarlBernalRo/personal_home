@@ -21,7 +21,7 @@ import { clearFlow, onCallback, onText, onVoice, receiveImage, type FlowDeps } f
 import { transcribe, understand } from './spoken'
 import type { ImageFiles } from './queue'
 import { onActionCallback, onActionText, onPayFixedCallback } from './actions'
-import { saveAutoDebits, sendDailyPending, sendPaydayReminders, sendTelegramAvisos, sendWeeklyClose, type JobName } from './jobs'
+import { DIGEST_HEAD, saveAutoDebits, sendDailyPending, sendPaydayReminders, sendTelegramAvisos, sendWeeklyClose, type JobName } from './jobs'
 import { createTelegram } from './telegram'
 import { EMPTY_EXTRACTED, extractFromImage, type AiRunner } from './vision'
 
@@ -149,8 +149,9 @@ async function noticeCallback(env: Env, uid: string, cb: any) {
   if (!n || n.userId !== uid) { await tg.answer(cb.id, 'Ese aviso ya no existe'); return }
   await db.patch(`notifications/${n.id}`, { read: true })
   await tg.answer(cb.id, '✓ Marcada como leída')
+  // only the pressed button goes: in a grouped message the other notices keep theirs (with what they do)
   const rows = ((cb.message?.reply_markup?.inline_keyboard ?? []) as any[][])
-    .map((row) => row.filter((b) => !String(b.callback_data ?? '').startsWith('n:r:')).map((b) => ({ text: b.text, url: b.url })))
+    .map((row) => row.filter((b) => b.callback_data !== cb.data).map((b) => (b.url ? { text: b.text, url: b.url } : { text: b.text, data: b.callback_data })))
     .filter((row) => row.length > 0)
   await tg.editKeyboard?.(cb.message.chat.id, cb.message.message_id, rows)
 }
@@ -385,8 +386,14 @@ export default {
           const deps = flowDeps(env)
           if (!uid) await deps.tg.answer(cb.id, 'Vincula tu cuenta primero')
           else if (String(cb.data ?? '').startsWith('n:')) await noticeCallback(env, uid, cb)
-          else if (String(cb.data ?? '').startsWith('p:')) await onActionCallback(deps, uid, { id: cb.id, chatId, messageId: cb.message.message_id, data: String(cb.data ?? '') })
-          else if (String(cb.data ?? '').startsWith('x:')) await onPayFixedCallback(deps, uid, { id: cb.id, chatId, messageId: cb.message.message_id, data: String(cb.data ?? '') })
+          else if (/^[px]:/.test(String(cb.data ?? ''))) {
+            // in a grouped message the next steps go in a message of their own: rewriting it would wipe the other notices
+            const grouped = String(cb.message.text ?? '').startsWith(DIGEST_HEAD)
+            const messageId = grouped ? await deps.tg.send(chatId, '⏳', []) : cb.message.message_id
+            const call = { id: cb.id, chatId, messageId, data: String(cb.data ?? '') }
+            if (call.data.startsWith('p:')) await onActionCallback(deps, uid, call)
+            else await onPayFixedCallback(deps, uid, call)
+          }
           else await onCallback(deps, uid, { id: cb.id, chatId, messageId: cb.message.message_id, data: String(cb.data ?? '') })
         } else {
           await handle(env, update.message)

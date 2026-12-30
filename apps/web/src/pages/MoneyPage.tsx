@@ -33,7 +33,7 @@ import {
   deleteAccountAdjustment, getAccountAdjustments, getAccountTransfers, getAllFixedExpensePayments, getFixedExpenses, materializeAutoPayments, updateFixedExpense,
 } from '@/lib/firestore'
 import {
-  ADJUSTMENT_CAUSES, PERSONAL_CATEGORIES, formatCOP, reminderDates, moveReminderDate, moveReminderSeries, moveSeriesDay, type Reminder, indexPayments, monthBounds, monthKey, periodEntries, planAutoPayments, settingsFor, shiftMonth, withAutoPayments,
+  ADJUSTMENT_CAUSES, PERSONAL_CATEGORIES, formatCOP, formatReminderTime, reminderDates, moveReminderDate, moveReminderSeries, moveSeriesDay, type Reminder, indexPayments, monthBounds, monthKey, periodEntries, planAutoPayments, settingsFor, shiftMonth, withAutoPayments,
   type DueOverride, type MonthEntry,
 } from '@/shared'
 import { SalaryPanel } from '@/components/salary/SalaryPanel'
@@ -345,7 +345,7 @@ export default function MoneyPage() {
         const [yy, mo, dd] = k.split('-').map(Number)
         out.push({
           id: `rem|${r.id}|${k}`, kind: 'reminder', date: new Date(yy, mo - 1, dd, 12), concept: r.title, amount: 0, owner,
-          sub: r.every ? 'Recordatorio que se repite' : 'Recordatorio', notes: r.notes, done: !!r.done[k],
+          sub: `${r.time ? `${formatReminderTime(r.time)} · ` : ''}${r.every ? 'Recordatorio que se repite' : 'Recordatorio'}`, notes: r.notes, done: !!r.done[k],
         })
       }
     }
@@ -415,7 +415,7 @@ export default function MoneyPage() {
       const theirs = !!user && r.userId !== user.uid
       if (!wantPerson(theirs ? r.userId : 'me')) return []
       return reminderDates(r, start, end).map((k) => ({
-        key: `rem|${r.id}|${k}`, day: Number(k.slice(8)), title: r.title, done: !!r.done[k],
+        key: `rem|${r.id}|${k}`, day: Number(k.slice(8)), title: r.time ? `${formatReminderTime(r.time)} · ${r.title}` : r.title, done: !!r.done[k],
         owner: theirs ? { name: r.ownerName || 'Familiar', photo: r.ownerPhoto } : undefined,
         date: k,
         moved: Object.values(r.moved ?? {}).includes(k),

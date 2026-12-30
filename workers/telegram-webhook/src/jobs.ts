@@ -12,6 +12,7 @@
 import {
   isPaused, monthKey, autoDebitFloor, buildCalendarPeriods, buildSalaryPeriods, deriveAlerts, FIXED_EXPENSE_CATEGORIES, householdStanding, isScheduleUsable, latestPayDate,
   nextPayDate, PERSONAL_CATEGORIES, periodAt, periodModeOf, planAutoPayments, salaryLedgers, reminderDates, dayKey,
+  reminderAlerts, reminderAlertAt, formatReminderTime, type ReminderAlert,
 } from '../../../apps/web/src/shared/index'
 import { bogotaToday, fixedFor, households } from './commands'
 import type { Db, Doc } from './db'
@@ -150,46 +151,72 @@ export async function createServerNotices(d: JobDeps, users: Doc[], apply = true
 }
 
 /**
- * Reminders due today: one notification for their owner and for each family member they are shared with (whether or
- * not they use Telegram, so the app's bell shows it too). The id carries the date, so each day is told only once.
- * Only between 8 a.m. and 9 p.m. in Colombia.
+ * Reminders, at the moments each one asked for (see REMINDER_ALERTS: the evening before, 8 a.m. that day, or some time
+ * before its hour): one notification for their owner and for each family member it is shared with (whether or not they
+ * use Telegram, so the app's bell shows it too). The id carries the date and the alert, so each is told only once; the
+ * 8 a.m. one keeps the id it always had. Also returns when the next alert is due, so the caller knows when to look again.
  */
-export async function createReminderNotices(d: JobDeps, apply = true): Promise<number> {
+export async function createReminderNotices(d: JobDeps, apply = true): Promise<{ created: number; nextAt: number | null }> {
   const now = clock(d)
-  const hour = new Date(now - BOGOTA_HOURS * HOUR).getUTCHours()
-  if (hour < 8 || hour >= 21) return 0
   const today = bogotaToday(now)
-  const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1)
-  const key = dayKey(today)
+  const from = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1)
+  const until = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 3)
+  // a wall-clock moment in Colombia (built with this machine's UTC getters) → the real instant
+  const real = (frame: Date) => frame.getTime() + BOGOTA_HOURS * HOUR
   let created = 0
+  let nextAt: number | null = null
   for (const r of await d.db.query('reminders').catch(() => [])) {
-    if (!r.date || !reminderDates({ date: r.date as string, every: Number(r.every) || 0, moved: r.moved as Record<string, string> | undefined, history: r.history as { date: string; until: string }[] | undefined }, today, tomorrow).includes(key)) continue
-    if ((r.done as Record<string, unknown> | undefined)?.[key]) continue
-    const people = [r.userId as string, ...((r.sharedWith as string[] | undefined) ?? [])].filter(Boolean)
-    for (const uid of people) {
-      created++
-      if (!apply) continue
-      const owner = uid === r.userId ? '' : ` · de ${r.ownerName || 'tu familia'}`
-      try {
-        await d.db.batch([{
-          create: `notifications/${uid}_${encodeURIComponent(`rem|${r.id}|${key}`)}`,
-          data: {
-            userId: uid, fromUid: r.userId, zone: 'recordatorios', severity: 'warning',
-            title: `Hoy: ${r.title}`, body: `${r.notes ? `${r.notes}
-` : ''}Recordatorio${owner}. Márcalo como hecho en la app.`,
-            // a plain notice (no `derivedKey`: the app does not work these out, so it must not treat it as a solved alert);
-            // the document id alone keeps each day from being told twice
-            link: '/dinero', read: false, createdAt: new Date(now),
-          },
-        }])
-      } catch (e: any) {
-        if (e?.status === 409) { created--; continue }
-        console.error(`reminder ${r.id}:`, e?.message)
+    if (!r.date) continue
+    const time = typeof r.time === 'string' && /^\d{2}:\d{2}$/.test(r.time) ? r.time : undefined
+    const alerts = reminderAlerts({ time, alerts: Array.isArray(r.alerts) ? r.alerts as ReminderAlert[] : undefined })
+    const days = reminderDates({ date: r.date as string, every: Number(r.every) || 0, moved: r.moved as Record<string, string> | undefined, history: r.history as { date: string; until: string }[] | undefined }, from, until)
+    for (const key of days) {
+      if ((r.done as Record<string, unknown> | undefined)?.[key]) continue
+      const [y, mo, dd] = key.split('-').map(Number)
+      const event = time ? real(new Date(y, mo - 1, dd, Number(time.slice(0, 2)), Number(time.slice(3)))) : null
+      for (const alert of alerts) {
+        const at = reminderAlertAt(key, time, alert)
+        if (!at) continue
+        const fire = real(at)
+        if (fire > now) { nextAt = nextAt === null ? fire : Math.min(nextAt, fire); continue }
+        // too late to be useful: past its hour (a little grace for "a la hora"), or the day's evening for a plain one
+        // ("mañana" told the same day would be wrong, so the evening-before one ends that night)
+        const cutoff = alert === 'day_before' ? real(new Date(y, mo - 1, dd - 1, 23, 0)) : alert === 'morning' ? real(new Date(y, mo - 1, dd, 21, 0)) : Infinity
+        const deadline = Math.min(cutoff, event !== null ? event + (alert === 'at' ? 30 * 60_000 : 0) : Infinity)
+        if (now > deadline) continue
+        const hour = time ? ` a las ${formatReminderTime(time)}` : ''
+        const title = alert === 'day_before' ? `Mañana: ${r.title}${hour}`
+          : alert === 'morning' ? `Hoy: ${r.title}${hour}`
+          : alert === 'at' ? `Ahora: ${r.title}${hour}`
+          : `En ${ALERT_WORDS[alert] ?? 'un rato'}: ${r.title}${hour}`
+        const id = alert === 'morning' ? `rem|${r.id}|${key}` : `rem|${r.id}|${key}|${alert}`
+        const people = [r.userId as string, ...((r.sharedWith as string[] | undefined) ?? [])].filter(Boolean)
+        for (const uid of people) {
+          created++
+          if (!apply) continue
+          const owner = uid === r.userId ? '' : ` · de ${r.ownerName || 'tu familia'}`
+          try {
+            await d.db.batch([{
+              create: `notifications/${uid}_${encodeURIComponent(id)}`,
+              data: {
+                userId: uid, fromUid: r.userId, zone: 'recordatorios', severity: 'warning',
+                title, body: `${r.notes ? `${r.notes}\n` : ''}Recordatorio${owner}. Márcalo como hecho en la app.`,
+                // a plain notice (no `derivedKey`: the app does not work these out, so it must not treat it as a solved alert);
+                // the document id alone keeps each alert from being told twice
+                link: '/dinero', read: false, createdAt: new Date(now), eventAt: event !== null ? new Date(event) : null,
+              },
+            }])
+          } catch (e: any) {
+            if (e?.status === 409) { created--; continue }
+            console.error(`reminder ${r.id}:`, e?.message)
+          }
+        }
       }
     }
   }
-  return created
+  return { created, nextAt }
 }
+const ALERT_WORDS: Partial<Record<ReminderAlert, string>> = { '2h': '2 horas', '1h': '1 hora', '30m': '30 minutos', '15m': '15 minutos' }
 
 /**
  * What this job last worked out, so a run only does what changed since (one small document, `system/noticeState`):
@@ -198,7 +225,8 @@ export async function createReminderNotices(d: JobDeps, apply = true): Promise<n
  */
 interface NoticeState {
   users?: Record<string, { key: string; day: string }>
-  reminders?: { key: string; day: string }
+  /** `nextAt`: when the next reminder alert is due (ms), so the reminders are looked at again exactly then. */
+  reminders?: { key: string; day: string; nextAt?: number | null }
   scan?: { key: string; at: number }
 }
 /** The stamps a person's notices depend on (their money, fixed expenses, households, profile and pending movements). */
@@ -231,10 +259,12 @@ export async function sendTelegramAvisos(d: JobDeps & { tg: Telegram; appUrl: st
 
   // reminders: once a day, and again only when someone's reminders changed
   const remindersKey = JSON.stringify(users.map((u) => signals.get(u.id)?.reminders ?? 0))
-  const remindersStale = !state.reminders || state.reminders.day !== day || state.reminders.key !== remindersKey || users.some((u) => !signals.get(u.id))
+  const alertDue = typeof state.reminders?.nextAt === 'number' && now >= state.reminders.nextAt
+  const remindersStale = !state.reminders || alertDue || state.reminders.day !== day || state.reminders.key !== remindersKey || users.some((u) => !signals.get(u.id))
   if (remindersStale) {
-    out.created += await createReminderNotices(d, apply)
-    if (waking) next.reminders = { key: remindersKey, day }
+    const r = await createReminderNotices(d, apply)
+    out.created += r.created
+    next.reminders = { key: remindersKey, day, nextAt: r.nextAt }
   }
 
   // the recent notices are only looked through when some arrived (a stamp moved, or this run made some)
@@ -278,7 +308,10 @@ export async function sendTelegramAvisos(d: JobDeps & { tg: Telegram; appUrl: st
       toSend.push(n)
     }
 
-    const messages: { notices: Doc[]; build: () => Promise<Msg> }[] = toSend.map((n) => ({ notices: [n], build: () => buildNotice(fd, u, n, ctx) }))
+    // several notices at once go out as ONE ordered message (split only if Telegram's size limit forces it)
+    const messages: { notices: Doc[]; build: () => Promise<Msg> }[] = toSend.length > 1
+      ? await digestMessages(fd, u, toSend, ctx)
+      : toSend.map((n) => ({ notices: [n], build: () => buildNotice(fd, u, n, ctx) }))
 
     for (const m of messages) {
       // a digest that cannot be built (the data changed) is sent notice by notice instead
@@ -328,6 +361,62 @@ export async function sendTelegramAvisos(d: JobDeps & { tg: Telegram; appUrl: st
     }
   }
   return out
+}
+
+// ── Grouped notices ──────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Opening line of a grouped message: the button handlers look for it to know the message holds several notices. */
+export const DIGEST_HEAD = '📬 Tus avisos'
+const DIGEST_LIMIT = 3800 // Telegram allows 4096 characters; room for the heading
+const ZONE_ORDER = ['recordatorios', 'fijos', 'sueldo', 'hogar', 'familia', 'gastos']
+const SEVERITY_ORDER = ['critical', 'warning', 'info', 'success']
+const rank = (list: string[], v: unknown) => { const i = list.indexOf(String(v)); return i === -1 ? list.length : i }
+
+/**
+ * Several notices as one message: ordered by section (reminders, fixed payments, salary, shared accounts…), the most
+ * urgent first inside each, a reminder by its hour. Each notice keeps its own text, numbered; its buttons carry the same
+ * number, and the "open the app" links are not repeated. Split in parts only when it would not fit in one message.
+ */
+export async function digestMessages(fd: FormatDeps, u: Doc, notices: Doc[], ctx: Ctx): Promise<{ notices: Doc[]; build: () => Promise<Msg> }[]> {
+  const when = (n: Doc) => (n.eventAt instanceof Date ? n.eventAt.getTime() : n.createdAt instanceof Date ? n.createdAt.getTime() : 0)
+  const ordered = [...notices].sort((a, b) => rank(ZONE_ORDER, a.zone) - rank(ZONE_ORDER, b.zone)
+    || rank(SEVERITY_ORDER, a.severity) - rank(SEVERITY_ORDER, b.severity) || when(a) - when(b))
+  const built: { n: Doc; msg: Msg }[] = []
+  for (const n of ordered) {
+    const msg = await buildNotice(fd, u, n, ctx).catch(() => null)
+    if (msg?.text) built.push({ n, msg })
+  }
+  // parts that fit
+  const parts: { n: Doc; msg: Msg }[][] = [[]]
+  let size = 0
+  for (const b of built) {
+    const len = b.msg.text.length + 8
+    if (size + len > DIGEST_LIMIT && parts[parts.length - 1].length > 0) { parts.push([]); size = 0 }
+    parts[parts.length - 1].push(b)
+    size += len
+  }
+  let counter = 0
+  return parts.filter((p) => p.length > 0).map((part, pi, all) => {
+    const items = part.map((b) => ({ ...b, num: ++counter }))
+    return {
+      notices: items.map((b) => b.n),
+      build: async () => {
+        const head = `<b>${DIGEST_HEAD}</b> · ${notices.length}${all.length > 1 ? ` <i>(parte ${pi + 1} de ${all.length})</i>` : ''}`
+        const text = [head, ...items.map((b) => `\n<b>${b.num}.</b> ${b.msg.text}`)].join('\n')
+        const seen = new Set<string>()
+        const keyboard = items.flatMap((b) => b.msg.keyboard.map((row) => row
+          .filter((btn) => {
+            if (!btn.url) return true
+            if (seen.has(btn.url)) return false
+            seen.add(btn.url)
+            return true
+          })
+          .map((btn) => (btn.url ? btn : { ...btn, text: `${b.num} · ${btn.text}` }))))
+          .filter((row) => row.length > 0)
+        return { text, keyboard, silent: items.every((b) => b.msg.silent) }
+      },
+    }
+  })
 }
 
 // ── Automatic debits ─────────────────────────────────────────────────────────────────────────────────────────────
