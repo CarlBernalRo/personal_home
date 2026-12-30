@@ -492,19 +492,6 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
 
   return (
     <div className="space-y-5 p-4 sm:p-5">
-      {/* where the viewer stands, each direction apart */}
-      <section className="stagger grid grid-cols-2 gap-2">
-        <div className="rounded-xl border border-amber-400/25 bg-amber-500/[0.06] p-3">
-          <p className="text-[11px] font-bold text-amber-300/80">Debes</p>
-          <p className="font-mono text-lg font-bold text-amber-300"><AnimatedNumber value={myOwes.reduce((t, l) => t + l.amount, 0)} format={formatCOP} sensitive={false} fromZero duration={900} /></p>
-          {myOwes.map((l) => <p key={l.to} className="truncate text-[11px] text-t3">a {name(l.to)} · {formatCOP(l.amount)}</p>)}
-        </div>
-        <div className="rounded-xl border border-sky-400/25 bg-sky-500/[0.06] p-3">
-          <p className="text-[11px] font-bold text-sky-300/80">Te deben</p>
-          <p className="font-mono text-lg font-bold text-sky-300"><AnimatedNumber value={myOwed.reduce((t, l) => t + l.amount, 0)} format={formatCOP} sensitive={false} fromZero duration={900} /></p>
-          {myOwed.map((l) => <p key={l.from} className="truncate text-[11px] text-t3">{name(l.from)} · {formatCOP(l.amount)}</p>)}
-        </div>
-      </section>
 
       {/* the paths */}
       <section className="space-y-2">

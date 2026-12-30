@@ -15,6 +15,7 @@ import { Skeleton, SkeletonBlock, SkeletonList } from '@/components/ui/Skeleton'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { MobileSectionBar, useMobileSections } from '@/components/ui/MobileSections'
 import { CurvedScrollContainer } from '@/components/ui/CurvedScrollContainer'
+import { SettleHero } from '@/components/household/SettleHero'
 import { useToast } from '@/components/ui/Toast'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { useAuth } from '@/hooks/useAuth'
@@ -1136,8 +1137,24 @@ export default function HouseholdPage() {
             ]}
           />
 
+          <div className="flex flex-col gap-5 lg:flex-1 lg:min-w-0 lg:min-h-0">
+          {!selectedDebt && !debtsLoading && (
+            <div className={clsx(mobileView !== 'movimientos' && mobileView !== 'personas' && 'max-lg:hidden')}>
+              <SettleHero
+                plan={settlement.plan}
+                nameOf={nameOf}
+                photoOf={photoOf}
+                me={user?.uid ?? ''}
+                movements={allRows.length}
+                total={totalGen}
+                progress={progress}
+                onReport={() => setOpenReport(true)}
+              />
+            </div>
+          )}
+          <div className="flex flex-col gap-5 lg:flex-row lg:flex-1 lg:min-h-0">
           <CurvedScrollContainer
-            className={clsx('lg:w-[32%] lg:min-w-[340px] lg:max-w-[560px] lg:flex-shrink-0 lg:min-h-0', framed, (selectedDebt || mobileView !== 'personas') && 'max-lg:hidden', leftCollapsed && 'lg:hidden')}
+            className={clsx('lg:w-[30%] lg:min-w-[320px] lg:max-w-[480px] lg:flex-shrink-0 lg:min-h-0', framed, (selectedDebt || mobileView !== 'personas') && 'max-lg:hidden', leftCollapsed && 'lg:hidden')}
             {...scrollProps}
           >
             <div className="max-lg:hidden space-y-5">
@@ -1257,26 +1274,6 @@ export default function HouseholdPage() {
                 </CurvedScrollContainer>
               ) : (
                 <>
-                  <div className={clsx('flex-shrink-0 border-b border-line px-5 py-3', historyTab === 'movimientos' && 'max-lg:hidden')}>
-                    {debtsLoading ? (
-                      <div className="space-y-2" aria-hidden="true">
-                        <Skeleton className="h-3 w-44" />
-                        <Skeleton className="h-8 w-52" />
-                        <Skeleton className="h-2 w-full" />
-                      </div>
-                    ) : (<>
-                    {/* the group's totals are secondary here: one line, and the report has the detail */}
-                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-t3">
-                      <span>{allRows.length} {allRows.length === 1 ? 'movimiento' : 'movimientos'} · {formatCOP(totalGen)} registrados · {progress}% ya cubierto</span>
-                      {settlement.toMove > 0 && (
-                        <button type="button" onClick={() => setOpenReport(true)} className="inline-flex items-center gap-1 font-semibold text-warn hover:underline" title="Ver el reporte de cuentas">
-                          {formatCOP(settlement.toMove)} por pagar entre todos
-                        </button>
-                      )}
-                    </div>
-                    </>)}
-                  </div>
-
                   <div className="max-lg:hidden flex-shrink-0 flex items-center gap-1.5 border-b border-white/10 px-5 py-2" role="tablist" aria-label="Vista del historial">
                     {([['movimientos', 'Movimientos', null], ['pagos', 'Pagos', pagosCount], ['mapa', 'Mapa de pagos', null]] as const).map(([id, label, n]) => (
                       <button
@@ -1353,6 +1350,8 @@ export default function HouseholdPage() {
                 </>
               )}
             </div>
+          </div>
+          </div>
           </div>
         </>
       )}
