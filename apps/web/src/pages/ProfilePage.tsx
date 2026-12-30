@@ -108,121 +108,71 @@ export default function ProfilePage() {
     { icon: Send, label: 'Avisos por Telegram', value: (profile as any)?.telegramChatId ? 'Vinculado' : 'Sin vincular', to: 'avisos' },
   ]
 
+  const TILE: Record<Tab, { icon: typeof Wallet; value: string }> = {
+    datos: { icon: User, value: displayName },
+    sueldo: { icon: Wallet, value: salaryText },
+    pagos: { icon: CreditCard, value: accountName((profile as any)?.payAccountId) ?? 'La del último pago' },
+    etiquetas: { icon: Settings, value: 'Para clasificar gastos' },
+    familia: { icon: User, value: 'Quién comparte contigo' },
+    avisos: { icon: Send, value: (profile as any)?.telegramChatId ? 'Telegram vinculado' : 'Sin vincular' },
+  }
+
   return (
-    <div className="flex flex-col gap-5 fade-in text-t1 lg:flex-row lg:h-full lg:min-h-0">
-      <MobileSectionBar
-        label="Secciones del perfil"
-        anchor={sections.anchor}
-        active={sections.active}
-        onOpen={sections.open}
-        sections={[
-          { id: 'perfil', label: 'Perfil', Icon: User },
-          { id: 'ajustes', label: 'Ajustes', Icon: Settings },
-        ]}
-      />
-
-      {/* Left pane: who you are, what you have set up and the session. Fixed on wide screens, stacked on phones. */}
-      <CurvedScrollContainer
-        className={clsx('lg:w-[32%] lg:min-w-[340px] lg:max-w-[560px] lg:flex-shrink-0 lg:min-h-0 app-pane rounded-3xl border border-white/[0.14] glass-panel', leftCollapsed && 'lg:hidden', sections.only('perfil'))}
-        contentClassName="max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 max-lg:!px-0 max-lg:!py-1 lg:py-4 lg:!pl-4 lg:!pr-6"
-        corners="both"
-        borderRadius={24}
-        offset={7}
-        variant="plain"
-        themeColor="brand"
-      >
-        <div className="max-lg:hidden">
-          <h1 className="text-2xl text-t1">Mi perfil</h1>
-          <p className="mt-1 text-sm text-t2">Tus datos, cómo te pagan, tus avisos y cómo se ve la app.</p>
-        </div>
-
-        {/* Avatar + name card */}
-        <div className="rounded-2xl bg-s1 border border-white/10 p-4 sm:p-5 flex items-center gap-4 glow-brand-sm shadow-xl">
-          <UserPhoto name={displayName} photoURL={user?.photoURL} sizeClass="w-14 h-14" textClass="text-lg" />
-          <div className="min-w-0">
-            <p className="text-base font-bold text-t1 truncate">{displayName}</p>
-            {((profile as any)?.firstName || (profile as any)?.lastName) && (
-              <p className="text-xs text-t2 truncate mt-0.5">
-                {[(profile as any)?.firstName, (profile as any)?.lastName].filter(Boolean).join(' ')}
-              </p>
-            )}
-            <p className="text-xs text-t2 truncate font-mono mt-0.5">{user?.email}</p>
-          </div>
-        </div>
-
-        <div>
-          <div className="rounded-2xl border border-white/10 bg-s1 p-4 sm:p-5 space-y-3 shadow-xl">
-            <h2 className="text-base font-display text-t1">Tu configuración</h2>
-            <div className="stagger space-y-1">
-              {summary.map(({ icon: Icon, label, value, to }) => (
-                <button
-                  key={label}
-                  type="button"
-                  onClick={() => { setTab(to); sections.open('ajustes') }}
-                  className="w-full flex items-center justify-between gap-3 rounded-lg px-2 py-2 text-left hover:bg-white/5 transition"
-                >
-                  <span className="flex items-center gap-2 text-xs text-t2 flex-shrink-0">
-                    <Icon size={14} className="text-brand-400" aria-hidden="true" /> {label}
-                  </span>
-                  <span className="text-xs font-mono font-semibold text-t1 truncate text-right">{value}</span>
-                </button>
-              ))}
+    <div className="flex flex-col gap-5 fade-in text-t1 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+      {/* Who you are, and the two things that are about the device: how it looks and the session */}
+      <section aria-label="Tu identidad" className="relative overflow-hidden rounded-3xl p-5 text-on shadow-card sm:p-6" style={{ background: 'var(--grad-hero)' }}>
+        <span className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-on/10" aria-hidden="true" />
+        <div className="relative flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-4 min-w-0">
+            <UserPhoto name={displayName} photoURL={user?.photoURL} sizeClass="w-20 h-20" textClass="text-2xl" className="!ring-4 !ring-on/40" />
+            <div className="min-w-0">
+              <h1 className="truncate text-3xl text-on">{displayName}</h1>
+              {((profile as any)?.firstName || (profile as any)?.lastName) && (
+                <p className="truncate text-sm text-on/85">{[(profile as any)?.firstName, (profile as any)?.lastName].filter(Boolean).join(' ')}</p>
+              )}
+              <p className="truncate text-sm text-on/80">{user?.email}</p>
             </div>
           </div>
-        </div>
-
-        {/* Appearance: the theme follows the user to every device */}
-        <section aria-labelledby="perfil-tema" className="rounded-2xl bg-s1 border border-line p-4 sm:p-5 space-y-3 shadow-card">
-          <h2 id="perfil-tema" className="text-base font-display text-t1">Apariencia</h2>
-          <p className="text-xs text-t2">Se guarda en tu cuenta y te sigue en otros dispositivos.</p>
-          <ThemeSwitch />
-        </section>
-
-        {/* Session */}
-        <div className="rounded-2xl bg-s1 border border-white/10 p-4 sm:p-5 space-y-3 shadow-xl">
-          <h2 className="text-base font-display text-t1">Sesión</h2>
-          <button
-            onClick={handleLogout}
-            className="rounded-xl w-full flex items-center justify-center gap-2 px-4 py-2.5 border border-red-500/30 text-red-400 text-xs font-bold hover:bg-red-500/20 hover:text-red-300 transition interactive-press"
-          >
-            <LogOut size={14} /> Cerrar sesión en este dispositivo
-          </button>
-        </div>
-      </CurvedScrollContainer>
-
-      {/* Right pane: the view tabs stay on top and only the content below scrolls (the same frame as Gastos Fijos) */}
-      <div className={clsx('min-w-0 flex flex-col gap-5 lg:flex-1 lg:min-h-0', sections.only('ajustes'))}>
-        <div className="flex justify-center sm:justify-start flex-shrink-0">
-          <div role="tablist" aria-label="Ajustes del perfil" className="flex gap-1 p-1 bg-s1 border border-line rounded-full text-xs overflow-x-auto scrollbar-none max-w-full">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                role="tab"
-                aria-selected={tab === t.id}
-                onClick={() => setTab(t.id)}
-                className={clsx(
-                  'whitespace-nowrap px-4 py-2 rounded-full font-semibold transition',
-                  tab === t.id ? 'bg-acc text-on' : 'text-t2 hover:text-t1 hover:bg-s2',
-                )}
-              >
-                {t.label}
-              </button>
-            ))}
+          <div className="flex flex-col items-start gap-3 md:items-end">
+            <div className="rounded-full bg-s1 p-0.5 text-t1"><ThemeSwitch /></div>
+            <button onClick={handleLogout} className="inline-flex items-center gap-2 rounded-full bg-on/15 px-4 py-2 text-xs font-bold text-on transition hover:bg-on/25">
+              <LogOut size={14} /> Cerrar sesión en este dispositivo
+            </button>
           </div>
         </div>
+      </section>
 
-        <CurvedScrollContainer
-          className="lg:flex-1 lg:min-h-0 app-pane rounded-3xl border border-white/[0.14] glass-panel"
-          contentClassName="max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 max-lg:!px-0 max-lg:!py-1 lg:py-4 lg:!pl-4 lg:!pr-6"
-          corners="bottom-right"
-          borderRadius={24}
-          offset={7}
-          variant="plain"
-          themeColor="brand"
-        >
+      {/* Every setting as a tile with what it is set to now; the chosen one opens below */}
+      <section aria-labelledby="perfil-ajustes">
+        <h2 id="perfil-ajustes" className="mb-3 text-base font-display text-t1">Tu configuración</h2>
+        <div role="tablist" aria-label="Ajustes del perfil" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+          {TABS.map((t) => {
+            const { icon: Icon, value } = TILE[t.id]
+            const on = tab === t.id
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => setTab(t.id)}
+                className={clsx('flex flex-col items-start gap-3 rounded-2xl border p-4 text-left shadow-card transition', on ? 'border-transparent bg-acc text-on' : 'border-line bg-s1 hover:border-acc/50')}
+              >
+                <span className={clsx('flex h-9 w-9 items-center justify-center rounded-xl', on ? 'bg-on/20' : 'bg-acc/15 text-acc-fg')}><Icon size={17} aria-hidden="true" /></span>
+                <span className="min-w-0 w-full">
+                  <span className="block text-sm font-bold">{t.label}</span>
+                  <span className={clsx('block truncate text-[11px]', on ? 'text-on/85' : 'text-t2')}>{value}</span>
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </section>
+
+      <section aria-label={TABS.find((t) => t.id === tab)?.label} className="rounded-3xl border border-line bg-s1/60 p-4 sm:p-5">
           <div key={tab} className="fade-in space-y-5">
           {tab === 'datos' && (
-            <div className="rounded-2xl bg-s1 border border-white/10 p-5 sm:p-6 space-y-4 shadow-xl">
+            <div className="space-y-4">
               <h2 className="text-base font-display text-t1">Tus datos</h2>
 
               <form onSubmit={handleSubmit(onSave)} className="space-y-4">
@@ -296,8 +246,7 @@ export default function ProfilePage() {
           {tab === 'familia' && <FamilyForm />}
           {tab === 'avisos' && <TelegramForm />}
           </div>
-        </CurvedScrollContainer>
-      </div>
+      </section>
     </div>
   )
 }

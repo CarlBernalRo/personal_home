@@ -60,6 +60,13 @@ export default function NotificationsPage() {
     return out
   }, [visible])
 
+  // the inbox, by how soon each thing needs the user: three lanes instead of a long list
+  const lanes = useMemo(() => {
+    const out = { now: [] as AppNotification[], soon: [] as AppNotification[], fyi: [] as AppNotification[] }
+    for (const n of visible) (n.severity === 'critical' ? out.now : n.severity === 'warning' ? out.soon : out.fyi).push(n)
+    return out
+  }, [visible])
+
   async function handleMarkAll() {
     await markAllRead()
     showToast('Todo marcado como leído', 'success')
@@ -77,7 +84,7 @@ export default function NotificationsPage() {
   return (
     <div className="flex flex-col gap-5 fade-in text-t1 lg:flex-row lg:h-full lg:min-h-0">
       <CurvedScrollContainer
-        className={clsx('lg:w-[32%] lg:min-w-[300px] lg:max-w-[420px] lg:flex-shrink-0 lg:min-h-0 app-pane rounded-3xl border border-white/[0.14] glass-panel', leftCollapsed && 'lg:hidden')}
+        className={clsx('lg:w-[270px] lg:flex-shrink-0 lg:min-h-0 app-pane rounded-3xl border border-white/[0.14] glass-panel', leftCollapsed && 'lg:hidden')}
         contentClassName="max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 max-lg:!px-0 max-lg:!py-1 lg:py-4 lg:!pl-4 lg:!pr-6"
         corners="both"
         borderRadius={24}
@@ -183,6 +190,27 @@ export default function NotificationsPage() {
               {view === 'history' ? 'Aún no hay historial' : filter === 'all' ? 'Todo en orden' : `Sin avisos de ${ZONE_LABEL[filter]}`}
             </p>
             <p className="text-xs text-t2 mt-1 max-w-sm mx-auto">{EMPTY_TEXT[filter]}</p>
+          </div>
+        ) : view === 'active' ? (
+          <div className="grid gap-4 xl:grid-cols-3">
+            {([
+              ['now', 'Hazlo ya', 'Vencido o en riesgo', 'var(--grad-hero)'],
+              ['soon', 'Pronto', 'Vence en los próximos días', 'var(--grad-warm)'],
+              ['fyi', 'Para saber', 'No piden nada de ti', 'rgb(var(--s3))'],
+            ] as const).map(([k, title, hint, bg]) => (
+              <section key={k} aria-label={title} className="flex min-w-0 flex-col gap-3">
+                <header className={clsx('flex items-center justify-between rounded-2xl px-4 py-3 shadow-card', k === 'fyi' ? 'text-t1' : 'text-on')} style={{ background: bg }}>
+                  <span>
+                    <span className="block font-display text-base font-bold">{title}</span>
+                    <span className={clsx('block text-[11px]', k === 'fyi' ? 'text-t2' : 'text-on/85')}>{hint}</span>
+                  </span>
+                  <span className="font-display text-3xl font-bold tabular-nums">{lanes[k].length}</span>
+                </header>
+                {lanes[k].length === 0
+                  ? <p className="rounded-2xl border border-dashed border-line px-4 py-6 text-center text-xs text-t2">Nada aquí</p>
+                  : <div className="stagger space-y-3">{lanes[k].map((n) => <NotificationCard key={n.key} n={n} historical={false} />)}</div>}
+              </section>
+            ))}
           </div>
         ) : (
           GROUPS.filter((g) => grouped[g].length > 0).map((g) => (
