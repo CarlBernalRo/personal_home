@@ -40,7 +40,7 @@ export interface Due {
   shared: boolean
 }
 
-/** Everything with a date that still has to be paid: fixed expenses and group debts, the most urgent first. */
+/** Everything with a date that still has to be paid: fixed expenses and group debts, by date and, on the same day, the biggest first. */
 export function dueItems(data: DashboardData, today = new Date()): Due[] {
   return [
     ...data.entries.filter((e) => e.owed.length > 0).map((e) => ({
@@ -51,7 +51,11 @@ export function dueItems(data: DashboardData, today = new Date()): Due[] {
       key: `hh-${l.id}`, label: l.concept, amount: l.remaining, date: l.dueDate as Date,
       overdue: differenceInCalendarDays(l.dueDate as Date, today) < 0, to: `/hogar?id=${l.householdId}`, shared: true,
     })),
-  ].sort((a, b) => Number(b.overdue) - Number(a.overdue) || (a.date?.getTime() ?? Infinity) - (b.date?.getTime() ?? Infinity))
+  ].sort((a, b) => {
+    const da = a.date ? startOfDay(a.date).getTime() : Infinity
+    const db = b.date ? startOfDay(b.date).getTime() : Infinity
+    return da - db || b.amount - a.amount
+  })
 }
 
 /** The coming week at a glance: a dot under each day that has a payment, red when one of them is late. */
@@ -123,7 +127,8 @@ export function FreeHero({ data }: { data: DashboardData }) {
   const C = 2 * Math.PI * R
 
   return (
-    <section className="relative h-full overflow-hidden rounded-3xl bg-[image:var(--grad-hero)] p-5 text-on shadow-[0_24px_48px_-24px_rgb(214_31_105/0.9)] sm:p-6">
+    <section className="relative flex h-full flex-col justify-between gap-4 overflow-hidden rounded-3xl bg-[image:var(--grad-hero)] p-5 text-on shadow-[0_24px_48px_-24px_rgb(214_31_105/0.9)] sm:p-6">
+      <div>
       <p className="text-sm font-semibold text-on/90">
         {left < 0 ? 'Te falta para cerrar el período' : `Te queda libre hasta el ${format(lastDay, "d 'de' MMMM", { locale: es })}`}
       </p>
@@ -131,8 +136,9 @@ export function FreeHero({ data }: { data: DashboardData }) {
         {left < 0 && '−'}<AnimatedNumber value={Math.abs(left)} format={money} fromZero duration={900} />
       </p>
       <p className="mt-2 text-sm text-on/85">de {money(available)} que entraron este período</p>
+      </div>
 
-      <div className="mt-4 flex items-center gap-3 rounded-2xl bg-white/15 p-3">
+      <div className="flex items-center gap-3 rounded-2xl bg-white/15 p-3">
         <svg width="60" height="60" viewBox="0 0 60 60" className="flex-shrink-0 -rotate-90" aria-hidden="true">
           <circle cx="30" cy="30" r={R} fill="none" stroke="rgb(255 255 255 / 0.25)" strokeWidth="6" />
           <circle cx="30" cy="30" r={R} fill="none" stroke="#ffb020" strokeWidth="6" strokeLinecap="round" strokeDasharray={`${(day / total) * C} ${C}`} />
@@ -144,7 +150,7 @@ export function FreeHero({ data }: { data: DashboardData }) {
       </div>
 
       {/* where the period's money went, on a card of its own so the colours are the same as in every other chart */}
-      <div className="mt-4 rounded-2xl bg-s1 p-3 text-t1 shadow-[0_10px_24px_-14px_rgb(0_0_0/0.5)]">
+            <div className="rounded-2xl bg-s1 p-3 text-t1 shadow-[0_10px_24px_-14px_rgb(0_0_0/0.5)]">
         <div className="flex h-3 gap-0.5 overflow-hidden rounded-full bg-s3" role="img" aria-label={parts.map((p) => `${p.label} ${money(p.value)}`).join(', ')}>
           {parts.filter((p) => p.value > 0).map((p) => (
             <span key={p.key} className="grow-x h-full first:rounded-l-full last:rounded-r-full" style={{ width: `${(p.value / whole) * 100}%`, background: p.color }} />
@@ -162,7 +168,7 @@ export function FreeHero({ data }: { data: DashboardData }) {
       </div>
 
       {notDiscounted > 0 && (
-        <p className="mt-4 flex items-start gap-2 rounded-2xl bg-black/20 px-3 py-2 text-xs text-on">
+        <p className="flex items-start gap-2 rounded-2xl bg-black/20 px-3 py-2 text-xs text-on">
           <TriangleAlert size={15} className="mt-px flex-shrink-0 text-sun" aria-hidden="true" />
           <span>Esta cifra no descuenta <b className="tabular-nums">{money(notDiscounted)}</b> que debes en tus grupos.</span>
         </p>
@@ -181,16 +187,17 @@ function when(t: Due, today: Date): string {
 }
 
 /** What is due in the next week (and anything late), as tickets: the warmer, the closer. */
-export function UpcomingTickets({ items }: { items: Due[] }) {
+/** `fill`: the card is as tall as its column, so every payment of the week is listed and the list scrolls inside. */
+export function UpcomingTickets({ items, fill = false }: { items: Due[]; fill?: boolean }) {
   const money = useMoneyMask()
   const [all, setAll] = useState(false)
   const today = new Date()
   const soon = items.filter((t) => t.overdue || !t.date || differenceInCalendarDays(t.date, today) <= 7)
-  const shown = all ? soon : soon.slice(0, 4)
+  const shown = all || fill ? soon : soon.slice(0, 4)
   const total = soon.reduce((s, t) => s + t.amount, 0)
 
   return (
-    <Tile title="Vienen estos pagos" link={{ to: '/dinero', label: 'Ver todos' }}>
+    <Tile title="Vienen estos pagos" link={{ to: '/dinero', label: 'Ver todos' }} className={fill ? 'flex flex-col lg:h-auto lg:min-h-0 lg:flex-1' : undefined}>
       {soon.length === 0 ? (
         <p className="flex items-center gap-2 rounded-2xl bg-s2 px-3 py-3 text-sm font-semibold text-pos">
           <CircleCheck size={17} aria-hidden="true" /> Nada por pagar en los próximos 7 días.
@@ -198,7 +205,7 @@ export function UpcomingTickets({ items }: { items: Due[] }) {
       ) : (
         <>
           <p className="-mt-1 mb-3 text-xs text-t3">{soon.length} {soon.length === 1 ? 'pago' : 'pagos'} · <b className="tabular-nums text-t2">{money(total)}</b></p>
-          <ul className="space-y-2">
+          <ul className={clsx('space-y-2', fill && 'lg:-mr-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-2')}>
             {shown.map((t) => {
               const d = t.date ? differenceInCalendarDays(t.date, today) : 99
               const tone = t.overdue ? 'hot' : d <= 2 ? 'warm' : 'calm'
@@ -236,7 +243,7 @@ export function UpcomingTickets({ items }: { items: Due[] }) {
               )
             })}
           </ul>
-          {soon.length > 4 && (
+          {!fill && soon.length > 4 && (
             <button type="button" onClick={() => setAll((v) => !v)} className="mt-2 text-xs font-semibold text-acc-fg hover:underline">
               {all ? 'Ver menos' : `Ver los ${soon.length}`}
             </button>

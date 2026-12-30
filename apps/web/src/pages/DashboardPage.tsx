@@ -30,43 +30,39 @@ export default function DashboardPage() {
   const first = name.split(' ')[0]
 
   return (
-    <div className="mx-auto max-w-[1180px] space-y-4 fade-in">
-      <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-        <div>
-          <p className="text-sm text-t3 first-letter:uppercase">{format(new Date(), "EEEE d 'de' MMMM", { locale: es })}</p>
-          <h1 className="font-display text-2xl font-bold text-t1 sm:text-3xl">{greeting()}, {first}</h1>
-        </div>
-      </header>
+    <div className="flex flex-col gap-4 fade-in lg:h-full lg:min-h-0">
+      {/* greeting and the coming week share the first row on wide screens */}
+      <div className="flex flex-shrink-0 flex-col gap-3 xl:flex-row xl:items-center xl:gap-6">
+        <header className="flex flex-shrink-0 items-end justify-between gap-4 xl:block">
+          <div>
+            <p className="text-sm text-t3 first-letter:uppercase">{format(new Date(), "EEEE d 'de' MMMM", { locale: es })}</p>
+            <h1 className="font-display text-2xl font-bold text-t1 sm:text-3xl">{greeting()}, {first}</h1>
+          </div>
+          <Link to="/reportes?vista=periodo" className="inline-flex flex-shrink-0 items-center gap-1.5 text-xs font-semibold text-acc-fg hover:underline xl:mt-1">
+            <ChartPie size={14} aria-hidden="true" /> A dónde se fue el sueldo
+          </Link>
+        </header>
+        <div className="min-w-0 xl:flex-1"><WeekStrip items={items} /></div>
+      </div>
 
       {/* a salary that arrived and is not confirmed yet asks for an action before anything else */}
-      <div className="empty:hidden">
+      <div className="flex-shrink-0 empty:hidden">
         <SalaryPanel variant="pending" salary={data.salary} expenses={data.fixed.expenses} paymentIndex={data.fixed.paymentIndex} />
       </div>
 
-      <WeekStrip items={items} />
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="grid grid-cols-1 gap-4 lg:col-span-8 xl:grid-cols-2 xl:items-start">
-          <div className="xl:col-span-2"><FreeHero data={data} /></div>
-          <UpcomingTickets items={items} />
-          {/* who owes whom and where the money is: two short cards stacked beside the payments */}
-          <div className="flex flex-col gap-4">
-            <SharedSummary data={data} />
-            <AccountCards data={data} />
-          </div>
+      {/* Three columns that fill the screen, each scrolling on its own if it needs to:
+          how the period goes and where the money is · what to pay and who owes whom · the period day by day */}
+      <div className="grid grid-cols-1 gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-12">
+        <div className="flex flex-col gap-4 lg:col-span-7 lg:min-h-0 lg:overflow-y-auto xl:col-span-5 [&>*]:h-auto [&>*]:shrink-0">
+          <div className="lg:flex-1 lg:[&>section]:min-h-full"><FreeHero data={data} /></div>
+          <AccountCards data={data} />
         </div>
-        {/* the period as a vertical line, as tall as everything beside it */}
-        <div className="lg:col-span-4 lg:self-stretch"><PeriodSchedule data={data} /></div>
+        <div className="flex flex-col gap-4 lg:col-span-5 lg:min-h-0 xl:col-span-4 [&>*:last-child]:h-auto [&>*:last-child]:shrink-0">
+          <UpcomingTickets items={items} fill />
+          <SharedSummary data={data} />
+        </div>
+        <div className="lg:col-span-12 lg:min-h-0 xl:col-span-3"><PeriodSchedule data={data} /></div>
       </div>
-
-      <Link
-        to="/reportes?vista=periodo"
-        className="flex items-center gap-3 rounded-3xl border border-dashed border-line px-4 py-3 text-sm text-t2 transition hover:border-acc/50 hover:text-t1"
-      >
-        <ChartPie size={18} className="flex-shrink-0 text-acc-fg" aria-hidden="true" />
-        <span className="flex-1">A dónde se fue el sueldo y cómo vas frente a otros meses</span>
-        <span className="flex-shrink-0 font-semibold text-acc-fg">Reportes</span>
-      </Link>
     </div>
   )
 }
