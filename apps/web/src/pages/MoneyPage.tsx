@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { createPortal } from 'react-dom'
@@ -179,6 +179,9 @@ export default function MoneyPage() {
   const [calMode, setCalMode] = useState<'period' | 'month'>('period')
   const [focusDay, setFocusDay] = useState<{ day: number; n: number } | null>(null)
   const [visibleDay, setVisibleDay] = useState<number | null>(null)
+  // a day picked in the calendar stays marked while the list glides to it (and if the list can't bring it to the top)
+  const pickedAt = useRef(0)
+  const onVisibleDay = useCallback((day: number) => { if (Date.now() - pickedAt.current > 1500) setVisibleDay(day) }, [])
   const navigate = useNavigate()
   useEffect(() => { if (view === 'report') navigate('/reportes?vista=armar', { replace: true }) }, [view, navigate])
   const [kinds, setKinds] = useState<FlowKind[]>(() => {
@@ -826,7 +829,7 @@ export default function MoneyPage() {
                 onClearFilter={clearFilters}
                 accounts={salary.accounts}
                 focusDay={focusDay}
-                onVisibleDay={wide ? setVisibleDay : undefined}
+                onVisibleDay={wide ? onVisibleDay : undefined}
               />
                 )}
               </CurvedScrollContainer>
@@ -858,7 +861,7 @@ export default function MoneyPage() {
                     entries={entries}
                     items={items}
                     activeDay={visibleDay}
-                    onPickDay={(day) => { setVisibleDay(day); setFocusDay((f) => ({ day, n: (f?.n ?? 0) + 1 })); if (!wide) setView('list') }}
+                    onPickDay={(day) => { pickedAt.current = Date.now(); setVisibleDay(day); setFocusDay((f) => ({ day, n: (f?.n ?? 0) + 1 })); if (!wide) setView('list') }}
                   />
                 ) : (
                   <FixedCalendar month={month} expenses={wantPerson('me') ? expenses : []} paymentIndex={paymentIndex} onSelect={setPayEntry} onMove={handleMove} variable={wantPerson('me') ? salary.variable : undefined} cashSpends={wantPerson('me') ? cashSpends : undefined} additional={wantPerson('me') ? calendarAdditional : undefined} onOpenSpend={setSpendDetail} onMoveSpend={handleSpendMove} shared={sharedGroups} onSelectShared={openShared} reminders={calendarReminders} periods={salary.periods} />

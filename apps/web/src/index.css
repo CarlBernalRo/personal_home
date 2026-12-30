@@ -918,4 +918,9 @@ textarea:focus {
 :root[data-theme="light"] [style^="color: rgb(148, 163, 184)"], :root[data-theme="light"] [style*="; color: rgb(148, 163, 184)"] { color: rgb(var(--slate-400)) !important; }
 
 /* Mi dinero: the day the calendar asked for glows for a moment in the list */
-.day-flash { box-shadow: 0 0 0 3px rgb(var(--acc) / 0.55), 0 0 28px -6px rgb(var(--acc) / 0.7); }
+.day-flash {
+  outline: 2px solid rgb(var(--acc) / 0.6);
+  outline-offset: 5px;
+  background-color: rgb(var(--acc) / 0.06);
+  box-shadow: 0 0 0 5px rgb(var(--acc) / 0.06), 0 0 30px -4px rgb(var(--acc) / 0.45);
+}

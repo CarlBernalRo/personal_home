@@ -266,7 +266,7 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
     if (rows.length === 0) return
     const target = rows.reduce((best, r) => (Math.abs(Number(r.dataset.day) - focusDay.day) < Math.abs(Number(best.dataset.day) - focusDay.day) ? r : best))
     const pane = paneOf(ol)
-    const margin = 8
+    const margin = 16 // room for the highlight around the day
     if (pane) pane.scrollTo({ top: pane.scrollTop + target.getBoundingClientRect().top - pane.getBoundingClientRect().top - margin, behavior: 'smooth' })
     else target.scrollIntoView({ behavior: 'smooth', block: 'start' })
     target.classList.add('day-flash')
@@ -341,7 +341,7 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
           return (
             <Fragment key={day}>
               {markerBefore === day && marker}
-              <li data-day={day === NO_DAY ? undefined : day} className="relative grid scroll-mt-36 lg:scroll-mt-2 grid-cols-[3.5rem_1fr] gap-3 rounded-2xl transition-shadow duration-500 sm:grid-cols-[4.25rem_1fr] sm:gap-4">
+              <li data-day={day === NO_DAY ? undefined : day} className="relative grid scroll-mt-36 lg:scroll-mt-2 grid-cols-[3.5rem_1fr] gap-3 rounded-2xl transition-[box-shadow,background-color] duration-500 sm:grid-cols-[4.25rem_1fr] sm:gap-4">
                 {/* the day as a tile: today in the brand gradient, days to come dashed, the top band in the colour of its most urgent item */}
                 {(() => {
                   const isToday = !!date && date.toDateString() === today.toDateString()
