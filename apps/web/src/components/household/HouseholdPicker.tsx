@@ -189,7 +189,7 @@ export function HouseholdPicker({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Buscar grupo"
                 aria-label="Buscar grupo"
-                className="w-full rounded-xl border px-8 py-1.5 text-xs outline-none"
+                className="w-full rounded-xl border px-8 py-1.5 text-xs outline-none focus-visible:border-acc"
               />
               {query && (
                 <button type="button" onClick={() => setQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-t2 hover:text-white" aria-label="Limpiar búsqueda">

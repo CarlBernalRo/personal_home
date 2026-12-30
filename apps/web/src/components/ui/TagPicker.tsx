@@ -64,7 +64,7 @@ export function TagPicker({ value, onChange }: { value: string[]; onChange: (ids
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); create() } if (e.key === 'Escape') setCreating(false) }}
               placeholder="Nueva etiqueta"
               maxLength={30}
-              className="w-32 rounded-full border px-2.5 py-1 text-[11px] outline-none"
+              className="w-32 rounded-full border px-2.5 py-1 text-[11px] outline-none focus-visible:border-acc"
             />
             <button type="button" onClick={create} className="rounded-full bg-brand-500/20 px-2 py-1 text-[11px] font-semibold text-brand-200 hover:bg-brand-500/30">Crear</button>
           </span>
