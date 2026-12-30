@@ -18,7 +18,6 @@ import { useAutoDebits } from '@/hooks/useAutoDebits'
 import { NotificationBell } from '@/components/notifications/NotificationBell'
 import { PendingMovementsPrompt } from '@/components/pending/PendingMovementsPrompt'
 import { PendingMovementsLink } from '@/components/pending/PendingMovementsLink'
-import { PanelCollapseToggle } from '@/components/ui/PanelCollapseToggle'
 import { BalanceVisibilityToggle } from '@/components/ui/BalanceVisibilityToggle'
 import { useFamilySync } from '@/hooks/useFamily'
 import { QuickActionButton, RegisterButton } from '@/components/layout/QuickActions'
@@ -182,7 +181,6 @@ export default function Layout() {
           <div className="flex-1" />
           <RegisterButton />
           <div className="flex flex-shrink-0 items-center gap-1 text-t2">
-            <PanelCollapseToggle variant="mobile" />
             <BalanceVisibilityToggle variant="mobile" />
             <PendingMovementsLink variant="sidebar" tipPlacement="top" />
             <NotificationBell variant="sidebar" tipPlacement="top" />

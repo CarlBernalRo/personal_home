@@ -11,7 +11,6 @@ import { SkeletonBlock, SkeletonList } from '@/components/ui/Skeleton'
 import { CurvedScrollContainer } from '@/components/ui/CurvedScrollContainer'
 import { NotificationCard } from '@/components/notifications/NotificationCard'
 import { ZONE_ICON, ZONE_LABEL, dateGroup, type DateGroup } from '@/components/notifications/meta'
-import { useLayoutStore } from '@/store/layout'
 
 type Filter = 'all' | NotificationZone
 
@@ -38,7 +37,6 @@ const EMPTY_TEXT: Record<Filter, string> = {
 }
 
 export default function NotificationsPage() {
-  const leftCollapsed = useLayoutStore((s) => s.leftCollapsed)
   const { notifications, history, unread, unreadByZone, loading, markAllRead, clearAll, hiddenCount, restoreHidden } = useNotifications()
   const { showToast } = useToast()
   const ask = useConfirm()
@@ -84,7 +82,7 @@ export default function NotificationsPage() {
   return (
     <div className="flex flex-col gap-5 fade-in text-t1 lg:flex-row lg:h-full lg:min-h-0">
       <CurvedScrollContainer
-        className={clsx('lg:w-[270px] lg:flex-shrink-0 lg:min-h-0 app-pane rounded-3xl border border-white/[0.14] glass-panel', leftCollapsed && 'lg:hidden')}
+        className={clsx('lg:w-[270px] lg:flex-shrink-0 lg:min-h-0 app-pane rounded-3xl border border-white/[0.14] glass-panel')}
         contentClassName="max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 max-lg:!px-0 max-lg:!py-1 lg:py-4 lg:!pl-4 lg:!pr-6"
         corners="both"
         borderRadius={24}

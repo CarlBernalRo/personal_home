@@ -17,7 +17,6 @@ import { useToast } from '@/components/ui/Toast'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { useAuth } from '@/hooks/useAuth'
 import { useMoneyMask } from '@/hooks/useMoneyMask'
-import { useLayoutStore } from '@/store/layout'
 import {
   addAccount, getAccounts, updateAccount, deleteAccount,
   addSavingsGoal, getSavingsGoals, updateSavingsGoal, deleteSavingsGoal,
@@ -68,7 +67,6 @@ export default function FinancesPage() {
   const { showToast }  = useToast()
   const ask = useConfirm()
   const cop = useMoneyMask()
-  const leftCollapsed = useLayoutStore((s) => s.leftCollapsed)
   const sections = useMobileSections<'cuentas' | 'ahorros'>('cuentas')
   const [activeTab, setActiveTab] = useState<Tab>('ahorros')
   const navigate = useNavigate()

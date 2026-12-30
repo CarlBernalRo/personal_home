@@ -24,7 +24,6 @@ import { FamilyForm } from '@/components/profile/FamilyForm'
 import { TagsForm } from '@/components/profile/TagsForm'
 import { CurvedScrollContainer } from '@/components/ui/CurvedScrollContainer'
 import { MobileSectionBar, useMobileSections } from '@/components/ui/MobileSections'
-import { useLayoutStore } from '@/store/layout'
 
 const schema = z.object({
   firstName: z.string().max(40).optional(),
@@ -45,7 +44,6 @@ const TABS: { id: Tab; label: string }[] = [
 ]
 
 export default function ProfilePage() {
-  const leftCollapsed      = useLayoutStore((s) => s.leftCollapsed)
   const { user, profile }  = useAuth()
   const setProfile         = useAuthStore((s) => s.setProfile)
   const displayName        = useDisplayName()

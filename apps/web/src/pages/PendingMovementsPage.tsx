@@ -22,7 +22,6 @@ import type { PendingReceipt } from '@/hooks/usePendingReceipts'
 import { PendingContributionsCard } from '@/components/household/PendingContributionsCard'
 import { HOUSEHOLD_DEBT_CATEGORIES, PERSONAL_CATEGORIES, formatCOP } from '@/shared'
 import type { PendingMovement, PendingKind } from '@/shared'
-import { useLayoutStore } from '@/store/layout'
 import { useFamily } from '@/hooks/useFamily'
 import { useDisplayName } from '@/hooks/useDisplayName'
 import { forwardToFamily } from '@/lib/family'
@@ -285,7 +284,6 @@ function ReceiptCard({ r, accounts, onDone }: { r: PendingReceipt; accounts: (Ac
 
 /** The movements prepared in Telegram: each one is confirmed (it becomes a real record) or discarded here. */
 export default function PendingMovementsPage() {
-  const leftCollapsed = useLayoutStore((s) => s.leftCollapsed)
   const { items, receipts, contributions, counts, loading, refresh } = usePendingMovements()
   const { showToast } = useToast()
   const ask = useConfirm()
@@ -328,7 +326,7 @@ export default function PendingMovementsPage() {
   return (
     <div className="flex flex-col gap-5 fade-in text-t1 lg:flex-row lg:h-full lg:min-h-0">
       <CurvedScrollContainer
-        className={clsx('lg:w-[32%] lg:min-w-[300px] lg:max-w-[420px] lg:flex-shrink-0 lg:min-h-0 app-pane rounded-3xl border border-white/[0.14] glass-panel', leftCollapsed && 'lg:hidden')}
+        className={clsx('lg:w-[32%] lg:min-w-[300px] lg:max-w-[420px] lg:flex-shrink-0 lg:min-h-0 app-pane rounded-3xl border border-white/[0.14] glass-panel')}
         contentClassName="max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 max-lg:!px-0 max-lg:!py-1 lg:py-4 lg:!pl-4 lg:!pr-6"
         corners="both"
         borderRadius={24}

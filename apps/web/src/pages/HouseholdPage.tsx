@@ -20,7 +20,6 @@ import { useToast } from '@/components/ui/Toast'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { useAuth } from '@/hooks/useAuth'
 import { useAuthStore } from '@/store/auth'
-import { useLayoutStore } from '@/store/layout'
 import { saveAttachment } from '@/lib/attachments'
 import { useDisplayName } from '@/hooks/useDisplayName'
 import {
@@ -78,7 +77,6 @@ export default function HouseholdPage() {
   const myDisplayName          = useDisplayName()
   const { showToast }          = useToast()
   const ask = useConfirm()
-  const leftCollapsed = useLayoutStore((s) => s.leftCollapsed)
 
   const [households, setHouseholds]   = useState<any[]>([])
   const [activeId, setActiveId]       = useState<string | null>(null)
@@ -1154,7 +1152,7 @@ export default function HouseholdPage() {
           )}
           <div className="flex flex-col gap-5 lg:flex-row lg:flex-1 lg:min-h-0">
           <CurvedScrollContainer
-            className={clsx('lg:w-[30%] lg:min-w-[320px] lg:max-w-[480px] lg:flex-shrink-0 lg:min-h-0', framed, (selectedDebt || mobileView !== 'personas') && 'max-lg:hidden', leftCollapsed && 'lg:hidden')}
+            className={clsx('lg:w-[30%] lg:min-w-[320px] lg:max-w-[480px] lg:flex-shrink-0 lg:min-h-0', framed, (selectedDebt || mobileView !== 'personas') && 'max-lg:hidden')}
             {...scrollProps}
           >
             <div className="max-lg:hidden space-y-5">
