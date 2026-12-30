@@ -860,3 +860,59 @@ textarea:focus {
 @media (prefers-reduced-motion: reduce) {
   .living-glow { animation-name: livingBreath; animation-duration: 9s; }
 }
+
+/* Light theme: status colours passed inline as pastel hex (#fbbf24, #f87171…) are too pale on white. Text set that way
+   takes the theme-aware shade of the same palette instead, so ~25 components read well without touching each one. */
+:root[data-theme="light"] [style^="color: rgb(254, 202, 202)"], :root[data-theme="light"] [style*="; color: rgb(254, 202, 202)"] { color: rgb(var(--red-200)) !important; }
+:root[data-theme="light"] [style^="color: rgb(252, 165, 165)"], :root[data-theme="light"] [style*="; color: rgb(252, 165, 165)"] { color: rgb(var(--red-300)) !important; }
+:root[data-theme="light"] [style^="color: rgb(248, 113, 113)"], :root[data-theme="light"] [style*="; color: rgb(248, 113, 113)"] { color: rgb(var(--red-400)) !important; }
+:root[data-theme="light"] [style^="color: rgb(254, 215, 170)"], :root[data-theme="light"] [style*="; color: rgb(254, 215, 170)"] { color: rgb(var(--orange-200)) !important; }
+:root[data-theme="light"] [style^="color: rgb(253, 186, 116)"], :root[data-theme="light"] [style*="; color: rgb(253, 186, 116)"] { color: rgb(var(--orange-300)) !important; }
+:root[data-theme="light"] [style^="color: rgb(251, 146, 60)"], :root[data-theme="light"] [style*="; color: rgb(251, 146, 60)"] { color: rgb(var(--orange-400)) !important; }
+:root[data-theme="light"] [style^="color: rgb(253, 230, 138)"], :root[data-theme="light"] [style*="; color: rgb(253, 230, 138)"] { color: rgb(var(--amber-200)) !important; }
+:root[data-theme="light"] [style^="color: rgb(252, 211, 77)"], :root[data-theme="light"] [style*="; color: rgb(252, 211, 77)"] { color: rgb(var(--amber-300)) !important; }
+:root[data-theme="light"] [style^="color: rgb(251, 191, 36)"], :root[data-theme="light"] [style*="; color: rgb(251, 191, 36)"] { color: rgb(var(--amber-400)) !important; }
+:root[data-theme="light"] [style^="color: rgb(254, 240, 138)"], :root[data-theme="light"] [style*="; color: rgb(254, 240, 138)"] { color: rgb(var(--yellow-200)) !important; }
+:root[data-theme="light"] [style^="color: rgb(253, 224, 71)"], :root[data-theme="light"] [style*="; color: rgb(253, 224, 71)"] { color: rgb(var(--yellow-300)) !important; }
+:root[data-theme="light"] [style^="color: rgb(250, 204, 21)"], :root[data-theme="light"] [style*="; color: rgb(250, 204, 21)"] { color: rgb(var(--yellow-400)) !important; }
+:root[data-theme="light"] [style^="color: rgb(217, 249, 157)"], :root[data-theme="light"] [style*="; color: rgb(217, 249, 157)"] { color: rgb(var(--lime-200)) !important; }
+:root[data-theme="light"] [style^="color: rgb(190, 242, 100)"], :root[data-theme="light"] [style*="; color: rgb(190, 242, 100)"] { color: rgb(var(--lime-300)) !important; }
+:root[data-theme="light"] [style^="color: rgb(163, 230, 53)"], :root[data-theme="light"] [style*="; color: rgb(163, 230, 53)"] { color: rgb(var(--lime-400)) !important; }
+:root[data-theme="light"] [style^="color: rgb(187, 247, 208)"], :root[data-theme="light"] [style*="; color: rgb(187, 247, 208)"] { color: rgb(var(--green-200)) !important; }
+:root[data-theme="light"] [style^="color: rgb(134, 239, 172)"], :root[data-theme="light"] [style*="; color: rgb(134, 239, 172)"] { color: rgb(var(--green-300)) !important; }
+:root[data-theme="light"] [style^="color: rgb(74, 222, 128)"], :root[data-theme="light"] [style*="; color: rgb(74, 222, 128)"] { color: rgb(var(--green-400)) !important; }
+:root[data-theme="light"] [style^="color: rgb(167, 243, 208)"], :root[data-theme="light"] [style*="; color: rgb(167, 243, 208)"] { color: rgb(var(--emerald-200)) !important; }
+:root[data-theme="light"] [style^="color: rgb(110, 231, 183)"], :root[data-theme="light"] [style*="; color: rgb(110, 231, 183)"] { color: rgb(var(--emerald-300)) !important; }
+:root[data-theme="light"] [style^="color: rgb(52, 211, 153)"], :root[data-theme="light"] [style*="; color: rgb(52, 211, 153)"] { color: rgb(var(--emerald-400)) !important; }
+:root[data-theme="light"] [style^="color: rgb(153, 246, 228)"], :root[data-theme="light"] [style*="; color: rgb(153, 246, 228)"] { color: rgb(var(--teal-200)) !important; }
+:root[data-theme="light"] [style^="color: rgb(94, 234, 212)"], :root[data-theme="light"] [style*="; color: rgb(94, 234, 212)"] { color: rgb(var(--teal-300)) !important; }
+:root[data-theme="light"] [style^="color: rgb(45, 212, 191)"], :root[data-theme="light"] [style*="; color: rgb(45, 212, 191)"] { color: rgb(var(--teal-400)) !important; }
+:root[data-theme="light"] [style^="color: rgb(165, 243, 252)"], :root[data-theme="light"] [style*="; color: rgb(165, 243, 252)"] { color: rgb(var(--cyan-200)) !important; }
+:root[data-theme="light"] [style^="color: rgb(103, 232, 249)"], :root[data-theme="light"] [style*="; color: rgb(103, 232, 249)"] { color: rgb(var(--cyan-300)) !important; }
+:root[data-theme="light"] [style^="color: rgb(34, 211, 238)"], :root[data-theme="light"] [style*="; color: rgb(34, 211, 238)"] { color: rgb(var(--cyan-400)) !important; }
+:root[data-theme="light"] [style^="color: rgb(186, 230, 253)"], :root[data-theme="light"] [style*="; color: rgb(186, 230, 253)"] { color: rgb(var(--sky-200)) !important; }
+:root[data-theme="light"] [style^="color: rgb(125, 211, 252)"], :root[data-theme="light"] [style*="; color: rgb(125, 211, 252)"] { color: rgb(var(--sky-300)) !important; }
+:root[data-theme="light"] [style^="color: rgb(56, 189, 248)"], :root[data-theme="light"] [style*="; color: rgb(56, 189, 248)"] { color: rgb(var(--sky-400)) !important; }
+:root[data-theme="light"] [style^="color: rgb(191, 219, 254)"], :root[data-theme="light"] [style*="; color: rgb(191, 219, 254)"] { color: rgb(var(--blue-200)) !important; }
+:root[data-theme="light"] [style^="color: rgb(147, 197, 253)"], :root[data-theme="light"] [style*="; color: rgb(147, 197, 253)"] { color: rgb(var(--blue-300)) !important; }
+:root[data-theme="light"] [style^="color: rgb(96, 165, 250)"], :root[data-theme="light"] [style*="; color: rgb(96, 165, 250)"] { color: rgb(var(--blue-400)) !important; }
+:root[data-theme="light"] [style^="color: rgb(199, 210, 254)"], :root[data-theme="light"] [style*="; color: rgb(199, 210, 254)"] { color: rgb(var(--indigo-200)) !important; }
+:root[data-theme="light"] [style^="color: rgb(165, 180, 252)"], :root[data-theme="light"] [style*="; color: rgb(165, 180, 252)"] { color: rgb(var(--indigo-300)) !important; }
+:root[data-theme="light"] [style^="color: rgb(129, 140, 248)"], :root[data-theme="light"] [style*="; color: rgb(129, 140, 248)"] { color: rgb(var(--indigo-400)) !important; }
+:root[data-theme="light"] [style^="color: rgb(221, 214, 254)"], :root[data-theme="light"] [style*="; color: rgb(221, 214, 254)"] { color: rgb(var(--violet-200)) !important; }
+:root[data-theme="light"] [style^="color: rgb(196, 181, 253)"], :root[data-theme="light"] [style*="; color: rgb(196, 181, 253)"] { color: rgb(var(--violet-300)) !important; }
+:root[data-theme="light"] [style^="color: rgb(167, 139, 250)"], :root[data-theme="light"] [style*="; color: rgb(167, 139, 250)"] { color: rgb(var(--violet-400)) !important; }
+:root[data-theme="light"] [style^="color: rgb(233, 213, 255)"], :root[data-theme="light"] [style*="; color: rgb(233, 213, 255)"] { color: rgb(var(--purple-200)) !important; }
+:root[data-theme="light"] [style^="color: rgb(216, 180, 254)"], :root[data-theme="light"] [style*="; color: rgb(216, 180, 254)"] { color: rgb(var(--purple-300)) !important; }
+:root[data-theme="light"] [style^="color: rgb(192, 132, 252)"], :root[data-theme="light"] [style*="; color: rgb(192, 132, 252)"] { color: rgb(var(--purple-400)) !important; }
+:root[data-theme="light"] [style^="color: rgb(245, 208, 254)"], :root[data-theme="light"] [style*="; color: rgb(245, 208, 254)"] { color: rgb(var(--fuchsia-200)) !important; }
+:root[data-theme="light"] [style^="color: rgb(240, 171, 252)"], :root[data-theme="light"] [style*="; color: rgb(240, 171, 252)"] { color: rgb(var(--fuchsia-300)) !important; }
+:root[data-theme="light"] [style^="color: rgb(232, 121, 249)"], :root[data-theme="light"] [style*="; color: rgb(232, 121, 249)"] { color: rgb(var(--fuchsia-400)) !important; }
+:root[data-theme="light"] [style^="color: rgb(251, 207, 232)"], :root[data-theme="light"] [style*="; color: rgb(251, 207, 232)"] { color: rgb(var(--pink-200)) !important; }
+:root[data-theme="light"] [style^="color: rgb(249, 168, 212)"], :root[data-theme="light"] [style*="; color: rgb(249, 168, 212)"] { color: rgb(var(--pink-300)) !important; }
+:root[data-theme="light"] [style^="color: rgb(244, 114, 182)"], :root[data-theme="light"] [style*="; color: rgb(244, 114, 182)"] { color: rgb(var(--pink-400)) !important; }
+:root[data-theme="light"] [style^="color: rgb(254, 205, 211)"], :root[data-theme="light"] [style*="; color: rgb(254, 205, 211)"] { color: rgb(var(--rose-200)) !important; }
+:root[data-theme="light"] [style^="color: rgb(253, 164, 175)"], :root[data-theme="light"] [style*="; color: rgb(253, 164, 175)"] { color: rgb(var(--rose-300)) !important; }
+:root[data-theme="light"] [style^="color: rgb(251, 113, 133)"], :root[data-theme="light"] [style*="; color: rgb(251, 113, 133)"] { color: rgb(var(--rose-400)) !important; }
+:root[data-theme="light"] [style^="color: rgb(203, 213, 225)"], :root[data-theme="light"] [style*="; color: rgb(203, 213, 225)"] { color: rgb(var(--slate-300)) !important; }
+:root[data-theme="light"] [style^="color: rgb(148, 163, 184)"], :root[data-theme="light"] [style*="; color: rgb(148, 163, 184)"] { color: rgb(var(--slate-400)) !important; }

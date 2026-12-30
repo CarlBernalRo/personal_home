@@ -259,10 +259,10 @@ export function AccountCards({ data }: { data: DashboardData }) {
           return (
             <li
               key={a.id}
-              className="relative flex h-[118px] w-[200px] flex-shrink-0 flex-col justify-between overflow-hidden rounded-2xl p-3.5 text-on shadow-[0_14px_28px_-16px_rgb(0_0_0/0.6)]"
-              style={{ background: `linear-gradient(135deg, ${base}, color-mix(in srgb, ${base} 55%, #140b24))` } as CSSProperties}
+              className="relative flex h-[118px] w-[200px] flex-shrink-0 flex-col justify-between overflow-hidden rounded-2xl p-3.5 text-on shadow-[0_14px_28px_-16px_rgb(0_0_0/0.6)] [text-shadow:0_1px_2px_rgb(0_0_0/0.45)]"
+              style={{ background: `linear-gradient(135deg, color-mix(in srgb, ${base} 50%, #140b24), color-mix(in srgb, ${base} 30%, #140b24))` } as CSSProperties}
             >
-              <span className="absolute -right-6 -top-8 h-24 w-24 rounded-full bg-white/15" aria-hidden="true" />
+              <span className="absolute -right-6 -top-8 h-24 w-24 rounded-full bg-on/15" aria-hidden="true" />
               <span className="relative truncate text-sm font-bold">{a.name}</span>
               <span className="relative">
                 <span className="block text-[11px] font-semibold text-on/80">Saldo</span>

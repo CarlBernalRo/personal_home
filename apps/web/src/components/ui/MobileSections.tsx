@@ -80,7 +80,7 @@ export function MobileSectionBar<T extends string>({ sections, active, onOpen, a
     <>
       <div ref={anchor} className="lg:hidden h-0 scroll-mt-2" aria-hidden="true" />
       <div className="lg:hidden sticky top-0 z-20 -mx-3 -my-2 px-3 py-2 bg-canvas/90 backdrop-blur-md">
-        <div role="tablist" aria-label={label} className="relative flex gap-1 overflow-x-auto no-scrollbar rounded-full border border-white/10 bg-s1 p-1">
+        <div role="tablist" aria-label={label} className="relative flex gap-1 overflow-x-auto no-scrollbar rounded-full border border-line bg-s1 p-1">
           {sections.map(({ id, label: name, Icon, badge }) => {
             const on = active === id
             return (
@@ -96,11 +96,11 @@ export function MobileSectionBar<T extends string>({ sections, active, onOpen, a
                   if (!on || !el || !bar) return
                   if (el.offsetLeft < bar.scrollLeft || el.offsetLeft + el.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = el.offsetLeft - 8
                 }}
-                className={clsx('flex min-h-[36px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-semibold transition-colors', on ? 'bg-sky-500 text-on shadow' : 'text-t2 active:bg-white/10')}
+                className={clsx('flex min-h-[36px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-semibold transition-colors', on ? 'bg-acc text-on shadow' : 'text-t2 active:bg-white/10')}
               >
                 {sections.length < 4 && <Icon size={14} aria-hidden="true" />}
                 <span>{name}</span>
-                {badge != null && badge > 0 && <span className="font-mono text-[10px] opacity-75">{badge}</span>}
+                {badge != null && badge > 0 && <span className="font-mono text-[11px] opacity-75">{badge}</span>}
               </button>
             )
           })}

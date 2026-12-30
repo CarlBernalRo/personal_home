@@ -252,7 +252,7 @@ export default function FinancesPage() {
         onOpen={sections.open}
         sections={[
           { id: 'cuentas', label: 'Cuentas', Icon: Landmark, badge: accounts.length },
-          { id: 'ahorros', label: 'Ahorros', Icon: PiggyBank, badge: goals.length },
+          { id: 'ahorros', label: 'Metas y traslados', Icon: PiggyBank },
         ]}
       />
 
