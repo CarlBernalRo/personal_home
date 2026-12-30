@@ -649,7 +649,7 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
                 data-drop-day={day ?? undefined}
                 className={clsx(
                   'relative flex flex-col gap-1 min-w-0 min-h-[64px] sm:min-h-[116px] p-1 sm:p-1.5 border-b border-r border-white/[0.06] transition-all duration-150',
-                  day === null && 'bg-black/25',
+                  day === null && 'bg-s2/70',
                   day !== null && weekend && 'bg-white/[0.02]',
                   day !== null && drag && !over && 'bg-white/[0.025]',
                   isToday && 'bg-brand-500/[0.08] ring-1 ring-inset ring-brand-400/50 shadow-[inset_0_0_22px_-8px_rgba(82,182,154,0.55)]',

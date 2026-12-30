@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { clsx } from 'clsx'
 import {
-  ArrowLeftRight, Banknote, Scale, BarChart3, Bell, CalendarDays, Heart, CalendarPlus, ChevronLeft, ChevronRight, LayoutGrid, List, PieChart, Plus, RotateCcw, Settings, ShoppingBag, Wallet, X,
+  ArrowLeftRight, Banknote, Scale, Bell, CalendarDays, Heart, CalendarPlus, ChevronLeft, ChevronRight, LayoutGrid, List, Plus, RotateCcw, Settings, ShoppingBag, Wallet, X,
   CalendarClock,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
@@ -17,7 +17,8 @@ import { MobileBlockTitle, MobileSectionBar, useMobileSections } from '@/compone
 import { CurvedScrollContainer } from '@/components/ui/CurvedScrollContainer'
 import { MultiSelect } from '@/components/ui/MultiSelect'
 import { Disclosure } from '@/components/ui/Disclosure'
-import { BalanceRiver } from '@/components/money/BalanceRiver'
+import { PeriodCalendar } from '@/components/money/PeriodCalendar'
+import { useIsWide } from '@/hooks/useIsWide'
 import { AppIcon } from '@/components/ui/AppIcon'
 import { useToast } from '@/components/ui/Toast'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
@@ -28,7 +29,6 @@ import { useDefaultAccount } from '@/hooks/useDefaultAccount'
 import { useHouseholdOwed } from '@/hooks/useHouseholdOwed'
 import { useMyHouseholds } from '@/hooks/useMyHouseholds'
 import { FIXED_DATA_CHANGED } from '@/hooks/useAutoDebits'
-import { useLayoutStore } from '@/store/layout'
 import { usePeriodStore } from '@/store/period'
 import {
   deleteAccountAdjustment, getAccountAdjustments, getAccountTransfers, getAllFixedExpensePayments, getFixedExpenses, materializeAutoPayments, updateFixedExpense,
@@ -55,7 +55,6 @@ import { IncomeFormModal } from '@/components/money/IncomeFormModal'
 import { SpendDetailModal } from '@/components/money/SpendDetailModal'
 import { MovementDetailModal } from '@/components/money/MovementDetailModal'
 import { SharedFixedModal } from '@/components/money/SharedFixedModal'
-import { MoneyReport } from '@/components/money/MoneyReport'
 import { ReminderDetailModal, ReminderFormModal } from '@/components/money/ReminderModals'
 import { syncFixedHouseholdShares } from '@/lib/fixedHousehold'
 import { saveReminderMove, subscribeReminders } from '@/lib/reminders'
@@ -84,10 +83,9 @@ export default function MoneyPage() {
   const salary = useSalary()
   const household = useHouseholdOwed(true)
   const householdList = useMyHouseholds(true)
-  const leftCollapsed = useLayoutStore((s) => s.leftCollapsed)
   const [params, setParams] = useSearchParams()
   // on phones one section at a time; arriving with a filter in the URL (an account, a kind) goes straight to the movements
-  const sections = useMobileSections<'resumen' | 'movimientos' | 'analisis'>(params.get('tipo') || params.get('cuenta') ? 'movimientos' : 'resumen')
+  const sections = useMobileSections<'resumen' | 'movimientos'>(params.get('tipo') || params.get('cuenta') ? 'movimientos' : 'resumen')
   const { family } = useFamily()
   const myDisplay = useDisplayName()
   // what family members share with me, and the fixed expenses I am split with in a household (I may pay those): they
@@ -177,6 +175,12 @@ export default function MoneyPage() {
     if (v === 'list') next.delete('vista'); else next.set('vista', v === 'config' ? 'config' : v === 'report' ? 'reporte' : 'calendario')
     setParams(next, { replace: true })
   }
+  const wide = useIsWide()
+  const [calMode, setCalMode] = useState<'period' | 'month'>('period')
+  const [focusDay, setFocusDay] = useState<{ day: number; n: number } | null>(null)
+  const [visibleDay, setVisibleDay] = useState<number | null>(null)
+  const navigate = useNavigate()
+  useEffect(() => { if (view === 'report') navigate('/reportes?vista=armar', { replace: true }) }, [view, navigate])
   const [kinds, setKinds] = useState<FlowKind[]>(() => {
     const t = params.get('tipo') as FlowKind | null
     return t && FLOW_KINDS.some((k) => k.id === t) ? [t] : []
@@ -562,32 +566,6 @@ export default function MoneyPage() {
     { kind: 'household', label: 'Abonos al grupo', value: householdTotal, sign: '−' },
   ]
 
-  // the river at the top: the current period only (it walks back from what the accounts hold today)
-  const river = (() => {
-    if (month !== salaryMonth || !outlook?.projection || !bounds) return null
-    const now = Date.now()
-    const from = bounds.start.getTime()
-    const past = [
-      ...allItems
-        .filter((i) => !i.owner && !i.history && !i.cash && i.kind !== 'transfer' && i.kind !== 'reminder' && i.amount !== 0)
-        .map((i) => ({ date: i.date, amount: i.amount, label: i.concept })),
-      ...payments
-        .filter((p: any) => p.accountId && !p.paidBy)
-        .map((p: any) => ({ date: new Date(p.paymentDate), amount: -(p.paidAmount || 0), label: p.concept ?? 'Pago fijo' })),
-    ].filter((m) => m.date.getTime() >= from && m.date.getTime() <= now)
-    const ahead = outlook.projection.outflows.map((o) => ({ date: o.date, amount: -o.amount, label: o.concept }))
-    return { start: bounds.start, end: outlook.projection.nextPay.date, cash: outlook.cash, past, ahead, reserved: outlook.projection.reserved }
-  })()
-
-  // the side rail: the salary split in envelopes; each one filters the list to its kind
-  const envelopes: { kind: FlowKind; title: string; big: number; sign: '+' | '−' | ''; line: string; fill: number }[] = [
-    { kind: 'fixed', title: 'Fijos', big: fixedOwed, sign: '', line: `${paidCount} de ${rows.length} pagados · por pagar`, fill: fixedPaid + fixedOwed > 0 ? fixedPaid / (fixedPaid + fixedOwed) : 0 },
-    { kind: 'additional', title: 'Adicionales', big: additionalTotal, sign: '−', line: catSummary.slice(0, 2).map((c) => c.label).join(' · ') || 'Sin gastos adicionales', fill: additionalTotal > 0 ? 1 : 0 },
-    { kind: 'occasional', title: 'Ocasionales', big: outlook?.projection?.reserved ?? 0, sign: '', line: `reservado · gastado ${formatCOP(occasionalTotal)}`, fill: occasionalTotal + (outlook?.projection?.reserved ?? 0) > 0 ? occasionalTotal / (occasionalTotal + (outlook?.projection?.reserved ?? 0)) : 0 },
-    { kind: 'income', title: 'Ingresos', big: incomeTotal, sign: '+', line: 'entraron este período', fill: 1 },
-    ...(householdTotal > 0 ? [{ kind: 'household' as FlowKind, title: 'Abonos al grupo', big: householdTotal, sign: '−' as const, line: 'pagado a tus grupos', fill: 1 }] : []),
-  ]
-
   const registerOptions = [
     { label: 'Gasto adicional', hint: 'Almuerzo, compras, salidas…', icon: ShoppingBag, color: flowKind('additional').color, onClick: () => setSpendForm({ editing: null }) },
     { label: 'Ingreso', hint: 'Bono, venta, trabajo extra…', icon: Banknote, color: flowKind('income').color, onClick: () => setIncomeOpen(true) },
@@ -629,7 +607,6 @@ export default function MoneyPage() {
         sections={[
           { id: 'resumen', label: 'Resumen', Icon: LayoutGrid },
           { id: 'movimientos', label: 'Movimientos', Icon: List },
-          { id: 'analisis', label: 'Análisis', Icon: PieChart },
         ]}
       />
 
@@ -637,11 +614,11 @@ export default function MoneyPage() {
       <header className={clsx('flex flex-col gap-3 flex-shrink-0 lg:flex-row lg:items-end lg:justify-between', sections.only('movimientos'))}>
         <div className="max-lg:hidden">
           <h1 className="font-display text-2xl font-bold text-t1">Mi dinero</h1>
-          <p className="mt-1 text-sm text-t2">Lo que entró y salió en el período, y lo que falta por pagar.</p>
+          <p className="mt-1 text-sm text-t2">Lo que entró y salió en el período: a la izquierda día por día, a la derecha en el calendario.</p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-3 flex-shrink-0 sm:flex-nowrap lg:justify-end">
-          <div className="flex gap-1 p-1 basis-full justify-center sm:basis-auto sm:justify-self-start bg-s1 border border-line rounded-full text-xs" role="group" aria-label="Vista">
-            {([['list', 'Lista', List], ['calendar', 'Calendario', CalendarDays], ['report', 'Reporte', BarChart3]] as const).map(([id, label, Icon]) => (
+          <div className="flex gap-1 p-1 basis-full justify-center sm:basis-auto sm:justify-self-start bg-s1 border border-line rounded-full text-xs lg:hidden" role="group" aria-label="Vista">
+            {([['list', 'Lista', List], ['calendar', 'Calendario', CalendarDays]] as const).map(([id, label, Icon]) => (
               <button
                 key={id}
                 type="button"
@@ -661,7 +638,7 @@ export default function MoneyPage() {
               </button>
               <span className="min-w-[150px] text-center">
                 <span className="block text-sm font-semibold capitalize">{monthLabel}</span>
-                {(view === 'list' || view === 'report') && bounds.period && (
+                {bounds.period && (
                   <span className="block text-[10px] text-t2">
                     {format(bounds.start, 'd MMM', { locale: es })} al {format(new Date(bounds.end.getTime() - 86_400_000), 'd MMM', { locale: es })}
                   </span>
@@ -694,12 +671,7 @@ export default function MoneyPage() {
 
       </header>
 
-      {river ? (
-        <div className={clsx('flex-shrink-0', sections.only('resumen'))}>
-          <BalanceRiver start={river.start} end={river.end} today={new Date()} cash={river.cash} past={river.past} ahead={river.ahead} reserved={river.reserved} />
-        </div>
-      ) : (
-      <>
+      {!loading && <div className={clsx('flex-shrink-0 empty:hidden', sections.only('resumen'))}><SalaryPanel variant="pending" salary={salary} expenses={expenses} paymentIndex={paymentIndex} /></div>}
       {/* The period in one band: each kind is a tile that filters the list; the net closes the band */}
       <section aria-label="El período en números" className={clsx('flex-shrink-0', sections.only('resumen'))}>
         {loading ? (
@@ -750,20 +722,30 @@ export default function MoneyPage() {
         )}
       </section>
 
-      </>
-      )}
 
-      {/* The list in the middle; a narrow rail on the right with what still needs doing and where the money went */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:flex-1 lg:min-h-0">
-        <div className={clsx('min-w-0 flex flex-col lg:flex-1 lg:min-h-0', sections.only('movimientos'))}>
-        <div className={clsx('flex flex-col lg:flex-1 lg:min-h-0', framed)}>
-          {view !== 'config' && view !== 'report' && (
-            <div className="flex-shrink-0 border-b border-white/10 p-4 space-y-2.5">
-              {loading ? (
-                <div className="flex flex-wrap gap-2" aria-hidden="true">
-                  {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-9 w-24" />)}
+      {view === 'config' ? (
+        <div className={clsx('flex flex-col lg:flex-1 lg:min-h-0', framed, sections.only('movimientos'))}>
+          <CurvedScrollContainer className="lg:flex-1 lg:min-h-0" {...scrollProps} corners="both">
+            {loading ? <SkeletonList count={5} /> : (
+              <div className="space-y-4">
+                <div className="grid gap-4 md:grid-cols-2 empty:hidden">
+                  {outlook && <AutoManualCard projection={outlook.projection} paidAuto={paidAuto} />}
+                  <PausedNotesCard expenses={expenses} onManage={() => setView('config')} />
                 </div>
-              ) : (
+                {user && <FixedConfigPanel userId={user.uid} expenses={expenses} paymentIndex={paymentIndex} salary={salary} onChanged={loadFixed} onProgram={(fe) => setProgramming({ editing: fe ?? null })} />}
+              </div>
+            )}
+          </CurvedScrollContainer>
+        </div>
+      ) : (
+      <section aria-label="Movimientos del período" className={clsx('flex flex-col gap-3 lg:flex-1 lg:min-h-0', sections.only('movimientos'))}>
+        {/* the filters act on both halves */}
+        <div className="flex-shrink-0">
+          {loading ? (
+            <div className="flex flex-wrap gap-2" aria-hidden="true">
+              {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-9 w-24" />)}
+            </div>
+          ) : (
               <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtros">
                 {family && user && others.length > 0 && (
                   <MultiSelect
@@ -809,14 +791,19 @@ export default function MoneyPage() {
                   </button>
                 )}
               </div>
-              )}
-            </div>
           )}
+        </div>
 
-          <CurvedScrollContainer className="lg:flex-1 lg:min-h-0" {...scrollProps} corners={view !== 'config' && view !== 'report' ? 'bottom-right' : 'both'}>
-            {loading ? (
-              <SkeletonList count={5} />
-            ) : view === 'list' ? (
+        {/* one period, two ways to read it: day by day on the left, the whole month at a glance on the right */}
+        <div className="grid gap-4 lg:flex-1 lg:min-h-0 lg:grid-cols-2">
+          {(wide || view === 'list') && (
+            <div className={clsx('min-w-0 flex flex-col lg:min-h-0', framed)}>
+              <div className="flex flex-shrink-0 items-baseline justify-between gap-3 border-b border-line px-4 py-3 max-lg:hidden">
+                <h2 className="font-display text-base font-bold text-t1">Día por día</h2>
+                <p className="text-[11px] text-t3">Lo más reciente arriba</p>
+              </div>
+              <CurvedScrollContainer className="lg:flex-1 lg:min-h-0" {...scrollProps} corners="both">
+                {loading ? <SkeletonList count={5} /> : (
               <MoneyTimeline
                 bounds={bounds}
                 expenses={expenses}
@@ -838,75 +825,50 @@ export default function MoneyPage() {
                 filtering={filtering}
                 onClearFilter={clearFilters}
                 accounts={salary.accounts}
+                focusDay={focusDay}
+                onVisibleDay={wide ? setVisibleDay : undefined}
               />
-            ) : view === 'report' ? (
-              <MoneyReport salary={salary} expenses={expenses} paymentIndex={paymentIndex} abonos={household.abonos} month={month} />
-            ) : view === 'calendar' ? (
-              <FixedCalendar month={month} expenses={wantPerson('me') ? expenses : []} paymentIndex={paymentIndex} onSelect={setPayEntry} onMove={handleMove} variable={wantPerson('me') ? salary.variable : undefined} cashSpends={wantPerson('me') ? cashSpends : undefined} additional={wantPerson('me') ? calendarAdditional : undefined} onOpenSpend={setSpendDetail} onMoveSpend={handleSpendMove} shared={sharedGroups} onSelectShared={openShared} reminders={calendarReminders} periods={salary.periods} />
-            ) : user ? (
-              <FixedConfigPanel userId={user.uid} expenses={expenses} paymentIndex={paymentIndex} salary={salary} onChanged={loadFixed} onProgram={(fe) => setProgramming({ editing: fe ?? null })} />
-            ) : null}
-          </CurvedScrollContainer>
-        </div>
-        </div>
-
-        <CurvedScrollContainer
-          className={clsx('lg:w-[340px] lg:flex-shrink-0 lg:min-h-0', framed, leftCollapsed && 'lg:hidden', sections.only('resumen', 'analisis'))}
-          corners="both"
-          {...scrollProps}
-        >
-          {loading ? (
-            <div className="space-y-4" role="status" aria-label="Cargando tus sobres">
-              <SkeletonBlock figure lines={2} />
-              <SkeletonBlock lines={3} />
+                )}
+              </CurvedScrollContainer>
             </div>
-          ) : (
-            <>
-          <div className={clsx('space-y-4', sections.only('resumen'))}>
-            <div className="empty:hidden"><SalaryPanel variant="pending" salary={salary} expenses={expenses} paymentIndex={paymentIndex} /></div>
-            <div>
-              <h2 className="text-base font-display text-t1">Tus sobres</h2>
-              <p className="text-xs text-t2">El período repartido por tipo. Toca uno para ver solo esos movimientos.</p>
-            </div>
-            <ul className="space-y-3">
-              {envelopes.map((e) => {
-                const k = flowKind(e.kind)
-                const on = kinds.length === 1 && kinds[0] === e.kind
-                return (
-                  <li key={e.kind}>
-                    <button
-                      type="button"
-                      onClick={() => { setKinds(on ? [] : [e.kind]); if (!on) sections.open('movimientos') }}
-                      aria-pressed={on}
-                      className={clsx('relative block w-full overflow-hidden rounded-2xl px-4 pb-3 pt-7 text-left text-on shadow-card transition hover:-translate-y-0.5 [text-shadow:0_1px_2px_rgb(0_0_0/0.35)]', on && 'ring-4 ring-acc/60')}
-                      style={{ background: `linear-gradient(160deg, color-mix(in srgb, ${k.color} 62%, #140b24), color-mix(in srgb, ${k.color} 34%, #140b24))` }}
-                    >
-                      {/* the flap of the envelope, and how much of it is already used */}
-                      <span className="absolute inset-x-0 top-0 h-6 bg-on/20 [clip-path:polygon(0_0,100%_0,50%_100%)]" aria-hidden="true" />
-                      <span className="absolute inset-x-0 bottom-0 bg-on/10" style={{ height: `${Math.round(e.fill * 100)}%` }} aria-hidden="true" />
-                      <span className="relative flex items-center justify-between gap-2">
-                        <span className="flex items-center gap-2 text-sm font-bold"><k.icon size={15} aria-hidden="true" /> {e.title}</span>
-                        {e.kind === 'fixed' && rows.length > 0 && <span className="rounded-full bg-on/20 px-2 py-0.5 text-[11px] font-bold">{Math.round(e.fill * 100)}% pagado</span>}
-                      </span>
-                      <span className="relative mt-1 block font-display text-2xl font-bold tabular-nums">{e.sign}{formatCOP(e.big)}</span>
-                      <span className="relative block truncate text-[11px] text-on/85">{e.line}</span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-            {(cashOut > 0 || cashIn > 0) && (
-              <p className="text-[11px] text-t2">En efectivo: {cashOut > 0 && <>salieron {formatCOP(cashOut)}</>}{cashOut > 0 && cashIn > 0 && ' · '}{cashIn > 0 && <>entraron {formatCOP(cashIn)}</>}. No pasan por tus cuentas.</p>
-            )}
-          </div>
-          <div className={clsx('space-y-4', sections.only('analisis'))}>
-            {outlook && <AutoManualCard projection={outlook.projection} paidAuto={paidAuto} />}
-            <PausedNotesCard expenses={expenses} onManage={() => { setView('config'); sections.open('movimientos') }} />
-          </div>
-            </>
           )}
-        </CurvedScrollContainer>
-      </div>
+
+          {(wide || view === 'calendar') && (
+            <div className={clsx('min-w-0 flex flex-col lg:min-h-0', framed)}>
+              {(
+                <div className="flex flex-shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+                  <div>
+                    <h2 className="font-display text-base font-bold text-t1">{calMode === 'period' ? 'El período en el calendario' : 'El mes completo'}</h2>
+                    <p className="text-[11px] text-t3">{calMode === 'period' ? 'Toca un día para verlo en la lista' : 'Arrastra un pago para cambiarle la fecha'}</p>
+                  </div>
+                  <div className="flex gap-1 rounded-full border border-line bg-s1 p-1 text-[11px]" role="group" aria-label="Calendario">
+                    {([['period', 'Período'], ['month', 'Mes completo']] as const).map(([id, label]) => (
+                      <button key={id} type="button" onClick={() => setCalMode(id)} aria-pressed={calMode === id}
+                        className={clsx('whitespace-nowrap rounded-full px-3 py-1.5 font-semibold transition', calMode === id ? 'bg-acc text-on' : 'text-t2 hover:text-t1')}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <CurvedScrollContainer className="lg:flex-1 lg:min-h-0" {...scrollProps} corners="both">
+                {loading ? <SkeletonList count={5} /> : calMode === 'period' ? (
+                  <PeriodCalendar
+                    bounds={bounds}
+                    entries={entries}
+                    items={items}
+                    activeDay={visibleDay}
+                    onPickDay={(day) => { setVisibleDay(day); setFocusDay((f) => ({ day, n: (f?.n ?? 0) + 1 })); if (!wide) setView('list') }}
+                  />
+                ) : (
+                  <FixedCalendar month={month} expenses={wantPerson('me') ? expenses : []} paymentIndex={paymentIndex} onSelect={setPayEntry} onMove={handleMove} variable={wantPerson('me') ? salary.variable : undefined} cashSpends={wantPerson('me') ? cashSpends : undefined} additional={wantPerson('me') ? calendarAdditional : undefined} onOpenSpend={setSpendDetail} onMoveSpend={handleSpendMove} shared={sharedGroups} onSelectShared={openShared} reminders={calendarReminders} periods={salary.periods} />
+                )}
+              </CurvedScrollContainer>
+            </div>
+          )}
+        </div>
+      </section>
+      )}
 
       <ReminderFormModal open={!!reminderForm} onClose={() => setReminderForm(null)} editing={reminderForm?.editing ?? null} family={family} />
       <ReminderDetailModal item={reminderSel} onClose={() => setReminderSel(null)} onEdit={(r) => setReminderForm({ editing: r })} family={family} />

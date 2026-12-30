@@ -90,6 +90,19 @@ interface Props {
   filtering: boolean
   onClearFilter?: () => void
   accounts?: AccountLite[]
+  /** Scroll the list to this day (start of day, ms); `n` changes on every request, so the same day can be asked twice. */
+  focusDay?: { day: number; n: number } | null
+  /** Told which day is at the top of the list as it scrolls (start of day, ms). */
+  onVisibleDay?: (day: number) => void
+}
+
+/** The nearest ancestor set to scroll, even before it has anything to scroll. */
+function paneOf(el: HTMLElement): HTMLElement | null {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY
+    if (o === 'auto' || o === 'scroll') return p
+  }
+  return null
 }
 
 const shortMonth = (m: string) => {
@@ -114,7 +127,7 @@ function scrollParent(el: HTMLElement): HTMLElement | null {
   return null
 }
 
-export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, showBudgets, onSelect, onOpenItem, periods = [], extras = [], variable, top, filtering, onClearFilter, accounts = [] }: Props) {
+export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, showBudgets, onSelect, onOpenItem, periods = [], extras = [], variable, top, filtering, onClearFilter, accounts = [], focusDay, onVisibleDay }: Props) {
   const { tags } = useTags()
   const today = new Date()
   const inRange = (d: Date) => d.getTime() >= bounds.start.getTime() && d.getTime() < bounds.end.getTime()
@@ -181,6 +194,8 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
   const job = useRef<(() => void) | null>(null)
   useEffect(() => {
     if (!showToday || landed.current === rangeKey) return
+    // opened to show a day picked in the calendar: that day wins over today
+    if (focusDay) { landed.current = rangeKey; return }
     const el = todayRef.current
     if (!el) return
     job.current?.()
@@ -242,6 +257,42 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
   })
   useEffect(() => () => { job.current?.(); job.current = null }, [])
 
+  // the calendar asked for a day: bring it (or the closest day that has movements) to the top and light it up
+  const listRef = useRef<HTMLOListElement>(null)
+  useEffect(() => {
+    const ol = listRef.current
+    if (!focusDay || !ol) return
+    const rows = [...ol.querySelectorAll<HTMLElement>('li[data-day]')]
+    if (rows.length === 0) return
+    const target = rows.reduce((best, r) => (Math.abs(Number(r.dataset.day) - focusDay.day) < Math.abs(Number(best.dataset.day) - focusDay.day) ? r : best))
+    const pane = paneOf(ol)
+    const margin = 8
+    if (pane) pane.scrollTo({ top: pane.scrollTop + target.getBoundingClientRect().top - pane.getBoundingClientRect().top - margin, behavior: 'smooth' })
+    else target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    target.classList.add('day-flash')
+    const t = window.setTimeout(() => target.classList.remove('day-flash'), 1400)
+    return () => window.clearTimeout(t)
+  }, [focusDay])
+
+  // tell the calendar which day is on top while the list scrolls
+  useEffect(() => {
+    const ol = listRef.current
+    if (!onVisibleDay || !ol) return
+    const pane = paneOf(ol)
+    if (!pane) return
+    let frame = 0
+    const read = () => {
+      frame = 0
+      const top = pane.getBoundingClientRect().top + 12
+      const row = [...ol.querySelectorAll<HTMLElement>('li[data-day]')].find((r) => r.getBoundingClientRect().bottom > top)
+      if (row) onVisibleDay(Number(row.dataset.day))
+    }
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(read) }
+    pane.addEventListener('scroll', onScroll, { passive: true })
+    const first = window.setTimeout(read, 400)
+    return () => { pane.removeEventListener('scroll', onScroll); cancelAnimationFrame(frame); window.clearTimeout(first) }
+  }, [onVisibleDay, items.length, entries.length])
+
   // nothing to list (a filter with no results, or an empty period). It comes AFTER every hook above: an early return
   // before them makes React see fewer hooks than in the previous render and takes the whole screen down.
   if (entries.length === 0 && items.length === 0) {
@@ -269,7 +320,7 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
 
   return (
     <div className="p-1 sm:p-2">
-      <ol className="stagger relative space-y-5">
+      <ol ref={listRef} className="stagger relative space-y-5">
 
         {top && !filtering && (
           <li className="relative">
@@ -290,7 +341,7 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
           return (
             <Fragment key={day}>
               {markerBefore === day && marker}
-              <li className="relative grid grid-cols-[3.5rem_1fr] gap-3 sm:grid-cols-[4.25rem_1fr] sm:gap-4">
+              <li data-day={day === NO_DAY ? undefined : day} className="relative grid scroll-mt-36 lg:scroll-mt-2 grid-cols-[3.5rem_1fr] gap-3 rounded-2xl transition-shadow duration-500 sm:grid-cols-[4.25rem_1fr] sm:gap-4">
                 {/* the day as a tile: today in the brand gradient, days to come dashed, the top band in the colour of its most urgent item */}
                 {(() => {
                   const isToday = !!date && date.toDateString() === today.toDateString()
@@ -390,7 +441,9 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
                               −{formatCOP(shown(entry))}
                             </span>
                             <span className={clsx('whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-bold', STATUS_META[sk].chip)}>
-                              {fe.oneTime ? 'Programado' : 'Fijo'} · {labelOf(entry).toLowerCase()}
+                              <span className="max-sm:hidden">{fe.oneTime ? 'Programado' : 'Fijo'} · {labelOf(entry).toLowerCase()}</span>
+                              {/* a phone keeps the title room: only the state */}
+                              <span className="sm:hidden">{STATUS_META[sk].label}</span>
                             </span>
                             {balance !== null && (
                               <span className={clsx('max-lg:hidden text-[11px] font-mono', balance < 0 ? 'text-red-300' : 'text-t3')}>
@@ -498,6 +551,6 @@ const labelOf = (e: MonthEntry<any>): string => {
 }
 
 const SEVERITY = ['arrears', 'overdue', 'due-soon', 'pending', 'upcoming', 'auto', 'paid'] as const
-function worst(statuses: string[]) {
+export function worst(statuses: string[]) {
   return SEVERITY.find((s) => statuses.includes(s)) ?? 'upcoming'
 }

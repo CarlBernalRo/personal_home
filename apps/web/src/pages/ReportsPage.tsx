@@ -1,7 +1,11 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { clsx } from 'clsx'
-import { CalendarCheck, CalendarRange, Landmark, ListTree, Scale } from 'lucide-react'
+import { CalendarCheck, CalendarRange, ChevronLeft, ChevronRight, Landmark, ListTree, Scale, SlidersHorizontal } from 'lucide-react'
+import { format } from 'date-fns'
+import { es } from 'date-fns/locale'
+import { monthKey, shiftMonth } from '@/shared'
+import { MoneyReport } from '@/components/money/MoneyReport'
 import { useSalary } from '@/hooks/useSalary'
 import { useFixedData } from '@/hooks/useFixedData'
 import { useHouseholdOwed } from '@/hooks/useHouseholdOwed'
@@ -17,6 +21,7 @@ import { PeriodReport } from '@/components/reports/PeriodReport'
 
 const TABS = [
   { id: 'periodo', label: 'Este período', icon: CalendarRange, what: 'Distribución, cronograma y tendencia' },
+  { id: 'armar', label: 'Arma tu reporte', icon: SlidersHorizontal, what: 'Elige qué incluir y compáralo' },
   { id: 'resumen', label: 'Resumen', icon: Scale, what: 'Ingresos, gastos y lo que quedó' },
   { id: 'gastos', label: 'Gastos', icon: ListTree, what: 'De lo general a cada movimiento' },
   { id: 'fijos', label: 'Gastos fijos', icon: CalendarCheck, what: 'Puntualidad y estimado vs. pagado' },
@@ -46,6 +51,11 @@ export default function ReportsPage() {
   })
   const setRange = (v: number) => { setRangeState(v); setFocus(null); try { localStorage.setItem(RANGE_KEY, String(v)) } catch { /* private mode */ } }
   const [focus, setFocus] = useState<number | null>(null)
+  // "Arma tu reporte" looks at one pay period at a time, named by the month it ends in (as Mi dinero does)
+  const salaryMonth = salary.currentPeriod ? monthKey(new Date(salary.currentPeriod.end.getTime() - 86_400_000)) : monthKey(new Date())
+  const [pickedMonth, setPickedMonth] = useState<string | null>(null)
+  const month = pickedMonth ?? salaryMonth
+  const [ry, rm] = month.split('-').map(Number)
 
   const loading = salary.loading || fixed.loading || household.loading
   const periods = useMemo(
@@ -69,14 +79,22 @@ export default function ReportsPage() {
           <h1 className="font-display text-2xl font-bold text-t1 sm:text-3xl">Reportes</h1>
           <p className="mt-1 text-sm text-t3">Cómo vas a lo largo del tiempo: el período actual en detalle y tus últimos períodos de sueldo.</p>
         </div>
+        {tab === 'armar' ? (
+          <div className="flex items-center gap-1.5">
+            <button type="button" onClick={() => setPickedMonth(shiftMonth(month, -1))} className="rounded-lg border border-line bg-s2 p-2 hover:bg-s3 transition" aria-label="Período anterior"><ChevronLeft size={16} /></button>
+            <span className="min-w-[140px] text-center text-sm font-semibold capitalize text-t1">{format(new Date(ry, rm - 1, 1), 'MMMM yyyy', { locale: es })}</span>
+            <button type="button" onClick={() => setPickedMonth(shiftMonth(month, 1))} className="rounded-lg border border-line bg-s2 p-2 hover:bg-s3 transition" aria-label="Período siguiente"><ChevronRight size={16} /></button>
+          </div>
+        ) : (
         <div className={clsx('flex items-center gap-2', tab === 'periodo' && 'invisible')}>
           <span className="text-[11px] font-semibold text-t2">Rango</span>
           <Segmented label="Rango de períodos" value={range} onChange={setRange} options={RANGES.map((r) => ({ value: r, label: `${r} períodos` }))} />
         </div>
+        )}
       </header>
 
       {/* the reports */}
-      <div role="tablist" aria-label="Reportes" className="grid grid-cols-2 gap-2 lg:grid-cols-5">
+      <div role="tablist" aria-label="Reportes" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         {TABS.map((t) => {
           const Icon = t.icon
           const active = t.id === tab
@@ -110,6 +128,8 @@ export default function ReportsPage() {
             <SkeletonBlock figure lines={2} />
             <SkeletonBlock lines={6} />
           </div>
+        ) : tab === 'armar' ? (
+          <MoneyReport salary={salary} expenses={fixed.expenses} paymentIndex={fixed.paymentIndex} abonos={household.abonos} month={month} />
         ) : tab === 'resumen' ? (
           <FlowReport periods={periods} names={names} onOpenPeriod={openPeriod} />
         ) : tab === 'gastos' ? (
