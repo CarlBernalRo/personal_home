@@ -214,11 +214,46 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
       </div>
     )
   }
+  // nothing open: say what the group's book holds and where it was left, instead of a bare "all clear"
+  const settledView = () => {
+    const last = book.reduce<Movement | null>((a, m) => (!a || m.date > a.date ? m : a), null)
+    const count = (k: (m: Movement) => boolean) => book.filter(k).length
+    const spent = count((m) => m.kind === 'expense' || m.kind === 'debt')
+    const paid = count((m) => m.kind === 'payment')
+    const crossed = count((m) => m.kind === 'cross')
+    const lastKind = !last ? '' : last.kind === 'payment' ? 'el pago' : last.kind === 'cross' ? 'el cruce' : last.kind === 'debt' ? 'la deuda' : 'el gasto'
+    const parts = [spent && `${spent} ${spent === 1 ? 'gasto o deuda' : 'gastos y deudas'}`, paid && `${paid} ${paid === 1 ? 'pago' : 'pagos'}`, crossed && `${crossed} ${crossed === 1 ? 'cruce' : 'cruces'}`].filter(Boolean)
+    return (
+      <div className="flex flex-col gap-4 rounded-2xl border border-pos/30 bg-pos/[0.07] p-4 sm:flex-row sm:items-center sm:p-5">
+        <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-pos/15 text-pos" aria-hidden="true">
+          <Check size={24} strokeWidth={2.5} />
+        </span>
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="font-display text-base font-bold text-t1">Todo saldado, nada pendiente</p>
+          {last ? (
+            <p className="text-sm leading-snug text-t2">
+              Las cuentas quedaron en cero con {lastKind} <b className="text-t1">{last.title.replace(/^(Pago|Cruce|Deuda|Gasto):\s*/i, "")}</b> del {format(last.date, "d 'de' MMMM yyyy", { locale: es })}.
+              {parts.length > 0 && <> En total llevan {parts.join(', ').replace(/, ([^,]*)$/, ' y $1')}.</>}
+            </p>
+          ) : (
+            <p className="text-sm leading-snug text-t2">Todavía no hay movimientos en este grupo.</p>
+          )}
+          <p className="text-xs leading-snug text-t3">Cuando alguien registre un gasto compartido, aquí verás quién le debe a quién y de qué compra viene.</p>
+        </div>
+        {book.length > 0 && (
+          <button type="button" onClick={() => setView('cronologia')} className="flex-shrink-0 self-start rounded-full border border-line bg-s1 px-4 py-2 text-sm font-semibold text-t1 transition hover:bg-s2 sm:self-center">
+            Ver la cronología
+          </button>
+        )}
+      </div>
+    )
+  }
+
   const pendingView = () => {
     const owe = groups.filter((g) => g.from === me)
     const owed = groups.filter((g) => g.to === me)
     const rest = groups.filter((g) => g.from !== me && g.to !== me)
-    if (groups.length === 0) return <p className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 p-3 text-sm font-semibold text-emerald-300">✅ No hay nada pendiente: todas las cuentas están a mano.</p>
+    if (groups.length === 0) return settledView()
     const block = (title: string, hint: string, list: OpenGroup[], tone: string) => list.length > 0 && (
       <div className="stagger space-y-2">
         <p className={clsx('text-[11px] font-bold', tone)}>{title}</p>
@@ -493,13 +528,10 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
   return (
     <div className="space-y-5 p-4 sm:p-5">
 
-      {/* the paths */}
-      <section className="space-y-2">
+      {/* the paths: only when something is owed (the band above already says when the group is settled) */}
+      {report.plan.length > 0 && <section className="space-y-2">
         <p className="flex items-center gap-1.5 font-pixel text-[11px] font-bold text-brand-400"><Sparkles size={12} /> Caminos</p>
         {paths.length > 0 && <p className="text-[11px] leading-snug text-t2">Las formas de saldar desde como están las cuentas hoy. Elige una, mira cómo quedarían y confirma. Después aparecen los caminos que queden.</p>}
-        {report.plan.length === 0 && (
-          <p className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 p-3 text-sm font-semibold text-emerald-300">✅ No hay nada por saldar en este grupo.</p>
-        )}
         {/* something is still owed but there is nothing to do from here: the one who owes registers their own payment */}
         {report.plan.length > 0 && paths.length === 0 && (
           <ul className="space-y-1.5 rounded-xl border border-sky-400/25 bg-sky-500/[0.07] p-3">
@@ -523,7 +555,7 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
             {showOthers && <div className="stagger space-y-2">{others.map(pathCard)}</div>}
           </div>
         )}
-      </section>
+      </section>}
 
       {/* the book: two readings of the same thing */}
       <section className="space-y-3">
