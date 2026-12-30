@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowLeftRight, Heart, Banknote, Bell, CalendarPlus, ChevronRight, Coins, Inbox, Plus, Scale, ShoppingBag, Users, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, ArrowLeftRight, Heart, Banknote, Bell, CalendarCheck, CalendarClock, CalendarPlus, ChevronRight, Coins, Inbox, Plus, Scale, ShoppingBag, Users, type LucideIcon } from 'lucide-react'
 import { clsx } from 'clsx'
 import { Modal } from '@/components/ui/Modal'
 import { useMyHouseholds, type MyHousehold } from '@/hooks/useMyHouseholds'
@@ -57,6 +57,8 @@ function Actions({ onDone }: { onDone: () => void }) {
       <div>
         <p className="mb-2 text-xs font-semibold text-t3">Mi dinero</p>
         <div className="grid grid-cols-2 gap-2">
+          <Tile icon={CalendarCheck} color="#3b82f6" title="Pagar un fijo" hint="Arriendo, servicios…" onClick={() => go('/dinero?nuevo=pagar')} />
+          <Tile icon={CalendarClock} color="#f59e0b" title="Ocasional" hint="Gasolina, mercado…" onClick={() => go('/dinero?nuevo=ocasional')} />
           <Tile icon={ShoppingBag} color="#ff7a59" title="Gasto" hint="Almuerzo, compras…" onClick={() => go('/dinero?nuevo=gasto')} />
           <Tile icon={Banknote} color="#65a30d" title="Ingreso" hint="Bono, venta, extra" onClick={() => go('/dinero?nuevo=ingreso')} />
           <Tile icon={CalendarPlus} color="#7c3aed" title="Programar pago" hint="Uno en una fecha" onClick={() => go('/dinero?nuevo=programar')} />

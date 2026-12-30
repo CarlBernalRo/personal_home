@@ -35,7 +35,7 @@ import {
   deleteAccountAdjustment, getAccountAdjustments, getAccountTransfers, getAllFixedExpensePayments, getFixedExpenses, materializeAutoPayments, updateFixedExpense,
 } from '@/lib/firestore'
 import {
-  ADJUSTMENT_CAUSES, PERSONAL_CATEGORIES, formatCOP, formatReminderTime, reminderDates, moveReminderDate, moveReminderSeries, moveSeriesDay, type Reminder, indexPayments, isPaused, monthBounds, monthKey, periodEntries, planAutoPayments, settingsFor, shiftMonth, withAutoPayments,
+  ADJUSTMENT_CAUSES, PERSONAL_CATEGORIES, formatCOP, formatReminderTime, reminderDates, moveReminderDate, moveReminderSeries, moveSeriesDay, type Reminder, entryKey, indexPayments, isPaused, monthBounds, monthKey, periodEntries, planAutoPayments, settingsFor, shiftMonth, withAutoPayments,
   type DueOverride, type MonthEntry,
 } from '@/shared'
 import { SalaryPanel } from '@/components/salary/SalaryPanel'
@@ -46,6 +46,7 @@ import { PausedNotesCard } from '@/components/fixed/PausedNotesCard'
 import { FixedConfigPanel } from '@/components/fixed/FixedConfigPanel'
 import { FixedCalendar } from '@/components/fixed/FixedCalendar'
 import { FixedPaymentModal } from '@/components/fixed/FixedPaymentModal'
+import { Modal } from '@/components/ui/Modal'
 import { ProgramExpenseModal } from '@/components/fixed/ProgramExpenseModal'
 import { TransferModal } from '@/components/fixed/TransferModal'
 import { AdjustmentModal } from '@/components/money/AdjustmentModal'
@@ -225,6 +226,9 @@ export default function MoneyPage() {
   const [spendForm, setSpendForm] = useState<{ editing: EditableSpend | null } | null>(null)
   const [incomeOpen, setIncomeOpen] = useState(false)
   const [spendDetail, setSpendDetail] = useState<string | null>(null)
+  // Registrar → "Pagar un fijo" / "Ocasional": first pick which one
+  const [chooser, setChooser] = useState<'pagar' | 'ocasional' | null>(null)
+  const [openBudget, setOpenBudget] = useState<{ id: string; n: number } | null>(null)
   // the "+" of the phone bar opens a form here (?nuevo=…), once
   const wanted = params.get('nuevo')
   useEffect(() => {
@@ -236,6 +240,8 @@ export default function MoneyPage() {
     else if (wanted === 'traslado') setTransferOpen(true)
     else if (wanted === 'familia') setFamilyTransferOpen(true)
     else if (wanted === 'descuadre') setAdjustOpen(true)
+    else if (wanted === 'pagar') { setMonth(null); setChooser('pagar') }
+    else if (wanted === 'ocasional') { setMonth(null); setChooser('ocasional') }
     const next = new URLSearchParams(params)
     next.delete('nuevo')
     setParams(next, { replace: true })
@@ -842,7 +848,7 @@ export default function MoneyPage() {
                       <PlusCircle size={15} className="flex-shrink-0 text-warn" aria-hidden="true" />
                       Cuando pagues uno de estos, tócale <b className="text-warn">Registrar</b>: entra a la lista con su fecha y descuenta de lo reservado.
                     </p>
-                    <VariableBudgetsCard salary={salary} titled={false} />
+                    <VariableBudgetsCard salary={salary} titled={false} openBudget={openBudget} />
                   </div>
                 ) : (
               <MoneyTimeline
@@ -910,6 +916,54 @@ export default function MoneyPage() {
       </section>
       )}
 
+      <Modal open={!!chooser} onClose={() => setChooser(null)} title={chooser === 'pagar' ? '¿Qué gasto fijo vas a pagar?' : '¿Qué gasto ocasional vas a registrar?'}>
+        {(() => {
+          if (chooser === 'pagar') {
+            const owed = rows.filter((r) => r.owed.length > 0).sort((a, b) => (a.due?.getTime() ?? Infinity) - (b.due?.getTime() ?? Infinity))
+            if (owed.length === 0) return <p className="py-4 text-center text-sm text-t2">No te queda ningún gasto fijo por pagar en este período.</p>
+            return (
+              <ul className="space-y-2">
+                {owed.map((r) => {
+                  const sk = entryStatusKey(r)
+                  return (
+                    <li key={entryKey(r)}>
+                      <button type="button" onClick={() => { setChooser(null); setPayEntry(r) }}
+                        className="flex w-full items-center justify-between gap-3 rounded-2xl border border-line bg-s1 px-3 py-2.5 text-left transition hover:border-acc/60 hover:bg-s2">
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-semibold text-t1">{r.fe.concept}</span>
+                          <span className="block text-[11px] text-t2">{r.due ? `vence el ${format(r.due, "d 'de' MMMM", { locale: es })}` : 'sin fecha'}</span>
+                        </span>
+                        <span className="flex flex-shrink-0 flex-col items-end gap-1">
+                          <span className="font-display text-sm font-bold tabular-nums text-t1">{formatCOP(r.total)}</span>
+                          <span className={clsx('rounded-full border px-2 py-0.5 text-[10px] font-bold', STATUS_META[sk].chip)}>{STATUS_META[sk].label}</span>
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            )
+          }
+          if (chooser === 'ocasional') {
+            const list = (salary.variable?.budgets ?? []).filter((b) => b.active && !isPaused(b, month) && b.source !== 'household-debt')
+            if (list.length === 0) return <p className="py-4 text-center text-sm text-t2">No tienes gastos ocasionales para registrar. Créalos desde la configuración (el engranaje).</p>
+            return (
+              <ul className="space-y-2">
+                {list.map((b) => (
+                  <li key={b.id}>
+                    <button type="button" onClick={() => { setChooser(null); setView('list'); setListTab('occasional'); setOpenBudget((o) => ({ id: b.id, n: (o?.n ?? 0) + 1 })) }}
+                      className="flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-warn/60 bg-warn/10 px-3 py-2.5 text-left transition hover:bg-warn/20">
+                      <span className="truncate text-sm font-semibold text-t1">{b.concept}</span>
+                      <span className="flex-shrink-0 font-mono text-xs text-t2">reservado {formatCOP(b.amount)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )
+          }
+          return null
+        })()}
+      </Modal>
       <ReminderFormModal open={!!reminderForm} onClose={() => setReminderForm(null)} editing={reminderForm?.editing ?? null} family={family} />
       <ReminderDetailModal item={reminderSel} onClose={() => setReminderSel(null)} onEdit={(r) => setReminderForm({ editing: r })} family={family} />
       <SharedFixedModal entry={sharedSel} onClose={() => setSharedSel(null)} />

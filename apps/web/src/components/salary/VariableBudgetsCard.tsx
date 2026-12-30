@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { Trash2, Fuel, Plus } from 'lucide-react'
@@ -22,7 +22,8 @@ const shortDate = (d: Date) => format(d, "d 'de' MMM", { locale: es })
 
 /** Occasional expenses (no fixed day/amount): progress against the estimate and quick registering of real spends. Configured in Gastos Fijos → Configuración. */
 /** `strip`: the occasionals in a row of their own (Mi dinero), sliding sideways when there are many. */
-export function VariableBudgetsCard({ salary, layout = 'stack', titled = true }: { salary: SalaryState; layout?: 'stack' | 'strip'; titled?: boolean }) {
+/** `openBudget`: open the register form of that occasional right away (from Registrar); `n` changes per request. */
+export function VariableBudgetsCard({ salary, layout = 'stack', titled = true, openBudget }: { salary: SalaryState; layout?: 'stack' | 'strip'; titled?: boolean; openBudget?: { id: string; n: number } | null }) {
   const strip = layout === 'strip'
   const { budgets, spends, currentPeriod, registerSpend, removeSpend } = salary
   const { showToast } = useToast()
@@ -56,6 +57,12 @@ export function VariableBudgetsCard({ salary, layout = 'stack', titled = true }:
     setError(null)
     setSpendFor(b)
   }
+  useEffect(() => {
+    const b = openBudget && salary.variable.budgets.find((x) => x.id === openBudget.id)
+    if (b) openSpend(b)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openBudget])
+
 
   async function onRegister(e: React.FormEvent) {
     e.preventDefault()

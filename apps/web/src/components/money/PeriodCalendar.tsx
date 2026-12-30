@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { addDays, format, startOfDay, startOfWeek } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { clsx } from 'clsx'
@@ -92,9 +93,40 @@ export function PeriodCalendar({ bounds, entries, items, activeDay, onPickDay }:
     weeks.push(Array.from({ length: 7 }, (_, i) => addDays(w, i)))
   }
   const inPeriod = (d: Date) => d >= first && d <= last
+  // a period crosses two months: each gets a chip on top, and hovering it (or one of its days) lights up its days
+  const mk = (d: Date) => `${d.getFullYear()}-${d.getMonth()}`
+  const [hoverMonth, setHoverMonth] = useState<string | null>(null)
+  const months: { key: string; label: string; from: number; to: number; out: number }[] = []
+  for (let d = first; d <= last; d = addDays(d, 1)) {
+    const key = mk(d)
+    let m = months.find((x) => x.key === key)
+    if (!m) { m = { key, label: format(d, 'MMMM yyyy', { locale: es }), from: d.getDate(), to: d.getDate(), out: 0 }; months.push(m) }
+    m.to = d.getDate()
+    m.out += days.get(d.getTime())?.out ?? 0
+  }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3" onMouseLeave={() => setHoverMonth(null)}>
+      <div className="flex flex-wrap items-stretch gap-2">
+        {months.map((m, i) => {
+          const on = hoverMonth === m.key
+          return (
+            <div
+              key={m.key}
+              onMouseEnter={() => setHoverMonth(m.key)}
+              className={clsx('flex min-w-0 flex-1 items-center justify-between gap-2 rounded-xl border px-3 py-2 transition',
+                on ? 'border-acc bg-acc/10 shadow-card' : 'border-line bg-s2')}
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <span className={clsx('h-2.5 w-2.5 flex-shrink-0 rounded-full', i === 0 ? 'bg-hot' : 'bg-acc')} aria-hidden="true" />
+                <span className="truncate font-display text-sm font-bold capitalize text-t1">{m.label}</span>
+                <span className="whitespace-nowrap text-[11px] text-t3">del {m.from} al {m.to}</span>
+              </span>
+              {m.out > 0 && <span className="whitespace-nowrap font-display text-xs font-bold tabular-nums text-t2 max-sm:hidden">−{shortCOP(m.out)}</span>}
+            </div>
+          )
+        })}
+      </div>
       <div className="grid grid-cols-7 gap-1 sm:grid-cols-[repeat(7,minmax(0,1fr))_4.75rem] sm:gap-1.5 text-center text-[11px] font-semibold text-t3">
         {WEEKDAYS.map((w, i) => <span key={w} className={clsx(i >= 5 && 'text-hot-fg')}>{w}</span>)}
         <span className="max-sm:hidden">Semana</span>
@@ -119,12 +151,13 @@ export function PeriodCalendar({ bounds, entries, items, activeDay, onPickDay }:
                     key={k}
                     type="button"
                     onClick={() => onPickDay(k)}
+                    onMouseEnter={() => setHoverMonth(mk(d))}
                     aria-label={label}
                     aria-current={isToday ? 'date' : undefined}
-                    title={label}
                     className={clsx(
                       'group relative flex h-[58px] min-w-0 flex-col overflow-hidden rounded-lg border p-1 text-left sm:h-[74px] sm:rounded-xl sm:p-1.5 transition hover:-translate-y-0.5 hover:shadow-card',
                       ahead && x?.due ? 'border-2 border-dashed border-warn/70' : 'border-line',
+                      hoverMonth && (hoverMonth === mk(d) ? 'ring-1 ring-acc/50' : 'opacity-35 saturate-50'),
                       !x && 'bg-s1',
                       active && 'ring-2 ring-acc ring-offset-1 ring-offset-canvas',
                       x?.alert && 'sched-alert',
