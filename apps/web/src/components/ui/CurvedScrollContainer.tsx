@@ -33,16 +33,16 @@ export interface CurvedScrollContainerProps extends HTMLAttributes<HTMLDivElemen
 
 const COLOR_MAP: Record<string, { thumb: string; activeThumb: string; glow: string; track: string }> = {
   brand: {
-    thumb: '#52b69a',
-    activeThumb: '#d9ed92',
-    glow: 'rgba(82, 182, 154, 0.95)',
-    track: 'rgba(52, 160, 164, 0.22)',
+    thumb: '#8b5cf6',
+    activeThumb: '#ff7ab6',
+    glow: 'rgba(139, 92, 246, 0.9)',
+    track: 'rgba(139, 92, 246, 0.2)',
   },
   neonpink: {
-    thumb: '#52b69a',
-    activeThumb: '#d9ed92',
-    glow: 'rgba(82, 182, 154, 0.95)',
-    track: 'rgba(52, 160, 164, 0.22)',
+    thumb: '#8b5cf6',
+    activeThumb: '#ff7ab6',
+    glow: 'rgba(139, 92, 246, 0.9)',
+    track: 'rgba(139, 92, 246, 0.2)',
   },
   lime: {
     thumb: '#d9ed92',
@@ -51,10 +51,10 @@ const COLOR_MAP: Record<string, { thumb: string; activeThumb: string; glow: stri
     track: 'rgba(162, 197, 32, 0.22)',
   },
   ocean: {
-    thumb: '#52b69a',
+    thumb: '#8b5cf6',
     activeThumb: '#75c5ae',
-    glow: 'rgba(82, 182, 154, 0.95)',
-    track: 'rgba(52, 160, 164, 0.22)',
+    glow: 'rgba(139, 92, 246, 0.9)',
+    track: 'rgba(139, 92, 246, 0.2)',
   },
   teal: {
     thumb: '#34a0a4',

@@ -69,10 +69,10 @@ export default function ReportsPage() {
             <span className="font-pixel text-[8px] text-orange-300 uppercase tracking-widest">Análisis</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight">Reportes</h1>
-          <p className="text-xs text-[#d3dde3] mt-1">Tus últimos períodos de sueldo analizados, desde el total hasta cada movimiento.</p>
+          <p className="text-xs text-t2 mt-1">Tus últimos períodos de sueldo analizados, desde el total hasta cada movimiento.</p>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] font-semibold text-[#cfd9e0]">Rango</span>
+          <span className="text-[11px] font-semibold text-t2">Rango</span>
           <Segmented label="Rango de períodos" value={range} onChange={setRange} options={RANGES.map((r) => ({ value: r, label: `${r} períodos` }))} />
         </div>
       </header>
@@ -91,13 +91,13 @@ export default function ReportsPage() {
               onClick={() => setTab(t.id)}
               className={clsx(
                 'flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-left transition-colors',
-                active ? 'border-brand-500/50 bg-brand-500/15' : 'border-white/10 bg-[#181c36] hover:bg-[#1f2445]',
+                active ? 'border-brand-500/50 bg-brand-500/15' : 'border-white/10 bg-s1 hover:bg-s2',
               )}
             >
-              <Icon size={18} className={active ? 'text-brand-300' : 'text-[#cfd9e0]'} aria-hidden="true" />
+              <Icon size={18} className={active ? 'text-brand-300' : 'text-t2'} aria-hidden="true" />
               <span className="min-w-0">
-                <span className={clsx('block text-[13px] font-bold', active ? 'text-[#f3f5f6]' : 'text-[#d3dde3]')}>{t.label}</span>
-                <span className="block truncate text-[10px] text-[#cfd9e0]">{t.what}</span>
+                <span className={clsx('block text-[13px] font-bold', active ? 'text-t1' : 'text-t2')}>{t.label}</span>
+                <span className="block truncate text-[10px] text-t2">{t.what}</span>
               </span>
             </button>
           )

@@ -242,7 +242,7 @@ export default function FinancesPage() {
   }
 
   return (
-    <div className="flex flex-col gap-5 fade-in text-[#f3f5f6] lg:flex-row lg:h-full lg:min-h-0">
+    <div className="flex flex-col gap-5 fade-in text-t1 lg:flex-row lg:h-full lg:min-h-0">
       <MobileSectionBar
         label="Secciones de Finanzas"
         anchor={sections.anchor}
@@ -265,17 +265,17 @@ export default function FinancesPage() {
             <Wallet size={11} className="text-brand-400" />
             <span className="font-pixel text-[8px] text-brand-400 uppercase tracking-widest">Patrimonio</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#f0fae8]">Finanzas</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-t1">Finanzas</h1>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#181c36] p-4 sm:p-5 flex items-center justify-between gap-3 shadow-xl">
+        <div className="rounded-2xl border border-white/10 bg-s1 p-4 sm:p-5 flex items-center justify-between gap-3 shadow-xl">
           <div className="flex items-center gap-3 min-w-0">
             <span className="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-400/40 flex items-center justify-center text-sky-300 flex-shrink-0">
               <AppIcon name="bank" size={20} />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#d3dde3]">Dinero en tus cuentas</p>
-              {loadingAcc ? <Skeleton className="mt-1 h-2.5 w-24" /> : <p className="text-[10px] text-[#cfd9e0]">Total de {mainAccounts.length} {mainAccounts.length === 1 ? 'cuenta' : 'cuentas'}</p>}
+              <p className="text-xs font-semibold text-t2">Dinero en tus cuentas</p>
+              {loadingAcc ? <Skeleton className="mt-1 h-2.5 w-24" /> : <p className="text-[10px] text-t2">Total de {mainAccounts.length} {mainAccounts.length === 1 ? 'cuenta' : 'cuentas'}</p>}
             </div>
           </div>
           {loadingAcc ? <Skeleton className="h-7 w-32 flex-shrink-0" /> : (
@@ -299,10 +299,10 @@ export default function FinancesPage() {
         {loadingAcc ? (
           <SkeletonList count={3} />
         ) : accounts.length === 0 ? (
-          <div className="notch bg-[#181c36] border border-white/10 text-center py-10 px-6">
+          <div className="notch bg-s1 border border-white/10 text-center py-10 px-6">
             <EmptyMark name="debt" />
-            <p className="text-sm font-bold text-[#f0fae8]">Sin cuentas bancarias registradas</p>
-            <p className="text-xs text-[#cfd9e0] mt-1">Agrega tus cuentas para llevar el control de tus saldos.</p>
+            <p className="text-sm font-bold text-t1">Sin cuentas bancarias registradas</p>
+            <p className="text-xs text-t2 mt-1">Agrega tus cuentas para llevar el control de tus saldos.</p>
           </div>
         ) : (
           <div className="stagger space-y-2.5">
@@ -315,7 +315,7 @@ export default function FinancesPage() {
               return (
                 <div
                   key={acc.id as string}
-                  className={clsx('notch-sm p-3.5 bg-[#181c36] border transition-all flex items-center justify-between gap-3', selected ? 'bg-white/[0.06]' : 'hover:border-white/25', pocket && 'ml-5 border-dashed')}
+                  className={clsx('notch-sm p-3.5 bg-s1 border transition-all flex items-center justify-between gap-3', selected ? 'bg-white/[0.06]' : 'hover:border-white/25', pocket && 'ml-5 border-dashed')}
                   style={{ borderColor: selected ? (acc.color as string) : (acc.color as string) + '35' }}
                 >
                   <button
@@ -331,28 +331,28 @@ export default function FinancesPage() {
                       <AppIcon name={typeInfo?.icon ?? 'debt'} size={18} />
                     </span>
                     <span className="min-w-0">
-                      <span className="block font-bold text-sm text-[#f3f5f6] truncate">{acc.name as string}</span>
-                      <span className="block text-[11px] text-[#cfd9e0]">{pocket ? `Cuenta hija${parentName ? ` de ${parentName}` : ''}` : (typeInfo?.label ?? acc.type)}{acc.isDefault ? ' · por defecto' : ''}</span>
+                      <span className="block font-bold text-sm text-t1 truncate">{acc.name as string}</span>
+                      <span className="block text-[11px] text-t2">{pocket ? `Cuenta hija${parentName ? ` de ${parentName}` : ''}` : (typeInfo?.label ?? acc.type)}{acc.isDefault ? ' · por defecto' : ''}</span>
                       {pocket ? (
                         <span className="block mt-0.5">
                           <span className="block text-sm font-bold font-mono" style={{ color: acc.color }}>
                             {acc.balance < 0 ? `Te deben ${cop(-(acc.balance as number))}` : acc.balance > 0 ? `Tienes ${cop(acc.balance as number)} de otros` : 'En cero'}
                           </span>
-                          <span className="block text-[10px] text-[#cfd9e0]">El dinero está en {parentName ?? 'la cuenta madre'}; aquí solo se lleva por aparte.</span>
+                          <span className="block text-[10px] text-t2">El dinero está en {parentName ?? 'la cuenta madre'}; aquí solo se lleva por aparte.</span>
                         </span>
                       ) : (
                         <span className="block mt-0.5">
                           <span className="block text-sm font-bold font-mono" style={{ color: acc.color }}>{cop(acc.balance as number)}</span>
-                          {kids.length > 0 && <span className="block text-[10px] text-[#cfd9e0]">Saldo real del banco · incluye {kids.length === 1 ? 'su cuenta hija' : `sus ${kids.length} cuentas hijas`}</span>}
+                          {kids.length > 0 && <span className="block text-[10px] text-t2">Saldo real del banco · incluye {kids.length === 1 ? 'su cuenta hija' : `sus ${kids.length} cuentas hijas`}</span>}
                         </span>
                       )}
                     </span>
                   </button>
                   <div className="flex gap-1 flex-shrink-0">
-                    <button onClick={() => openEditAcc(acc)} className="p-1.5 rounded-lg text-[#cfd9e0] hover:text-brand-400 hover:bg-white/5 transition" title="Editar cuenta" aria-label={`Editar ${acc.name}`}>
+                    <button onClick={() => openEditAcc(acc)} className="p-1.5 rounded-lg text-t2 hover:text-brand-400 hover:bg-white/5 transition" title="Editar cuenta" aria-label={`Editar ${acc.name}`}>
                       <Edit2 size={13} />
                     </button>
-                    <button onClick={() => handleDeleteAcc(acc.id as string)} className="p-1.5 rounded-lg text-[#cfd9e0] hover:text-red-400 hover:bg-red-500/10 transition" title="Eliminar cuenta" aria-label={`Eliminar ${acc.name}`}>
+                    <button onClick={() => handleDeleteAcc(acc.id as string)} className="p-1.5 rounded-lg text-t2 hover:text-red-400 hover:bg-red-500/10 transition" title="Eliminar cuenta" aria-label={`Eliminar ${acc.name}`}>
                       <Trash2 size={13} />
                     </button>
                   </div>
@@ -367,14 +367,14 @@ export default function FinancesPage() {
       <div className={clsx('min-w-0 flex flex-col gap-5 lg:flex-1 lg:min-h-0', sections.only('ahorros'))}>
         {/* a single tab: on phones the section bar already names it */}
         <div className={clsx('flex justify-center sm:justify-start flex-shrink-0', TABS.length === 1 && 'max-lg:hidden')}>
-          <div className="flex gap-1 p-1 bg-[#1f2445] border border-white/[0.06] rounded-xl text-xs overflow-x-auto scrollbar-none max-w-full">
+          <div className="flex gap-1 p-1 bg-s2 border border-white/[0.06] rounded-xl text-xs overflow-x-auto scrollbar-none max-w-full">
             {TABS.map(({ key, label }) => (
               <button
                 key={key}
                 onClick={() => switchTab(key)}
                 className={clsx(
                   'whitespace-nowrap px-4 py-2 rounded-lg font-medium transition',
-                  activeTab === key ? 'bg-[#181c36] text-white font-semibold border border-white/10 hover:border-brand-400/60 hover:bg-brand-500/10' : 'text-[#cfd9e0] hover:text-white',
+                  activeTab === key ? 'bg-s1 text-white font-semibold border border-white/10 hover:border-brand-400/60 hover:bg-brand-500/10' : 'text-t2 hover:text-white',
                 )}
               >
                 {label}
@@ -391,12 +391,12 @@ export default function FinancesPage() {
         <div className="space-y-4 slide-up">
           <div className="flex items-center justify-between">
             <div>
-              {loadingGls ? <Skeleton className="h-4 w-52" /> : <p className="text-xs text-[#d3dde3]">
+              {loadingGls ? <Skeleton className="h-4 w-52" /> : <p className="text-xs text-t2">
                 Ahorrado:{' '}
                 <span className="font-bold text-brand-400 font-mono text-sm ml-1">
                   {formatCOP(totalSaved)}
                 </span>{' '}
-                <span className="text-[10px] text-[#cfd9e0]">de {formatCOP(totalTarget)}</span>
+                <span className="text-[10px] text-t2">de {formatCOP(totalTarget)}</span>
               </p>}
             </div>
             <Button onClick={() => setOpenGoal(true)} size="sm" notched={true}>
@@ -406,9 +406,9 @@ export default function FinancesPage() {
 
           {/* Global progress */}
           {goals.length > 0 && (
-            <div className="notch bg-[#181c36] border border-white/10 p-5 sm:p-6 space-y-3.5 shadow-xl">
+            <div className="notch bg-s1 border border-white/10 p-5 sm:p-6 space-y-3.5 shadow-xl">
               <div className="flex justify-between items-center text-xs font-mono">
-                <span className="text-[#c7ccd1] font-semibold">Progreso general de ahorro</span>
+                <span className="text-t3 font-semibold">Progreso general de ahorro</span>
                 <span className="font-bold text-brand-400 bg-brand-500/10 px-2.5 py-1 rounded-lg border border-brand-500/30">
                   {totalTarget > 0 ? Math.round((totalSaved / totalTarget) * 100) : 0}%
                 </span>
@@ -420,10 +420,10 @@ export default function FinancesPage() {
           {loadingGls ? (
             <SkeletonList count={3} />
           ) : goals.length === 0 ? (
-            <div className="notch bg-[#181c36] border border-white/10 text-center py-12 p-6 shadow-sm">
+            <div className="notch bg-s1 border border-white/10 text-center py-12 p-6 shadow-sm">
               <EmptyMark name="savings" />
-              <p className="text-sm font-bold text-[#f0fae8]">Sin metas de ahorro</p>
-              <p className="text-xs text-[#cfd9e0] mt-1">Crea tu primera meta de ahorro personal o compartida.</p>
+              <p className="text-sm font-bold text-t1">Sin metas de ahorro</p>
+              <p className="text-xs text-t2 mt-1">Crea tu primera meta de ahorro personal o compartida.</p>
             </div>
           ) : (
             <div className="stagger grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -434,7 +434,7 @@ export default function FinancesPage() {
                 return (
                   <div
                     key={g.id as string}
-                    className="notch-sm p-4 sm:p-5 bg-[#181c36] border border-white/10 hover:border-white/30 hover:bg-[#282e57] transition-all space-y-3.5 group shadow-sm"
+                    className="notch-sm p-4 sm:p-5 bg-s1 border border-white/10 hover:border-white/30 hover:bg-s3 transition-all space-y-3.5 group shadow-sm"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
@@ -445,8 +445,8 @@ export default function FinancesPage() {
                           <AppIcon name={g.icon as string} size={20} />
                         </div>
                         <div className="min-w-0">
-                          <p className="font-bold text-sm text-[#f3f5f6] group-hover:text-white transition-colors truncate">{g.name as string}</p>
-                          <p className="text-xs text-[#cfd9e0] font-mono mt-0.5">
+                          <p className="font-bold text-sm text-t1 group-hover:text-white transition-colors truncate">{g.name as string}</p>
+                          <p className="text-xs text-t2 font-mono mt-0.5">
                             {formatCOP(g.currentAmount as number)} / {formatCOP(g.targetAmount as number)}
                           </p>
                         </div>
@@ -467,7 +467,7 @@ export default function FinancesPage() {
                       </button>
                       <button
                         onClick={() => handleDeleteGoal(g.id as string)}
-                        className="p-1.5 rounded-lg text-[#cfd9e0] hover:text-red-400 hover:bg-red-500/10 transition"
+                        className="p-1.5 rounded-lg text-t2 hover:text-red-400 hover:bg-red-500/10 transition"
                         title="Eliminar meta"
                       >
                         <Trash2 size={14} />
@@ -501,23 +501,23 @@ export default function FinancesPage() {
                 onChange={(e) => setParentId(e.target.value)}
                 options={[{ value: '', label: 'No, guarda dinero por su cuenta' }, ...parentOptions.map((a: any) => ({ value: a.id as string, label: `Sí, está dentro de ${a.name}` }))]}
               />
-              <p className="text-[11px] leading-snug text-[#cfd9e0]">
+              <p className="text-[11px] leading-snug text-t2">
                 {parentId
                   ? 'El dinero sigue en la cuenta madre: cada movimiento que registres aquí resta o suma allá, y aquí queda por aparte (por ejemplo, lo que alguien te debe).'
                   : 'Úsalo cuando el dinero esté físicamente en otra cuenta pero quieras llevar esos movimientos separados.'}
               </p>
             </div>
           )}
-          <div className="rounded-xl border border-white/10 bg-[#1f2445] p-3 space-y-1">
-            <p className="text-xs font-semibold text-[#c7ccd1]">
+          <div className="rounded-xl border border-white/10 bg-s2 p-3 space-y-1">
+            <p className="text-xs font-semibold text-t3">
               Saldo{editAcc ? `: ${cop(editAcc.balance as number)}` : ' inicial: $ 0'}
             </p>
-            <p className="text-[11px] text-[#cfd9e0]">
+            <p className="text-[11px] text-t2">
               El saldo no se escribe: lo forman los ingresos que registres en esta cuenta, menos los pagos que salgan de ella, y lo que muevas entre cuentas.
             </p>
           </div>
           <div>
-            <p className="text-xs font-semibold text-[#d3dde3] mb-2">Color temático</p>
+            <p className="text-xs font-semibold text-t2 mb-2">Color temático</p>
             <div className="flex gap-2 flex-wrap">
               {COLORS.map((c) => (
                 <button
@@ -526,7 +526,7 @@ export default function FinancesPage() {
                   onClick={() => setSelectedColor(c)}
                   className={clsx(
                     'w-7 h-7 rounded-full transition-transform hover:scale-110',
-                    selectedColor === c && 'ring-2 ring-offset-2 ring-offset-[#181c36] ring-white scale-110',
+                    selectedColor === c && 'ring-2 ring-offset-2 ring-offset-s1 ring-white scale-110',
                   )}
                   style={{ backgroundColor: c }}
                 />
@@ -548,7 +548,7 @@ export default function FinancesPage() {
           <Input label="Monto inicial ahorrado (COP)" money placeholder="0" {...goalForm.register('currentAmount')} />
           <Input label="Fecha límite (opcional)" type="date" {...goalForm.register('deadline')} />
           <div>
-            <p className="text-xs font-semibold text-[#d3dde3] mb-2">Ícono representativo</p>
+            <p className="text-xs font-semibold text-t2 mb-2">Ícono representativo</p>
             <div className="flex gap-2 flex-wrap">
               {ICONS.map((ic) => (
                 <button
@@ -557,7 +557,7 @@ export default function FinancesPage() {
                   onClick={() => setSelectedIcon(ic)}
                   className={clsx(
                     'text-xl p-2 notch-sm transition border',
-                    selectedIcon === ic ? 'bg-brand-500/20 border-brand-500/50 glow-brand-sm scale-110' : 'bg-[#1f2445] border-white/10 hover:border-white/20',
+                    selectedIcon === ic ? 'bg-brand-500/20 border-brand-500/50 glow-brand-sm scale-110' : 'bg-s2 border-white/10 hover:border-white/20',
                   )}
                 >
                   <AppIcon name={ic} size={18} />
@@ -566,7 +566,7 @@ export default function FinancesPage() {
             </div>
           </div>
           <div>
-            <p className="text-xs font-semibold text-[#d3dde3] mb-2">Color</p>
+            <p className="text-xs font-semibold text-t2 mb-2">Color</p>
             <div className="flex gap-2">
               {GOAL_COLORS.map((c) => (
                 <button
@@ -575,7 +575,7 @@ export default function FinancesPage() {
                   onClick={() => setSelectedGoalColor(c)}
                   className={clsx(
                     'w-7 h-7 rounded-full transition-transform hover:scale-110',
-                    selectedGoalColor === c && 'ring-2 ring-offset-2 ring-offset-[#181c36] ring-white scale-110',
+                    selectedGoalColor === c && 'ring-2 ring-offset-2 ring-offset-s1 ring-white scale-110',
                   )}
                   style={{ backgroundColor: c }}
                 />
@@ -592,8 +592,8 @@ export default function FinancesPage() {
       {/* Add Money Modal */}
       <Modal open={!!addMoneyGoal} onClose={() => setAddMoneyGoal(null)} title={`Abonar a "${addMoneyGoal?.name ?? ''}"`}>
         <form onSubmit={addMoneyForm.handleSubmit(handleAddMoney)} className="space-y-4">
-          <p className="text-xs text-[#d3dde3]">
-            Ahorrado actual: <strong className="text-brand-400 font-mono">{formatCOP(addMoneyGoal?.currentAmount ?? 0)}</strong> de <strong className="text-[#f3f5f6] font-mono">{formatCOP(addMoneyGoal?.targetAmount ?? 0)}</strong>
+          <p className="text-xs text-t2">
+            Ahorrado actual: <strong className="text-brand-400 font-mono">{formatCOP(addMoneyGoal?.currentAmount ?? 0)}</strong> de <strong className="text-t1 font-mono">{formatCOP(addMoneyGoal?.targetAmount ?? 0)}</strong>
           </p>
           <Input label="Monto a abonar (COP)" money placeholder="0" {...addMoneyForm.register('amount')} error={addMoneyForm.formState.errors.amount?.message} />
           <div className="modal-actions flex gap-2 pt-2">

@@ -36,7 +36,7 @@ export function ActiveToggleModal({ open, name, action, defaultMonth, onClose, o
   return (
     <Modal open={open} onClose={onClose} title={`${deactivating ? 'Desactivar' : 'Activar'}: ${name}`}>
       <form onSubmit={submit} className="space-y-4">
-        <p className="text-xs text-[#d3dde3] leading-relaxed">
+        <p className="text-xs text-t2 leading-relaxed">
           {deactivating
             ? 'Dejará de aparecer, de contar como pendiente y de reservar saldo desde el mes que elijas en adelante. Los meses anteriores y sus pagos no cambian.'
             : 'Volverá a aparecer y a contar desde el mes que elijas en adelante. Los meses en que estuvo desactivado no cambian.'}

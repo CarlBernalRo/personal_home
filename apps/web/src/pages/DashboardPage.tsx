@@ -99,7 +99,7 @@ export default function DashboardPage() {
             role="tablist"
             aria-label="Vistas del inicio"
             onKeyDown={onKeyDown}
-            className="grid grid-cols-3 gap-1 rounded-2xl border border-white/10 bg-[#141830]/95 p-1"
+            className="grid grid-cols-3 gap-1 rounded-2xl border border-white/10 bg-s1/95 p-1"
           >
             {TABS.map((t) => {
               const on = t.id === active

@@ -72,19 +72,19 @@ export function MoveImpactModal({ title, kind, impact, saving, series, scope, wa
           <div className="min-w-0 flex-1">
             <p className="text-[10px] font-bold uppercase tracking-wider">{kind.label}</p>
             <p className="truncate text-base font-bold text-white">{title}</p>
-            <p className="flex items-center gap-1.5 text-sm text-[#d3dde3]">{day(impact.from)} <ArrowRight size={13} aria-label="pasa al" /> <strong className="text-white">{day(impact.to)}</strong></p>
+            <p className="flex items-center gap-1.5 text-sm text-t2">{day(impact.from)} <ArrowRight size={13} aria-label="pasa al" /> <strong className="text-white">{day(impact.to)}</strong></p>
             {kind.traits.length > 0 && (
               <ul className="mt-2 flex flex-wrap gap-1.5">
                 {kind.traits.map((t) => {
                   const { icon: Icon, label } = TRAITS[t]
-                  return <li key={t} className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/20 px-2 py-0.5 text-[10px] font-semibold text-[#d3dde3]"><Icon size={11} aria-hidden="true" /> {label}</li>
+                  return <li key={t} className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/20 px-2 py-0.5 text-[10px] font-semibold text-t2"><Icon size={11} aria-hidden="true" /> {label}</li>
                 })}
               </ul>
             )}
           </div>
         </div>
 
-        {twoSteps && <p className="text-[10px] font-bold uppercase tracking-wider text-[#8a93b8]">Paso {choosing ? 1 : 2} de 2{!choosing && ` · ${scope === 'all' ? 'todas las fechas' : 'solo esta fecha'}`}</p>}
+        {twoSteps && <p className="text-[10px] font-bold uppercase tracking-wider text-t3">Paso {choosing ? 1 : 2} de 2{!choosing && ` · ${scope === 'all' ? 'todas las fechas' : 'solo esta fecha'}`}</p>}
 
         {choosing ? (
           <>
@@ -93,10 +93,10 @@ export function MoveImpactModal({ title, kind, impact, saving, series, scope, wa
                 <button key={id} type="button" onClick={() => { onScope(id); setChoosing(false) }} className="flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4 text-left transition hover:border-brand-400 hover:bg-brand-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">
                   <Icon size={22} className="flex-shrink-0 text-brand-300" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-bold text-[#f3f5f6]">{label}</span>
-                    <span className="block text-xs text-[#cfd9e0]">{detail}</span>
+                    <span className="block text-sm font-bold text-t1">{label}</span>
+                    <span className="block text-xs text-t2">{detail}</span>
                   </span>
-                  <ChevronRight size={16} className="flex-shrink-0 text-[#8a93b8]" aria-hidden="true" />
+                  <ChevronRight size={16} className="flex-shrink-0 text-t3" aria-hidden="true" />
                 </button>
               ))}
             </div>
@@ -106,7 +106,7 @@ export function MoveImpactModal({ title, kind, impact, saving, series, scope, wa
           </>
         ) : (
           <>
-            {series?.blocked && <p className="text-xs text-[#cfd9e0]">{series.blocked}</p>}
+            {series?.blocked && <p className="text-xs text-t2">{series.blocked}</p>}
 
             <MoveTimeline
               months={impact.months}
@@ -114,13 +114,13 @@ export function MoveImpactModal({ title, kind, impact, saving, series, scope, wa
             />
 
             {impact.periods && (
-              <p className="flex items-start gap-2 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-xs text-[#f3f5f6]">
+              <p className="flex items-start gap-2 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-xs text-t1">
                 <Wallet size={14} className="mt-0.5 flex-shrink-0 text-amber-300" aria-hidden="true" />
                 <span>Cambia el sueldo que lo cubre: del período <strong>{salaryLabel(impact.periods.from)}</strong> al de <strong>{salaryLabel(impact.periods.to)}</strong>.</span>
               </p>
             )}
             {warning && (
-              <p className="flex items-start gap-2 rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-2 text-xs text-[#f3f5f6]">
+              <p className="flex items-start gap-2 rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-2 text-xs text-t1">
                 <AlertTriangle size={14} className="mt-0.5 flex-shrink-0 text-red-300" aria-hidden="true" />
                 <span>{warning}</span>
               </p>

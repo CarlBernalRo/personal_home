@@ -41,16 +41,16 @@ export function FixedOutlook({ cash, projection }: Props) {
       id="money-outlook"
       icon={CalendarClock}
       title={`Próximo sueldo · ${days === 1 ? 'mañana' : `${days} d`}`}
-      summary={<><span className="mr-1.5 hidden text-[10px] font-normal uppercase tracking-wider text-[#cfd9e0] sm:inline">llegas con</span><AnimatedNumber value={endBalance} format={cop} sensitive={false} fromZero duration={900} /></>}
+      summary={<><span className="mr-1.5 hidden text-[10px] font-normal uppercase tracking-wider text-t2 sm:inline">llegas con</span><AnimatedNumber value={endBalance} format={cop} sensitive={false} fromZero duration={900} /></>}
       summaryTone={short ? 'text-red-400' : 'text-brand-300'}
       alert={alert}
     >
-      <p className="text-[11px] text-[#cfd9e0]">Tu próximo sueldo llega el {longDate(nextPay.date)}.</p>
+      <p className="text-[11px] text-t2">Tu próximo sueldo llega el {longDate(nextPay.date)}.</p>
       <div className="space-y-1 text-xs font-mono">
         {rows.map((r) => (
-          <p key={r.label} className="flex justify-between gap-3 text-[#c7ccd1]">
+          <p key={r.label} className="flex justify-between gap-3 text-t3">
             <span>{r.label}</span>
-            <span className={clsx('font-bold', r.tone ?? 'text-[#f0fae8]')}>{r.value < 0 ? '−' : ''}{cop(Math.abs(r.value))}</span>
+            <span className={clsx('font-bold', r.tone ?? 'text-t1')}>{r.value < 0 ? '−' : ''}{cop(Math.abs(r.value))}</span>
           </p>
         ))}
       </div>

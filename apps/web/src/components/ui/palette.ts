@@ -1,9 +1,9 @@
 /**
  * The one palette of every chart in the app (home, Mi dinero, Reportes), so a thing keeps its color wherever it shows.
  *
- * Validated on the card surface (#181c36) with the dataviz validator, in the order each chart draws them (colors that
- * touch must stay apart for colorblind and full-color readers): lightness band, chroma, CVD and normal-vision
- * separation, 3:1 contrast. Checked orders:
+ * The same hues serve both themes: each one keeps 3:1 against the cards of the dark theme (#1e1236, #2a1a4a) and of the
+ * light one (#ffffff), so a chart reads the same whichever theme is on. Colors that touch must stay apart for colorblind
+ * and full-color readers (lightness band, chroma, CVD and normal-vision separation). Checked orders:
  * - stacks fixed → additional → occasional, and fixed → additional → household → occasional
  * - the salary donut fixed → additional → occasional → reserved → left (and back to fixed)
  * - income ↔ spent, positive ↔ negative
@@ -35,4 +35,4 @@ export const MONEY = {
 export const POLARITY = { positive: '#3987e5', negative: '#d6457a' } as const
 
 /** Reserved for states, never for a series; always with an icon or a word beside. */
-export const STATUS = { good: '#0aac23', warning: '#fbb315', critical: '#dc3c3d', neutral: '#6b7280' } as const
+export const STATUS = { good: '#0a9a20', warning: '#c27c00', critical: '#dc3c3d', neutral: '#6b7280' } as const

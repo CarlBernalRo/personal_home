@@ -34,7 +34,7 @@ export function Avatar({ name, photoURL, size = 36, color, className }: AvatarPr
       style={{ width: size, height: size, backgroundColor: color }}
       className={clsx('rounded-full flex items-center justify-center flex-shrink-0 ring-2 ring-white shadow-sm', !color && 'bg-gray-900', className)}
     >
-      <span className="text-white font-bold" style={{ fontSize: Math.max(9, size * 0.34) }}>{initials}</span>
+      <span className="text-on font-bold" style={{ fontSize: Math.max(9, size * 0.34) }}>{initials}</span>
     </div>
   )
 }

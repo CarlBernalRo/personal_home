@@ -99,7 +99,7 @@ export function SpendExplorer({ periods, names, focus, onFocus, tagColor }: {
         ...shown.filter((g) => r[g.key] > 0).map((g) => ({ color: color(g.key), name: g.label, value: formatCOP(r[g.key]) })),
         ...(r.__other > 0 ? [{ color: OTHER, name: `Otros (${folded.length})`, value: formatCOP(r.__other) }] : []),
       ]
-    return <TooltipBox title={`${r.range}${r.current ? ' · en curso' : ''}`} rows={rows} footer={level === 'movement' ? 'Toca para ver solo este período' : <span>Total <b className="font-mono text-[#f3f5f6]">{formatCOP(r.total)}</b> · toca para ver este período</span>} />
+    return <TooltipBox title={`${r.range}${r.current ? ' · en curso' : ''}`} rows={rows} footer={level === 'movement' ? 'Toca para ver solo este período' : <span>Total <b className="font-mono text-t1">{formatCOP(r.total)}</b> · toca para ver este período</span>} />
   }
 
   const totalAll = chartRows.reduce((s, r) => s + r.total, 0)
@@ -115,7 +115,7 @@ export function SpendExplorer({ periods, names, focus, onFocus, tagColor }: {
       >
         {/* level of detail: from the most general to every movement */}
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-[11px] font-semibold text-[#cfd9e0]">Nivel de detalle</span>
+          <span className="text-[11px] font-semibold text-t2">Nivel de detalle</span>
           <Segmented
             label="Nivel de detalle"
             value={levels.indexOf(level)}
@@ -123,17 +123,17 @@ export function SpendExplorer({ periods, names, focus, onFocus, tagColor }: {
             options={levels.map((l, i) => ({ value: i, label: LEVEL_LABEL[l], title: i === 0 ? 'Lo más general' : i === levels.length - 1 ? 'Lo más detallado' : undefined }))}
             size="sm"
           />
-          <span className="text-[10px] text-[#8b93a1]">general → detallado</span>
+          <span className="text-[10px] text-t3">general → detallado</span>
         </div>
 
         {/* where we are */}
         <nav aria-label="Ruta" className="flex flex-wrap items-center gap-1 text-xs">
-          <button type="button" onClick={() => jump(0)} className={clsx('px-2 py-1 rounded-lg font-semibold', path.length ? 'text-brand-300 hover:bg-white/5' : 'text-[#f3f5f6] bg-white/[0.06]')}>Todos los gastos</button>
+          <button type="button" onClick={() => jump(0)} className={clsx('px-2 py-1 rounded-lg font-semibold', path.length ? 'text-brand-300 hover:bg-white/5' : 'text-t1 bg-white/[0.06]')}>Todos los gastos</button>
           {path.map((st, i) => (
             <span key={i} className="inline-flex items-center gap-1">
-              <ChevronRight size={13} className="text-[#8b93a1]" aria-hidden="true" />
-              <button type="button" onClick={() => jump(i + 1)} className={clsx('px-2 py-1 rounded-lg font-semibold max-w-[200px] truncate', i === path.length - 1 ? 'text-[#f3f5f6] bg-white/[0.06]' : 'text-brand-300 hover:bg-white/5')}>
-                <span className="text-[#8b93a1] font-normal">{LEVEL_LABEL[st.level]}:</span> {st.label}
+              <ChevronRight size={13} className="text-t3" aria-hidden="true" />
+              <button type="button" onClick={() => jump(i + 1)} className={clsx('px-2 py-1 rounded-lg font-semibold max-w-[200px] truncate', i === path.length - 1 ? 'text-t1 bg-white/[0.06]' : 'text-brand-300 hover:bg-white/5')}>
+                <span className="text-t3 font-normal">{LEVEL_LABEL[st.level]}:</span> {st.label}
               </button>
             </span>
           ))}
@@ -168,7 +168,7 @@ export function SpendExplorer({ periods, names, focus, onFocus, tagColor }: {
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            {focus !== null && <p className="text-[11px] text-[#cfd9e0] -mt-2">El gráfico muestra todos los períodos; la lista de abajo, solo <b className="text-[#f3f5f6]">{periods[focus]?.range}</b>.</p>}
+            {focus !== null && <p className="text-[11px] text-t2 -mt-2">El gráfico muestra todos los períodos; la lista de abajo, solo <b className="text-t1">{periods[focus]?.range}</b>.</p>}
           </>
         )}
       </Card>
@@ -193,19 +193,19 @@ export function SpendExplorer({ periods, names, focus, onFocus, tagColor }: {
                     <div className="flex items-center justify-between gap-3">
                       <span className="flex items-center gap-2 min-w-0">
                         <span className="w-2.5 h-2.5 rounded-[3px] flex-shrink-0" style={{ backgroundColor: c }} aria-hidden="true" />
-                        <span className="truncate text-[13px] font-semibold text-[#f3f5f6]">{g.label}</span>
-                        <span className="hidden sm:inline text-[11px] text-[#8b93a1] flex-shrink-0">{g.count} mov.</span>
+                        <span className="truncate text-[13px] font-semibold text-t1">{g.label}</span>
+                        <span className="hidden sm:inline text-[11px] text-t3 flex-shrink-0">{g.count} mov.</span>
                       </span>
                       <span className="flex items-center gap-2 flex-shrink-0">
-                        <span className="font-mono text-[13px] font-bold text-[#f3f5f6]">{formatCOP(g.total)}</span>
-                        <span className="w-10 text-right text-[11px] text-[#cfd9e0]">{pct(g.total, rankTotal)}%</span>
-                        <ChevronRight size={14} className="text-[#8b93a1] group-hover:text-[#f3f5f6]" aria-hidden="true" />
+                        <span className="font-mono text-[13px] font-bold text-t1">{formatCOP(g.total)}</span>
+                        <span className="w-10 text-right text-[11px] text-t2">{pct(g.total, rankTotal)}%</span>
+                        <ChevronRight size={14} className="text-t3 group-hover:text-t1" aria-hidden="true" />
                       </span>
                     </div>
                     <div className="mt-1.5 h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
                       <div className="h-full rounded-full grow-x" style={{ width: `${Math.max(2, pct(g.total, ranked[0]?.total ?? 1))}%`, backgroundColor: c }} />
                     </div>
-                    <div className="mt-1 flex flex-wrap gap-x-3 text-[11px] text-[#cfd9e0]">
+                    <div className="mt-1 flex flex-wrap gap-x-3 text-[11px] text-t2">
                       <span>promedio {formatCOP(Math.round(avg))} por período</span>
                       {now > 0 && <Change now={g.byPeriod[now]} before={prev} suffix={`en ${periods[now]?.label} que su promedio`} />}
                     </div>
@@ -224,7 +224,7 @@ export function SpendExplorer({ periods, names, focus, onFocus, tagColor }: {
           <div className="overflow-x-auto -mx-1">
             <table className="w-full text-xs">
               <thead>
-                <tr className="text-left text-[#cfd9e0]">
+                <tr className="text-left text-t2">
                   <th className="py-2 px-1 font-semibold">Fecha</th>
                   <th className="py-2 px-1 font-semibold">Concepto</th>
                   <th className="py-2 px-1 font-semibold hidden sm:table-cell">Tipo</th>
@@ -236,14 +236,14 @@ export function SpendExplorer({ periods, names, focus, onFocus, tagColor }: {
               <tbody>
                 {movements.map((m) => (
                   <tr key={m.id} className="border-t border-white/[0.06]">
-                    <td className="py-2 px-1 text-[#cfd9e0] whitespace-nowrap">{format(m.date, 'd MMM yy', { locale: es })}</td>
-                    <td className="py-2 px-1 text-[#f3f5f6] font-medium">{m.concept}</td>
+                    <td className="py-2 px-1 text-t2 whitespace-nowrap">{format(m.date, 'd MMM yy', { locale: es })}</td>
+                    <td className="py-2 px-1 text-t1 font-medium">{m.concept}</td>
                     <td className="py-2 px-1 hidden sm:table-cell">
-                      <span className="inline-flex items-center gap-1.5 text-[#d3dde3]"><span className="w-2 h-2 rounded-[2px]" style={{ backgroundColor: KIND_COLOR[m.kind] }} aria-hidden="true" />{KIND_LABEL[m.kind]}</span>
+                      <span className="inline-flex items-center gap-1.5 text-t2"><span className="w-2 h-2 rounded-[2px]" style={{ backgroundColor: KIND_COLOR[m.kind] }} aria-hidden="true" />{KIND_LABEL[m.kind]}</span>
                     </td>
-                    <td className="py-2 px-1 text-[#d3dde3] hidden md:table-cell">{categoryLabel(m.category)}</td>
-                    <td className="py-2 px-1 text-[#d3dde3] hidden md:table-cell">{m.accountId ? names.account(m.accountId) : '—'}</td>
-                    <td className="py-2 px-1 text-right font-mono font-semibold text-[#f3f5f6] whitespace-nowrap">{formatCOP(m.amount)}</td>
+                    <td className="py-2 px-1 text-t2 hidden md:table-cell">{categoryLabel(m.category)}</td>
+                    <td className="py-2 px-1 text-t2 hidden md:table-cell">{m.accountId ? names.account(m.accountId) : '—'}</td>
+                    <td className="py-2 px-1 text-right font-mono font-semibold text-t1 whitespace-nowrap">{formatCOP(m.amount)}</td>
                   </tr>
                 ))}
               </tbody>

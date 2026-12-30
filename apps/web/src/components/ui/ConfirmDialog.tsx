@@ -58,7 +58,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
             >
               <Icon size={18} />
             </span>
-            <div className="text-sm text-[#d6dde2] leading-relaxed whitespace-pre-line min-w-0">{pending?.message}</div>
+            <div className="text-sm text-t1 leading-relaxed whitespace-pre-line min-w-0">{pending?.message}</div>
           </div>
           <div className="modal-actions flex gap-2">
             <Button type="button" variant="secondary" className="flex-1" onClick={() => close(false)}>

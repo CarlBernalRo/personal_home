@@ -67,18 +67,18 @@ export function AttachmentButton({ attachmentId, label = 'Ver comprobante', comp
     <Modal open={open} onClose={() => setOpen(false)} title="Comprobante">
       {state === 'loading' || state === 'idle' ? (
         <div className="space-y-3" role="status" aria-label="Cargando el comprobante">
-          <div className="flex aspect-[3/4] max-h-[55vh] w-full animate-pulse items-center justify-center rounded-xl border border-white/10 bg-[#1f2445]">
+          <div className="flex aspect-[3/4] max-h-[55vh] w-full animate-pulse items-center justify-center rounded-xl border border-white/10 bg-s2">
             <Loader2 size={22} className="animate-spin text-brand-400" />
           </div>
-          <p className="text-center text-xs text-[#cfd9e0]">Cargando el comprobante…</p>
+          <p className="text-center text-xs text-t2">Cargando el comprobante…</p>
         </div>
       ) : state === 'missing' || state === 'denied' ? (
         <div className="space-y-3">
           <div className="flex flex-col items-center gap-3 px-2 py-6 text-center">
-            <span className="flex h-14 w-14 items-center justify-center rounded-full border border-white/10 bg-[#1f2445] text-[#cfd9e0]"><ImageOff size={24} /></span>
+            <span className="flex h-14 w-14 items-center justify-center rounded-full border border-white/10 bg-s2 text-t2"><ImageOff size={24} /></span>
             <div className="space-y-1">
-              <p className="text-sm font-bold text-[#f0fae8]">{state === 'denied' ? 'Aún no puedes ver este comprobante' : 'No encontramos el comprobante'}</p>
-              <p className="mx-auto max-w-xs text-xs leading-relaxed text-[#cfd9e0]">
+              <p className="text-sm font-bold text-t1">{state === 'denied' ? 'Aún no puedes ver este comprobante' : 'No encontramos el comprobante'}</p>
+              <p className="mx-auto max-w-xs text-xs leading-relaxed text-t2">
                 {state === 'denied'
                   ? 'Todavía no está compartido contigo. Se comparte cuando la persona que lo subió abre la app.'
                   : 'La imagen ya no está guardada: se borra cuando se descarta el movimiento en Pendientes, o si el registro se eliminó.'}
@@ -94,13 +94,13 @@ export function AttachmentButton({ attachmentId, label = 'Ver comprobante', comp
           <div className="overflow-hidden rounded-xl border border-white/10 bg-black/30">
             {isImg
               ? <img src={`data:${file!.mime};base64,${file!.data}`} alt="Comprobante" className="mx-auto max-h-[60vh] w-auto max-w-full" />
-              : <div className="flex flex-col items-center gap-2 px-4 py-8 text-center"><FileText size={36} className="text-brand-300" /><p className="break-all text-sm font-semibold text-[#f0fae8]">{downloadName}</p></div>}
+              : <div className="flex flex-col items-center gap-2 px-4 py-8 text-center"><FileText size={36} className="text-brand-300" /><p className="break-all text-sm font-semibold text-t1">{downloadName}</p></div>}
           </div>
           <div className="modal-actions flex flex-wrap items-center justify-between gap-2">
-            <p className="flex items-center gap-1.5 text-[11px] text-[#cfd9e0]"><Send size={11} className="text-sky-300" /> {kb(file!.data)} KB</p>
+            <p className="flex items-center gap-1.5 text-[11px] text-t2"><Send size={11} className="text-sky-300" /> {kb(file!.data)} KB</p>
             <div className="flex items-center gap-2">
               <a href={href || undefined} target="_blank" rel="noreferrer" aria-disabled={!href}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#1f2445] px-2.5 py-1.5 text-xs font-semibold text-[#c7ccd1] transition hover:text-white">
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-s2 px-2.5 py-1.5 text-xs font-semibold text-t3 transition hover:text-white">
                 <ExternalLink size={13} /> Abrir
               </a>
               <a href={href || undefined} download={downloadName} aria-disabled={!href}

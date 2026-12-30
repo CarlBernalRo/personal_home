@@ -86,11 +86,11 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
   const lineRow = (l: Line, tone: 'out' | 'in' | 'plain' = 'plain') => (
     <li key={`${l.from}>${l.to}`} className="flex items-center gap-2 text-xs">
       <Avatar name={nameOf(l.from)} photoURL={photoOf(l.from)} color={colorOf(l.from)} size={18} className="!ring-white/15 flex-shrink-0" />
-      <span className="truncate text-[#dcf1eb]">{name(l.from)}</span>
-      <ArrowRight size={11} className="flex-shrink-0 text-[#cfd9e0]" aria-label="le debe a" />
+      <span className="truncate text-t1">{name(l.from)}</span>
+      <ArrowRight size={11} className="flex-shrink-0 text-t2" aria-label="le debe a" />
       <Avatar name={nameOf(l.to)} photoURL={photoOf(l.to)} color={colorOf(l.to)} size={18} className="!ring-white/15 flex-shrink-0" />
-      <span className="min-w-0 flex-1 truncate text-[#dcf1eb]">{name(l.to)}</span>
-      <span className={clsx('flex-shrink-0 font-mono font-bold', tone === 'out' ? 'text-amber-300' : tone === 'in' ? 'text-sky-300' : 'text-[#f3f5f6]')}>{formatCOP(l.amount)}</span>
+      <span className="min-w-0 flex-1 truncate text-t1">{name(l.to)}</span>
+      <span className={clsx('flex-shrink-0 font-mono font-bold', tone === 'out' ? 'text-amber-300' : tone === 'in' ? 'text-sky-300' : 'text-t1')}>{formatCOP(l.amount)}</span>
     </li>
   )
 
@@ -101,7 +101,7 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
         key={p.id}
         type="button"
         onClick={() => setPicked(p)}
-        className="w-full rounded-xl border border-white/10 bg-[#1f2445] p-3 text-left transition hover:border-brand-400/50 hover:bg-brand-500/[0.06]"
+        className="w-full rounded-xl border border-white/10 bg-s2 p-3 text-left transition hover:border-brand-400/50 hover:bg-brand-500/[0.06]"
       >
         <div className="flex items-start gap-2.5">
           <span className={clsx('mt-0.5 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg border', p.kind === 'cross-pair' || p.kind === 'cross-household' ? 'border-sky-400/30 bg-sky-500/10 text-sky-300' : 'border-emerald-400/30 bg-emerald-500/10 text-emerald-300')}>
@@ -109,10 +109,10 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex items-center justify-between gap-2">
-              <span className="truncate text-sm font-semibold text-[#f3f5f6]">{p.title}</span>
+              <span className="truncate text-sm font-semibold text-t1">{p.title}</span>
               <span className="flex-shrink-0 font-mono text-xs font-bold text-brand-300">{formatCOP(p.amount)}</span>
             </span>
-            <span className="mt-0.5 block text-[11px] leading-snug text-[#d3dde3]">{p.description}</span>
+            <span className="mt-0.5 block text-[11px] leading-snug text-t2">{p.description}</span>
           </span>
         </div>
       </button>
@@ -140,15 +140,15 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
       return [(
         <span key={`${s.a}|${s.b}|ok`} className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 py-0.5 pl-1 pr-2.5 text-[11px] font-semibold text-emerald-300">
           <span className="flex -space-x-1.5">
-            <Avatar name={nameOf(s.a)} photoURL={photoOf(s.a)} color={colorOf(s.a)} size={18} className="!ring-[#1f2445] !ring-2" />
-            <Avatar name={nameOf(s.b)} photoURL={photoOf(s.b)} color={colorOf(s.b)} size={18} className="!ring-[#1f2445] !ring-2" />
+            <Avatar name={nameOf(s.a)} photoURL={photoOf(s.a)} color={colorOf(s.a)} size={18} className="!ring-s2 !ring-2" />
+            <Avatar name={nameOf(s.b)} photoURL={photoOf(s.b)} color={colorOf(s.b)} size={18} className="!ring-s2 !ring-2" />
           </span>
           <Check size={12} aria-hidden="true" /> {name(s.a)} y {name(s.b)} a mano
         </span>
       )]
     }
     return dirs.map((d) => {
-      const tone = d.from === me ? 'border-amber-400/30 bg-amber-500/[0.08] text-amber-200' : d.to === me ? 'border-sky-400/30 bg-sky-500/[0.08] text-sky-200' : 'border-white/10 bg-white/[0.04] text-[#dcf1eb]'
+      const tone = d.from === me ? 'border-amber-400/30 bg-amber-500/[0.08] text-amber-200' : d.to === me ? 'border-sky-400/30 bg-sky-500/[0.08] text-sky-200' : 'border-white/10 bg-white/[0.04] text-t1'
       return (
         <span key={`${d.from}>${d.to}`} title={`${name(d.from)} le debe a ${name(d.to)} ${formatCOP(d.amount)}`} className={clsx('inline-flex max-w-full items-center gap-1.5 rounded-full border py-0.5 pl-1 pr-2.5 text-[11px]', tone)}>
           {face(d.from)}
@@ -165,8 +165,8 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
   /** One branch of the tree: a numbered node on the trunk, its title, and what hangs from it. */
   const branch = (n: number, title: ReactNode, body: ReactNode) => (
     <div className="relative">
-      <span className="absolute -left-[26px] top-0 flex h-[18px] w-[18px] items-center justify-center rounded-full border border-brand-400/50 bg-[#1f2445] font-mono text-[9px] font-bold text-brand-300" aria-hidden="true">{n}</span>
-      <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-[#d3dde3]">{title}</p>
+      <span className="absolute -left-[26px] top-0 flex h-[18px] w-[18px] items-center justify-center rounded-full border border-brand-400/50 bg-s2 font-mono text-[9px] font-bold text-brand-300" aria-hidden="true">{n}</span>
+      <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-t2">{title}</p>
       {body}
     </div>
   )
@@ -176,34 +176,34 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
   // ── the "lo pendiente" reading: who owes whom, and which purchase each part comes from ──
   const groupCard = (g: OpenGroup) => {
     const tone = g.from === me ? 'border-amber-400/25 bg-amber-500/[0.05]' : g.to === me ? 'border-sky-400/25 bg-sky-500/[0.05]' : 'border-white/10 bg-white/[0.03]'
-    const amt = g.from === me ? 'text-amber-300' : g.to === me ? 'text-sky-300' : 'text-[#f3f5f6]'
+    const amt = g.from === me ? 'text-amber-300' : g.to === me ? 'text-sky-300' : 'text-t1'
     return (
       <div key={`${g.from}>${g.to}`} className={clsx('rounded-xl border p-3', tone)}>
         <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-semibold text-[#f3f5f6]">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-semibold text-t1">
             {face(g.from, 22)} <span>{name(g.from)}</span>
-            <span className="font-normal text-[#cfd9e0]">le debe a</span>
+            <span className="font-normal text-t2">le debe a</span>
             {face(g.to, 22)} <span>{name(g.to)}</span>
           </div>
           <span className={clsx('flex-shrink-0 font-mono text-base font-bold tabular-nums', amt)}>{formatCOP(g.total)}</span>
         </div>
-        <p className="mt-0.5 text-[10px] text-[#cfd9e0]">{g.items.length === 1 ? 'Viene de 1 compra o deuda' : `Suma de ${g.items.length} compras o deudas`}</p>
-        <ul className="mt-2 divide-y divide-white/[0.06] rounded-lg border border-white/[0.06] bg-[#1f2445]">
+        <p className="mt-0.5 text-[10px] text-t2">{g.items.length === 1 ? 'Viene de 1 compra o deuda' : `Suma de ${g.items.length} compras o deudas`}</p>
+        <ul className="mt-2 divide-y divide-white/[0.06] rounded-lg border border-white/[0.06] bg-s2">
           {g.items.map((it) => {
             const meta = STATUS_META[statusOf({ kind: 'deuda', debt: it.debt } as any)]
             return (
               <li key={it.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-[#f3f5f6]">{it.title}</p>
+                  <p className="truncate text-sm font-semibold text-t1">{it.title}</p>
                   <p className="mt-1"><span className={clsx('inline-flex whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider', meta.chip)}>{meta.label}</span></p>
-                  <p className="text-[10px] text-[#cfd9e0]">
+                  <p className="text-[10px] text-t2">
                     {it.origin === 'expense' ? `Gasto compartido del ${format(it.date, "d 'de' MMM yyyy", { locale: es })} que pagó ${name(g.to)}` : `Deuda registrada el ${format(it.date, "d 'de' MMM yyyy", { locale: es })}`}
                     {it.original > it.owed && ` · de ${formatCOP(it.original)} ya se abonó o cruzó ${formatCOP(it.original - it.owed)}`}
                   </p>
                 </div>
                 <span className="flex flex-shrink-0 items-center gap-2">
-                  <span className="font-mono text-sm font-bold tabular-nums text-[#f3f5f6]">{formatCOP(it.owed)}</span>
-                  <button type="button" onClick={() => jumpTo(it.movementId)} className="whitespace-nowrap rounded-md border border-white/10 px-2 py-1 text-[10px] font-semibold text-[#d3dde3] transition hover:border-brand-400/50 hover:text-white">
+                  <span className="font-mono text-sm font-bold tabular-nums text-t1">{formatCOP(it.owed)}</span>
+                  <button type="button" onClick={() => jumpTo(it.movementId)} className="whitespace-nowrap rounded-md border border-white/10 px-2 py-1 text-[10px] font-semibold text-t2 transition hover:border-brand-400/50 hover:text-white">
                     Ver en la cronología
                   </button>
                 </span>
@@ -222,7 +222,7 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
     const block = (title: string, hint: string, list: OpenGroup[], tone: string) => list.length > 0 && (
       <div className="stagger space-y-2">
         <p className={clsx('text-[10px] font-bold uppercase tracking-wider', tone)}>{title}</p>
-        <p className="text-[11px] leading-snug text-[#cfd9e0]">{hint}</p>
+        <p className="text-[11px] leading-snug text-t2">{hint}</p>
         {list.map(groupCard)}
       </div>
     )
@@ -230,7 +230,7 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
       <div className="space-y-4">
         {block('Lo que debes', 'Cada deuda con la compra de la que viene. Con "Ver en la cronología" ves cómo se llegó a ella.', owe, 'text-amber-300/80')}
         {block('Lo que te deben', 'Lo que otros te deben y de qué compra viene.', owed, 'text-sky-300/80')}
-        {block('Entre otros del grupo', 'Deudas entre los demás integrantes.', rest, 'text-[#d3dde3]')}
+        {block('Entre otros del grupo', 'Deudas entre los demás integrantes.', rest, 'text-t2')}
         {owe.length === 0 && owed.length === 0 && <p className="rounded-xl border border-emerald-400/20 bg-emerald-500/[0.06] p-3 text-xs text-emerald-500">Tú estás al día: no debes ni te deben nada.</p>}
       </div>
     )
@@ -286,20 +286,20 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
     const refCard = (r: NonNullable<Movement['refs']>[number]) => (
       <span key={r.target} {...tap(() => jumpTo(r.target))} className="flex min-w-0 cursor-pointer flex-col gap-1 rounded-lg border border-sky-400/25 bg-sky-500/[0.06] px-2.5 py-2 text-left transition hover:border-sky-400/60 hover:bg-sky-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400" title="Ir a este movimiento">
         <span className="flex items-center justify-between gap-2">
-          <span className="truncate text-xs font-semibold text-[#f3f5f6]">{r.concept}</span>
+          <span className="truncate text-xs font-semibold text-t1">{r.concept}</span>
           <ArrowUpRight size={12} className="flex-shrink-0 text-sky-300" aria-hidden="true" />
         </span>
-        <span className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#c7ccd1]">
-          {face(r.from, 16)}<span className="font-semibold text-[#dcf1eb]">{name(r.from)}</span>
+        <span className="flex flex-wrap items-center gap-1.5 text-[11px] text-t3">
+          {face(r.from, 16)}<span className="font-semibold text-t1">{name(r.from)}</span>
           <ArrowRight size={10} className="opacity-60" aria-label="le debía a" />
-          {face(r.to, 16)}<span className="font-semibold text-[#dcf1eb]">{name(r.to)}</span>
+          {face(r.to, 16)}<span className="font-semibold text-t1">{name(r.to)}</span>
         </span>
-        <span className="text-[10px] text-[#cfd9e0]">{format(r.date, 'd MMM yyyy', { locale: es })} · debía <span className="font-mono font-semibold text-[#dcf1eb]">{formatCOP(r.debtAmount)}</span></span>
+        <span className="text-[10px] text-t2">{format(r.date, 'd MMM yyyy', { locale: es })} · debía <span className="font-mono font-semibold text-t1">{formatCOP(r.debtAmount)}</span></span>
       </span>
     )
     return (
       <div className="mt-2.5 space-y-2.5 border-t border-white/[0.06] pt-2.5 pl-[26px]">
-        <p className="text-[11px] text-[#d3dde3]">Cada uno descuenta <span className="font-mono font-semibold text-sky-300">{formatCOP(m.amount)}</span> de lo que le debía al otro.</p>
+        <p className="text-[11px] text-t2">Cada uno descuenta <span className="font-mono font-semibold text-sky-300">{formatCOP(m.amount)}</span> de lo que le debía al otro.</p>
         {m.refs && m.refs.length === 2 && (
           <div className="grid grid-cols-1 items-stretch gap-2 sm:grid-cols-[1fr_auto_1fr]">
             {refCard(m.refs[0])}
@@ -352,7 +352,7 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
   const actionsOf = (m: Movement) => {
     const btn = (label: string, Icon: typeof Pencil, onClick: () => void, tone: 'edit' | 'danger') => (
       <button key={label} type="button" onClick={onClick} title={label} aria-label={`${label}: ${m.title}`}
-        className={clsx('rounded-lg p-1.5 text-[#cfd9e0] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400', tone === 'danger' ? 'hover:bg-red-500/10 hover:text-red-400' : 'hover:bg-brand-500/10 hover:text-brand-300')}>
+        className={clsx('rounded-lg p-1.5 text-t2 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400', tone === 'danger' ? 'hover:bg-red-500/10 hover:text-red-400' : 'hover:bg-brand-500/10 hover:text-brand-300')}>
         <Icon size={14} />
       </button>
     )
@@ -391,7 +391,7 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
    */
   const afterColumn = (m: Movement) => (
     <div className="border-t border-white/[0.06] px-3 py-2 md:order-first md:p-3 md:w-[17rem] md:flex-shrink-0 md:border-r md:border-t-0">
-      <p className="mb-2 hidden text-[10px] font-bold uppercase tracking-wider text-[#d3dde3] md:block">Cómo queda la deuda</p>
+      <p className="mb-2 hidden text-[10px] font-bold uppercase tracking-wider text-t2 md:block">Cómo queda la deuda</p>
       <div className="flex flex-wrap items-start gap-1.5 md:flex-col">{afterChips(m)}</div>
     </div>
   )
@@ -440,24 +440,24 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
             {payers.map((x) => (
               <li key={x.uid} className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/[0.08] py-0.5 pl-1 pr-2.5 text-[11px]">
                 {face(x.uid)}
-                <span className="font-semibold text-[#dcf1eb]">{name(x.uid)}</span>
-                <span className="text-[#d3dde3]">puso</span>
+                <span className="font-semibold text-t1">{name(x.uid)}</span>
+                <span className="text-t2">puso</span>
                 <span className="font-mono font-bold tabular-nums text-emerald-300">{formatCOP(x.paid)}</span>
-                {payers.length > 1 && <span className="text-[10px] text-[#cfd9e0]">({pctOf(x.paid, paidTotal)}%)</span>}
+                {payers.length > 1 && <span className="text-[10px] text-t2">({pctOf(x.paid, paidTotal)}%)</span>}
               </li>
             ))}
           </ul>
-        ) : <p className="text-[11px] text-[#d3dde3]">{m.from ? `${name(m.from)} puso ${formatCOP(m.amount)}` : 'Lo pagaron entre varios'}</p>)}
+        ) : <p className="text-[11px] text-t2">{m.from ? `${name(m.from)} puso ${formatCOP(m.amount)}` : 'Lo pagaron entre varios'}</p>)}
 
-        {sharers.length > 0 && branch(2, <>Cómo se repartió{m.splitMode && SPLIT_MODE[m.splitMode] ? <span className="font-medium normal-case tracking-normal text-[#cfd9e0]"> · {SPLIT_MODE[m.splitMode]}</span> : null}</>, (
+        {sharers.length > 0 && branch(2, <>Cómo se repartió{m.splitMode && SPLIT_MODE[m.splitMode] ? <span className="font-medium normal-case tracking-normal text-t2"> · {SPLIT_MODE[m.splitMode]}</span> : null}</>, (
           <ul className="space-y-1">
             {sharers.map((x) => (
               <li key={x.uid} className="flex items-center gap-2 text-[11px]">
                 <span className="h-2 w-2 flex-shrink-0 rounded-full" style={{ backgroundColor: colorOf(x.uid) }} aria-hidden="true" />
                 {face(x.uid, 16)}
-                <span className="min-w-0 flex-1 truncate font-semibold text-[#dcf1eb]">{name(x.uid)}</span>
-                <span className="font-mono text-[#cfd9e0]">{pctOf(x.share, total)}%</span>
-                <span className="w-24 text-right font-mono font-bold tabular-nums text-[#f3f5f6]">{formatCOP(x.share)}</span>
+                <span className="min-w-0 flex-1 truncate font-semibold text-t1">{name(x.uid)}</span>
+                <span className="font-mono text-t2">{pctOf(x.share, total)}%</span>
+                <span className="w-24 text-right font-mono font-bold tabular-nums text-t1">{formatCOP(x.share)}</span>
               </li>
             ))}
           </ul>
@@ -468,11 +468,11 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
             {m.lines.map((l, i) => (
               <li key={i} className={clsx('flex items-center gap-2 rounded-lg border px-2 py-1.5 text-[11px]', tone(l))}>
                 {face(l.from)}
-                <span className="min-w-0 truncate font-semibold text-[#f3f5f6]">{name(l.from)}</span>
-                <span className="flex-shrink-0 text-[#d3dde3]">le debe a</span>
+                <span className="min-w-0 truncate font-semibold text-t1">{name(l.from)}</span>
+                <span className="flex-shrink-0 text-t2">le debe a</span>
                 {face(l.to)}
-                <span className="min-w-0 flex-1 truncate font-semibold text-[#f3f5f6]">{name(l.to)}</span>
-                <span className="font-mono text-xs font-bold tabular-nums text-[#f3f5f6]">{formatCOP(l.amount)}</span>
+                <span className="min-w-0 flex-1 truncate font-semibold text-t1">{name(l.to)}</span>
+                <span className="font-mono text-xs font-bold tabular-nums text-t1">{formatCOP(l.amount)}</span>
               </li>
             ))}
             {covered.map((x) => (
@@ -497,19 +497,19 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
         <div className="rounded-xl border border-amber-400/25 bg-amber-500/[0.06] p-3">
           <p className="text-[10px] font-bold uppercase tracking-wider text-amber-300/80">Debes</p>
           <p className="font-mono text-lg font-bold text-amber-300"><AnimatedNumber value={myOwes.reduce((t, l) => t + l.amount, 0)} format={formatCOP} sensitive={false} fromZero duration={900} /></p>
-          {myOwes.map((l) => <p key={l.to} className="truncate text-[11px] text-[#c7ccd1]">a {name(l.to)} · {formatCOP(l.amount)}</p>)}
+          {myOwes.map((l) => <p key={l.to} className="truncate text-[11px] text-t3">a {name(l.to)} · {formatCOP(l.amount)}</p>)}
         </div>
         <div className="rounded-xl border border-sky-400/25 bg-sky-500/[0.06] p-3">
           <p className="text-[10px] font-bold uppercase tracking-wider text-sky-300/80">Te deben</p>
           <p className="font-mono text-lg font-bold text-sky-300"><AnimatedNumber value={myOwed.reduce((t, l) => t + l.amount, 0)} format={formatCOP} sensitive={false} fromZero duration={900} /></p>
-          {myOwed.map((l) => <p key={l.from} className="truncate text-[11px] text-[#c7ccd1]">{name(l.from)} · {formatCOP(l.amount)}</p>)}
+          {myOwed.map((l) => <p key={l.from} className="truncate text-[11px] text-t3">{name(l.from)} · {formatCOP(l.amount)}</p>)}
         </div>
       </section>
 
       {/* the paths */}
       <section className="space-y-2">
         <p className="flex items-center gap-1.5 font-pixel text-[10px] font-bold uppercase tracking-widest text-brand-400"><Sparkles size={12} /> Caminos</p>
-        {paths.length > 0 && <p className="text-[11px] leading-snug text-[#cfd9e0]">Las formas de saldar desde como están las cuentas hoy. Elige una, mira cómo quedarían y confirma. Después aparecen los caminos que queden.</p>}
+        {paths.length > 0 && <p className="text-[11px] leading-snug text-t2">Las formas de saldar desde como están las cuentas hoy. Elige una, mira cómo quedarían y confirma. Después aparecen los caminos que queden.</p>}
         {report.plan.length === 0 && (
           <p className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 p-3 text-sm font-semibold text-emerald-300">✅ No hay nada por saldar en este grupo.</p>
         )}
@@ -517,7 +517,7 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
         {report.plan.length > 0 && paths.length === 0 && (
           <ul className="space-y-1.5 rounded-xl border border-sky-400/25 bg-sky-500/[0.07] p-3">
             {report.plan.map((l) => (
-              <li key={`${l.from}>${l.to}`} className="text-xs leading-snug text-[#dcf1eb]">
+              <li key={`${l.from}>${l.to}`} className="text-xs leading-snug text-t1">
                 Falta que <strong>{name(l.from)}</strong> le pague <strong className="font-mono">{formatCOP(l.amount)}</strong> a {name(l.to)}.
                 {l.to === me && ' Cuando registre el pago, te llega para confirmarlo.'}
               </li>
@@ -530,7 +530,7 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
         <div className="stagger space-y-2">{mine.map(pathCard)}</div>
         {others.length > 0 && (
           <div className="space-y-2">
-            <button type="button" onClick={() => setShowOthers((v) => !v)} className="flex items-center gap-1 text-xs font-semibold text-[#d3dde3] hover:text-white">
+            <button type="button" onClick={() => setShowOthers((v) => !v)} className="flex items-center gap-1 text-xs font-semibold text-t2 hover:text-white">
               <ChevronDown size={13} className={clsx('transition-transform', showOthers && 'rotate-180')} /> Otros caminos del grupo ({others.length})
             </button>
             {showOthers && <div className="stagger space-y-2">{others.map(pathCard)}</div>}
@@ -547,8 +547,8 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
           ] as const).map(([k, label, hint]) => (
             <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)}
               className={clsx('min-w-0 flex-1 rounded-xl border px-3 py-2 text-left transition sm:flex-none sm:min-w-[11rem]', view === k ? 'border-brand-400/60 bg-brand-500/15' : 'border-white/10 hover:border-white/25')}>
-              <span className={clsx('block text-sm font-semibold', view === k ? 'text-brand-200' : 'text-[#f3f5f6]')}>{label}</span>
-              <span className="block text-[10px] leading-snug text-[#cfd9e0]">{hint}</span>
+              <span className={clsx('block text-sm font-semibold', view === k ? 'text-brand-200' : 'text-t1')}>{label}</span>
+              <span className="block text-[10px] leading-snug text-t2">{hint}</span>
             </button>
           ))}
         </div>
@@ -561,7 +561,7 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
               <div className="flex flex-wrap gap-1" role="group" aria-label="Qué mostrar">
                 {([['all', 'Todo'], ['expense', 'Gastos y deudas'], ['payment', 'Pagos'], ['cross', 'Cruces']] as const).map(([k, label]) => (
                   <button key={k} type="button" aria-pressed={type === k} onClick={() => setType(k)}
-                    className={clsx('rounded-lg border px-2 py-1 text-[11px] font-semibold transition', type === k ? 'border-brand-400/60 bg-brand-500/15 text-brand-200' : 'border-white/10 text-[#d3dde3] hover:text-white')}>
+                    className={clsx('rounded-lg border px-2 py-1 text-[11px] font-semibold transition', type === k ? 'border-brand-400/60 bg-brand-500/15 text-brand-200' : 'border-white/10 text-t2 hover:text-white')}>
                     {label}
                   </button>
                 ))}
@@ -570,16 +570,16 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
                 <div className="flex flex-wrap gap-1" role="group" aria-label="Movimientos con">
                   {[null, ...people].map((u) => (
                     <button key={u ?? 'all'} type="button" aria-pressed={who === u} onClick={() => setWho(u)}
-                      className={clsx('rounded-lg border px-2 py-1 text-[11px] font-semibold transition', who === u ? 'border-brand-400/60 bg-brand-500/15 text-brand-200' : 'border-white/10 text-[#d3dde3] hover:text-white')}>
+                      className={clsx('rounded-lg border px-2 py-1 text-[11px] font-semibold transition', who === u ? 'border-brand-400/60 bg-brand-500/15 text-brand-200' : 'border-white/10 text-t2 hover:text-white')}>
                       {u ? `Con ${nameOf(u)}` : 'Todos'}
                     </button>
                   ))}
                 </div>
               )}
             </div>
-            <p className="text-[11px] leading-snug text-[#cfd9e0]">Se lee de arriba (lo más reciente) hacia abajo (lo más antiguo). Cada tarjeta es algo que cambió lo que alguien le debe a alguien, y debajo queda cómo quedó cada pareja después.</p>
+            <p className="text-[11px] leading-snug text-t2">Se lee de arriba (lo más reciente) hacia abajo (lo más antiguo). Cada tarjeta es algo que cambió lo que alguien le debe a alguien, y debajo queda cómo quedó cada pareja después.</p>
         {shown.length === 0 ? (
-          <p className="py-8 text-center text-xs text-[#cfd9e0]">Aún no hay movimientos.</p>
+          <p className="py-8 text-center text-xs text-t2">Aún no hay movimientos.</p>
         ) : (
           // like Mi dinero's timeline: one node per day (its number, coloured by the day's biggest movement), the day's
           // movements as cards under it, newest first, and a "Hoy" marker where today falls
@@ -611,10 +611,10 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
                       <Fragment key={day}>
                         {markerBefore === day && marker}
                         <li className="relative pl-9">
-                          <span className="absolute left-0 top-1 w-6 h-6 rounded-full flex items-center justify-center border-2 bg-[#181c36]" style={{ borderColor: KIND[lead.kind].color }}>
+                          <span className="absolute left-0 top-1 w-6 h-6 rounded-full flex items-center justify-center border-2 bg-s1" style={{ borderColor: KIND[lead.kind].color }}>
                             <span className="text-[10px] font-mono font-bold text-white">{date.getDate()}</span>
                           </span>
-                          <p className="mb-1.5 text-[11px] capitalize text-[#cfd9e0]">{format(date, "EEEE d 'de' MMMM yyyy", { locale: es })}</p>
+                          <p className="mb-1.5 text-[11px] capitalize text-t2">{format(date, "EEEE d 'de' MMMM yyyy", { locale: es })}</p>
                           <div className="space-y-1.5">
                             {group.map((m) => {
                               const k = KIND[m.kind]
@@ -628,7 +628,7 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
                                 <div
                                   key={m.id}
                                   id={`mov-${m.id}`}
-                                  className={clsx('flex w-full flex-col overflow-hidden rounded-lg border bg-[#1f2445] text-left transition-all md:flex-row [border-color:var(--row-border)]', flash === m.id && 'ring-2 ring-brand-400/80 ring-offset-2 ring-offset-[#181c36]')}
+                                  className={clsx('flex w-full flex-col overflow-hidden rounded-lg border bg-s2 text-left transition-all md:flex-row [border-color:var(--row-border)]', flash === m.id && 'ring-2 ring-brand-400/80 ring-offset-2 ring-offset-s1')}
                                   style={{ '--row-border': k.color + '66' } as React.CSSProperties}
                                 >
                                   <div className="min-w-0 flex-1 px-3 py-2.5">
@@ -637,13 +637,13 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
                                       <Icon size={16} className="mt-0.5 flex-shrink-0" style={{ color: k.color }} aria-hidden="true" />
                                       <div className="min-w-0 flex-1">
                                         <p className="flex items-baseline justify-between gap-2">
-                                          <span className="truncate text-sm font-semibold text-[#f3f5f6]">{m.title}</span>
-                                          <span className="flex-shrink-0 font-mono text-sm font-bold tabular-nums text-[#f3f5f6] sm:hidden">{formatCOP(m.amount)}</span>
+                                          <span className="truncate text-sm font-semibold text-t1">{m.title}</span>
+                                          <span className="flex-shrink-0 font-mono text-sm font-bold tabular-nums text-t1 sm:hidden">{formatCOP(m.amount)}</span>
                                         </p>
                                         {statusChip(m) && <p className="mt-1">{statusChip(m)}</p>}
                                         {/* who paid on the left; on a phone, the little buttons at the end of that same line */}
                                         <div className="mt-1 flex items-end justify-between gap-2">
-                                          <p className="min-w-0 flex-1 text-[10px] leading-snug text-[#cfd9e0]">{[who, ...stateOf(m)].join(' · ')}</p>
+                                          <p className="min-w-0 flex-1 text-[10px] leading-snug text-t2">{[who, ...stateOf(m)].join(' · ')}</p>
                                           <span className="-mb-1 -mr-1.5 flex flex-shrink-0 items-center gap-0.5 sm:hidden">
                                             {m.attachmentId && <AttachmentButton compact attachmentId={m.attachmentId} />}
                                             {actionsOf(m)}
@@ -659,7 +659,7 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
                                     </div>
                                     <span className="hidden flex-shrink-0 items-center gap-2 sm:flex">
                                       {m.attachmentId && <AttachmentButton compact attachmentId={m.attachmentId} />}
-                                      <span className="font-mono text-sm font-bold tabular-nums text-[#f3f5f6]">{formatCOP(m.amount)}</span>
+                                      <span className="font-mono text-sm font-bold tabular-nums text-t1">{formatCOP(m.amount)}</span>
                                       <span className="w-[7.5rem] whitespace-nowrap rounded-md border px-2 py-1 text-center text-[9px] font-bold uppercase tracking-wider" style={{ backgroundColor: k.color + '26', color: k.color, borderColor: k.color + '66' }}>{k.label}</span>
                                       {actionsOf(m)}
                                     </span>
@@ -699,10 +699,10 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
           const mineAfter = after.filter((l) => l.from === me || l.to === me)
           return (
             <div className="space-y-4">
-              <p className="text-sm leading-snug text-[#c7ccd1]">{picked.description}</p>
+              <p className="text-sm leading-snug text-t3">{picked.description}</p>
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-xl border border-white/10 bg-[#1f2445] p-3">
-                  <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-[#cfd9e0]">Hoy</p>
+                <div className="rounded-xl border border-white/10 bg-s2 p-3">
+                  <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-t2">Hoy</p>
                   <ul className="space-y-1">{picked.before.map((l) => lineRow(l, l.from === me ? 'out' : l.to === me ? 'in' : 'plain'))}</ul>
                 </div>
                 <div className="rounded-xl border border-brand-400/30 bg-brand-500/[0.06] p-3">
@@ -712,14 +712,14 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
                     : <ul className="space-y-1">{picked.after.map((l) => lineRow(l, l.from === me ? 'out' : l.to === me ? 'in' : 'plain'))}</ul>}
                 </div>
               </div>
-              <div className="rounded-xl border border-white/10 bg-[#181c36] p-3">
-                <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-[#cfd9e0]">Así quedan tus cuentas</p>
+              <div className="rounded-xl border border-white/10 bg-s1 p-3">
+                <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-t2">Así quedan tus cuentas</p>
                 {mineAfter.length === 0
                   ? <p className="text-xs font-semibold text-emerald-300">Quedas al día en este grupo.</p>
                   : <ul className="space-y-1">{mineAfter.map((l) => lineRow(l, l.from === me ? 'out' : 'in'))}</ul>}
               </div>
               {(picked.kind === 'pay' || picked.kind === 'plan-pay') && (
-                <p className="text-[11px] text-[#cfd9e0]">Al continuar se abre el pago ya lleno: ahí eliges la cuenta y la fecha, y adjuntas el comprobante si quieres.</p>
+                <p className="text-[11px] text-t2">Al continuar se abre el pago ya lleno: ahí eliges la cuenta y la fecha, y adjuntas el comprobante si quieres.</p>
               )}
               <div className="modal-actions flex gap-2">
                 <Button type="button" variant="secondary" className="flex-1" disabled={running} onClick={() => setPicked(null)}>Elegir otro</Button>

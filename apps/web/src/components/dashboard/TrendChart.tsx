@@ -30,7 +30,7 @@ function TrendTip({ active, payload }: TooltipProps<number, string>) {
         { color: SERIES.additional, name: 'Adicionales', value: formatCOP(row.additional) },
         { color: SERIES.occasional, name: 'Ocasionales', value: formatCOP(row.occasional) },
       ]}
-      footer={<span>{row.left >= 0 ? 'Te sobró' : 'Te faltó'} <span className="font-mono font-semibold text-[#f3f5f6]">{formatCOP(Math.abs(row.left))}</span></span>}
+      footer={<span>{row.left >= 0 ? 'Te sobró' : 'Te faltó'} <span className="font-mono font-semibold text-t1">{formatCOP(Math.abs(row.left))}</span></span>}
     />
   )
 }

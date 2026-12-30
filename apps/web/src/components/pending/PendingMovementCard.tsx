@@ -27,7 +27,7 @@ export function PendingMovementCard({ pm, onNavigate }: { pm: PendingMovement; o
       onClick={() => { navigate('/pendientes'); onNavigate?.() }}
       aria-label={`${k.label}: ${pm.concept || k.label}, ${formatCOP(pm.amount)}`}
       className={clsx(
-        'w-full flex items-start gap-3 rounded-2xl border border-white/10 border-l-4 bg-[#1f2445] p-3 text-left transition hover:bg-[#1f2445]/70',
+        'w-full flex items-start gap-3 rounded-2xl border border-white/10 border-l-4 bg-s2 p-3 text-left transition hover:bg-s2/70',
         'focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400 focus-visible:outline-offset-2',
         k.border,
       )}
@@ -37,12 +37,12 @@ export function PendingMovementCard({ pm, onNavigate }: { pm: PendingMovement; o
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-start justify-between gap-2">
-          <span className="text-sm font-bold leading-snug text-[#f3f5f6] line-clamp-2">{pm.concept || k.label}</span>
+          <span className="text-sm font-bold leading-snug text-t1 line-clamp-2">{pm.concept || k.label}</span>
           <span className={clsx('flex-shrink-0 font-mono text-sm font-bold tabular-nums', pm.kind === 'income' ? 'text-emerald-300' : 'text-rose-300')}>
             {k.sign}{formatCOP(pm.amount)}
           </span>
         </span>
-        <span className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[10px] text-[#cfd9e0]">
+        <span className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[10px] text-t2">
           <span className={clsx('font-semibold uppercase tracking-wider', k.chip)}>{k.label}</span>
           <span aria-hidden="true">·</span>
           <time dateTime={createdAt.toISOString()} className="font-mono">{relativeTime(createdAt)}</time>

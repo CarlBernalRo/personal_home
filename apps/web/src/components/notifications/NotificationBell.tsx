@@ -42,10 +42,10 @@ export function NotificationBell({ variant, panelOffset = 0, tipPlacement }: Pro
       // leaves room for the bottom navigation bar
       setPos({ top: r.bottom + 8, left: MARGIN, maxH: window.innerHeight - r.bottom - 8 - 80, narrow })
     } else {
-      const top = Math.max(MARGIN, Math.min(r.top, window.innerHeight - 320))
-      // opens beside the sidebar, not on top of it
-      const edge = btnRef.current?.closest('aside')?.getBoundingClientRect().right ?? r.right
-      setPos({ top, left: Math.min(edge + 8 + panelOffset, window.innerWidth - PANEL_W - MARGIN), maxH: window.innerHeight - top - MARGIN, narrow })
+      // opens under its button in the top bar, lined up with its right edge
+      const top = r.bottom + 8
+      const left = Math.max(MARGIN, Math.min(r.right - PANEL_W + panelOffset, window.innerWidth - PANEL_W - MARGIN))
+      setPos({ top, left, maxH: window.innerHeight - top - MARGIN, narrow })
     }
   }, [variant, panelOffset])
 
@@ -100,12 +100,12 @@ export function NotificationBell({ variant, panelOffset = 0, tipPlacement }: Pro
       style={{ ['--bell-color' as string]: BELL_COLOR, color: open ? undefined : BELL_COLOR, backgroundColor: !open && state !== 'none' ? BELL_COLOR + '1f' : undefined }}
       className={clsx(
         'bell-btn relative p-1.5 rounded-lg transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400',
-        open ? 'bg-brand-500/15 text-brand-300' : state === 'none' ? 'hover:text-[#f3f5f6] hover:bg-white/5' : 'hover:brightness-125',
+        open ? 'bg-brand-500/15 text-brand-300' : state === 'none' ? 'hover:text-t1 hover:bg-white/5' : 'hover:brightness-125',
       )}
     >
       <Bell size={variant === 'mobile' ? 19 : 17} className="bell-icon" />
       {unread > 0 && (
-        <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-bold font-mono leading-4 text-center ring-2 ring-[#181c36]" aria-hidden="true">
+        <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-on text-[9px] font-bold font-mono leading-4 text-center ring-2 ring-s1" aria-hidden="true">
           {badge}
         </span>
       )}
@@ -128,9 +128,9 @@ export function NotificationBell({ variant, panelOffset = 0, tipPlacement }: Pro
             <SkeletonRows />
           ) : latest.length === 0 ? (
             <div className="text-center py-6 px-4">
-              <BellOff size={26} className="mx-auto text-[#cfd9e0] mb-2" aria-hidden="true" />
-              <p className="text-sm font-bold text-[#f0fae8]">Todo en orden</p>
-              <p className="text-xs text-[#cfd9e0] mt-1">No tienes notificaciones por ahora.</p>
+              <BellOff size={26} className="mx-auto text-t2 mb-2" aria-hidden="true" />
+              <p className="text-sm font-bold text-t1">Todo en orden</p>
+              <p className="text-xs text-t2 mt-1">No tienes notificaciones por ahora.</p>
             </div>
           ) : (
             <div className="space-y-2">
@@ -141,7 +141,7 @@ export function NotificationBell({ variant, panelOffset = 0, tipPlacement }: Pro
           <button
             type="button"
             onClick={() => { navigate('/notificaciones'); setOpen(false) }}
-            className="block w-full text-center rounded-xl border border-white/10 bg-[#1f2445] px-4 py-2.5 text-xs font-semibold text-brand-300"
+            className="block w-full text-center rounded-xl border border-white/10 bg-s2 px-4 py-2.5 text-xs font-semibold text-brand-300"
           >
             Ver todas
           </button>
@@ -152,11 +152,11 @@ export function NotificationBell({ variant, panelOffset = 0, tipPlacement }: Pro
           ref={panelRef}
           role="dialog"
           aria-label="Notificaciones"
-          className="fixed z-[60] flex flex-col rounded-2xl border border-brand-500/25 bg-[#181c36] shadow-[0_25px_60px_rgba(5,16,24,0.9)] scale-in overflow-hidden"
+          className="fixed z-[60] flex flex-col rounded-2xl border border-brand-500/25 bg-s1 shadow-[0_25px_60px_rgba(5,16,24,0.9)] scale-in overflow-hidden"
           style={{ top: pos.top, left: pos.left, maxHeight: pos.maxH, width: pos.narrow ? `calc(100vw - ${MARGIN * 2}px)` : PANEL_W }}
         >
           <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-white/[0.08] flex-shrink-0">
-            <h2 className="text-sm font-bold text-[#f3f5f6]">
+            <h2 className="text-sm font-bold text-t1">
               Notificaciones{unread > 0 && <span className="ml-2 font-mono text-xs text-brand-300">{unread} sin leer</span>}
             </h2>
             {unread > 0 && (
@@ -170,9 +170,9 @@ export function NotificationBell({ variant, panelOffset = 0, tipPlacement }: Pro
               <SkeletonRows />
             ) : latest.length === 0 ? (
               <div className="text-center py-8 px-4">
-                <BellOff size={26} className="mx-auto text-[#cfd9e0] mb-2" aria-hidden="true" />
-                <p className="text-sm font-bold text-[#f0fae8]">Todo en orden</p>
-                <p className="text-xs text-[#cfd9e0] mt-1">No tienes notificaciones por ahora.</p>
+                <BellOff size={26} className="mx-auto text-t2 mb-2" aria-hidden="true" />
+                <p className="text-sm font-bold text-t1">Todo en orden</p>
+                <p className="text-xs text-t2 mt-1">No tienes notificaciones por ahora.</p>
               </div>
             ) : (
               latest.map((n) => <NotificationCard key={n.key} n={n} compact onNavigate={() => setOpen(false)} />)

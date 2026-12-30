@@ -36,7 +36,7 @@ interface Props {
  */
 export function PendingShell({ ariaLabel, color, Icon, title, amount, amountTone, meta, children, controls, actions }: Props) {
   return (
-    <article aria-label={ariaLabel} className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#1f2445] transition-colors hover:border-white/20">
+    <article aria-label={ariaLabel} className="relative overflow-hidden rounded-2xl border border-white/10 bg-s2 transition-colors hover:border-white/20">
       <span className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: color }} aria-hidden="true" />
       <div className="space-y-3 p-4 pl-5">
         <div className="flex items-start gap-3">
@@ -44,8 +44,8 @@ export function PendingShell({ ariaLabel, color, Icon, title, amount, amountTone
             <Icon size={18} />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="break-words text-base font-bold leading-snug text-[#f3f5f6]">{title}</p>
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[11px] text-[#d3dde3]">{meta}</div>
+            <p className="break-words text-base font-bold leading-snug text-t1">{title}</p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[11px] text-t2">{meta}</div>
           </div>
           <p className={clsx('flex-shrink-0 text-right font-mono text-lg font-bold leading-tight tabular-nums', amountTone)}>{amount}</p>
         </div>

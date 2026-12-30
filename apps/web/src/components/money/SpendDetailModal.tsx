@@ -76,7 +76,7 @@ export function SpendDetailModal({ spend, salary, onClose, onEdit, onDelete }: P
         ]} />
         {mine.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs text-[#d3dde3]">Etiquetas:</span>
+            <span className="text-xs text-t2">Etiquetas:</span>
             {mine.map((t) => <TagChip key={t.id} tag={t} size="sm" />)}
           </div>
         )}

@@ -1,4 +1,62 @@
 import type { Config } from 'tailwindcss'
+import plugin from 'tailwindcss/plugin'
+import twColors from 'tailwindcss/colors'
+
+/*
+ * Theme system ("Fiesta"): every colour is a CSS variable holding "r g b", so a class like `bg-amber-500/15` keeps its
+ * opacity and still follows the theme. `data-theme="dark" | "light"` on <html> picks the values (see index.css).
+ *
+ * - Semantic tokens (canvas, s1…, t1…, acc…) are the vocabulary for new code: surfaces, text, accents and states.
+ * - The Tailwind palettes keep working; in the light theme they are mirrored, so a light tint written for the dark
+ *   theme (text-amber-300, bg-red-950/40) turns into a dark tone on light paper (text-amber-700, bg-red-50/40).
+ * - `white` is the "ink" overlay: white on the dark theme, the dark ink on the light one, so borders and washes such as
+ *   `border-white/10` or `bg-white/5` stay visible in both. Text that must stay white on a coloured fill uses `text-on`.
+ */
+
+const SHADES = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950'] as const
+type Shade = (typeof SHADES)[number]
+
+const NEUTRAL = ['slate', 'gray', 'zinc', 'neutral', 'stone'] as const
+const CHROMA = [
+  'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet',
+  'purple', 'fuchsia', 'pink', 'rose',
+] as const
+
+// the light theme reads each shade from another one of the same palette
+const MIRROR: Record<Shade, Shade> = {
+  50: '950', 100: '900', 200: '800', 300: '700', 400: '600', 500: '500', 600: '400', 700: '300', 800: '200', 900: '100', 950: '50',
+}
+// coloured palettes: light tints become dark tones for text, while the mid shades used as fills (buttons, bars) stay
+// saturated enough to carry white text
+const CHROMA_LIGHT: Record<Shade, Shade> = {
+  50: '950', 100: '900', 200: '800', 300: '700', 400: '700', 500: '600', 600: '600', 700: '700', 800: '200', 900: '100', 950: '50',
+}
+
+const rgb = (hex: string) => {
+  const h = hex.replace('#', '')
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)).join(' ')
+}
+
+type Scale = Record<Shade, string>
+const scales: Record<string, Scale> = {}
+for (const name of [...NEUTRAL, ...CHROMA]) scales[name] = (twColors as unknown as Record<string, Scale>)[name]
+// the brand is the violet of the new identity
+scales.brand = twColors.violet as Scale
+
+const dark: Record<string, string> = {}
+const light: Record<string, string> = {}
+const colors: Record<string, Record<string, string>> = {}
+for (const [name, scale] of Object.entries(scales)) {
+  const map = (NEUTRAL as readonly string[]).includes(name) ? MIRROR : CHROMA_LIGHT
+  colors[name] = {}
+  for (const s of SHADES) {
+    dark[`--${name}-${s}`] = rgb(scale[s])
+    light[`--${name}-${s}`] = rgb(scale[map[s]])
+    colors[name][s] = `rgb(var(--${name}-${s}) / <alpha-value>)`
+  }
+}
+
+const v = (name: string) => `rgb(var(--${name}) / <alpha-value>)`
 
 export default {
   // hover: utilities apply only on devices that can hover (no sticky "hover" after a tap on a phone)
@@ -7,144 +65,42 @@ export default {
   theme: {
     extend: {
       colors: {
-        lime_cream: {
-          DEFAULT: '#d9ed92',
-          100: '#36420b',
-          200: '#6c8415',
-          300: '#a2c520',
-          400: '#c3e250',
-          500: '#d9ed92',
-          600: '#e1f1a7',
-          700: '#e8f4bd',
-          800: '#f0f8d3',
-          900: '#f7fbe9',
-        },
-        light_green: {
-          DEFAULT: '#b5e48c',
-          100: '#233b0e',
-          200: '#46771c',
-          300: '#6ab22a',
-          400: '#8ed650',
-          500: '#b5e48c',
-          600: '#c4e9a2',
-          700: '#d2efba',
-          800: '#e1f4d1',
-          900: '#f0fae8',
-        },
-        soft_green: {
-          DEFAULT: '#99d98c',
-          100: '#183612',
-          200: '#306b24',
-          300: '#47a136',
-          400: '#69c757',
-          500: '#99d98c',
-          600: '#ade0a3',
-          700: '#c2e8ba',
-          800: '#d6f0d1',
-          900: '#ebf7e8',
-        },
-        emerald: {
-          DEFAULT: '#76c893',
-          100: '#122d1c',
-          200: '#245a37',
-          300: '#368853',
-          400: '#48b56e',
-          500: '#76c893',
-          600: '#90d3a7',
-          700: '#acdebd',
-          800: '#c8e9d3',
-          900: '#e3f4e9',
-        },
-        ocean_mist: {
-          DEFAULT: '#52b69a',
-          100: '#10251f',
-          200: '#1f4b3e',
-          300: '#2f705e',
-          400: '#3f967d',
-          500: '#52b69a',
-          600: '#75c5ae',
-          700: '#97d4c3',
-          800: '#bae2d7',
-          900: '#dcf1eb',
-        },
-        tropical_teal: {
-          DEFAULT: '#34a0a4',
-          100: '#0a2021',
-          200: '#154041',
-          300: '#1f5f62',
-          400: '#297f82',
-          500: '#34a0a4',
-          600: '#4bc2c6',
-          700: '#78d1d4',
-          800: '#a5e1e3',
-          900: '#d2f0f1',
-        },
-        bondi_blue: {
-          DEFAULT: '#168aad',
-          100: '#041b22',
-          200: '#093745',
-          300: '#0d5267',
-          400: '#126d89',
-          500: '#168aad',
-          600: '#1fb4e2',
-          700: '#57c7e9',
-          800: '#8fdaf0',
-          900: '#c7ecf8',
-        },
-        cerulean: {
-          DEFAULT: '#1a759f',
-          100: '#051720',
-          200: '#0a2e3f',
-          300: '#0f465f',
-          400: '#155d7e',
-          500: '#1a759f',
-          600: '#239dd6',
-          700: '#57b7e4',
-          800: '#8fcfed',
-          900: '#c7e7f6',
-        },
-        baltic_blue: {
-          DEFAULT: '#1e6091',
-          100: '#06131d',
-          200: '#0c263a',
-          300: '#123956',
-          400: '#184b73',
-          500: '#1e6091',
-          600: '#2983c8',
-          700: '#57a3dd',
-          800: '#8fc2e8',
-          900: '#c7e0f4',
-        },
-        yale_blue: {
-          DEFAULT: '#184e77',
-          100: '#051018',
-          200: '#0a1f2f',
-          300: '#0f2f47',
-          400: '#133e5f',
-          500: '#184e77',
-          600: '#2576b3',
-          700: '#489bda',
-          800: '#85bce6',
-          900: '#c2def3',
-        },
-        brand: {
-          50:  '#f0f9ff',
-          100: '#e0f2fe',
-          200: '#bae6fd',
-          300: '#7dd3fc',
-          400: '#38bdf8',
-          500: '#0ea5e9',
-          600: '#0284c7',
-          700: '#0369a1',
-          800: '#075985',
-          900: '#0c4a6e',
-          950: '#101325',
-        },
+        ...colors,
+        white: v('ink-overlay'),
+        // semantic tokens
+        canvas: v('canvas'),
+        s1: v('s1'),
+        s2: v('s2'),
+        s3: v('s3'),
+        line: v('line'),
+        t1: v('t1'),
+        t2: v('t2'),
+        t3: v('t3'),
+        acc: { DEFAULT: v('acc'), fg: v('acc-fg') },
+        hot: { DEFAULT: v('hot'), fg: v('hot-fg') },
+        sun: v('sun'),
+        coral: v('coral'),
+        pos: v('pos'),
+        warn: v('warn'),
+        danger: v('danger'),
+        info: v('info'),
+        /** text that sits on a strong coloured fill: always white */
+        on: v('on'),
+        /** dark text that sits on a bright fill (amber, lime): always dark */
+        ink: v('ink'),
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
+        sans: ['Manrope', 'system-ui', 'sans-serif'],
+        display: ['Unbounded', 'Manrope', 'system-ui', 'sans-serif'],
       },
     },
   },
-  plugins: [],
+  plugins: [
+    plugin(({ addBase }) => {
+      addBase({
+        ':root, :root[data-theme="dark"]': dark,
+        ':root[data-theme="light"]': light,
+      })
+    }),
+  ],
 } satisfies Config

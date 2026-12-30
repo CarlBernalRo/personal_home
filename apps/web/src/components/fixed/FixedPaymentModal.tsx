@@ -40,7 +40,7 @@ function FixedTags({ fe }: { fe: any }) {
   if (mine.length === 0) return null
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <span className="text-xs text-[#d3dde3]">Etiquetas:</span>
+      <span className="text-xs text-t2">Etiquetas:</span>
       {mine.map((t) => <TagChip key={t.id} tag={t} size="sm" />)}
     </div>
   )
@@ -318,18 +318,18 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
                 </div>
                 <AccountSelect label="Cuenta de la que salió" accounts={accounts} value={editPay.accountId} onChange={(id) => setEditPay({ ...editPay, accountId: id })} noneLabel="Sin cuenta" />
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-[#d3dde3] block">Comentario del pago</label>
+                  <label className="text-xs font-semibold text-t2 block">Comentario del pago</label>
                   <textarea
                     value={editPay.comment}
                     onChange={(e) => setEditPay({ ...editPay, comment: e.target.value })}
                     rows={2}
                     maxLength={500}
                     placeholder="Opcional"
-                    className="w-full bg-[#1f2445] border border-white/10 rounded-xl px-3 py-2 text-sm text-[#f3f5f6] placeholder-[#cfd9e0] outline-none focus:border-brand-400 transition resize-y"
+                    className="w-full bg-s2 border border-white/10 rounded-xl px-3 py-2 text-sm text-t1 placeholder-t2 outline-none focus:border-brand-400 transition resize-y"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-[#d3dde3] block">Comprobante</label>
+                  <label className="text-xs font-semibold text-t2 block">Comprobante</label>
                   {(selectedPayment as any).attachmentId && !editFile && (
                     dropAttachment ? (
                       <p className="flex items-center gap-2 text-xs text-amber-300">
@@ -344,9 +344,9 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
                     )
                   )}
                   <AttachmentPicker file={editFile} onChange={setEditFile} />
-                  {(selectedPayment as any).attachmentId && editFile && <p className="text-[10px] text-[#cfd9e0]">Reemplazará al comprobante actual.</p>}
+                  {(selectedPayment as any).attachmentId && editFile && <p className="text-[10px] text-t2">Reemplazará al comprobante actual.</p>}
                 </div>
-                <p className="text-[10px] text-[#cfd9e0]">El saldo de las cuentas se ajusta solo: si cambias el monto o la cuenta, la anterior recupera lo que corresponde y la nueva lo paga.</p>
+                <p className="text-[10px] text-t2">El saldo de las cuentas se ajusta solo: si cambias el monto o la cuenta, la anterior recupera lo que corresponde y la nueva lo paga.</p>
                 <div className="flex items-center justify-end gap-2">
                   <IconActionButton icon={X} tone="warning" label="Cancelar: no cambiar el pago" onClick={() => setEditPay(null)} disabled={savingPay} />
                   <IconActionButton icon={Check} tone="success" label={savingPay ? 'Guardando…' : 'Guardar la corrección del pago'} onClick={saveEditPayment} disabled={savingPay} />
@@ -392,7 +392,7 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
               caption={[entry?.due ? `${dueText(entry.due)} · ${format(entry.due, "d 'de' MMMM", { locale: es })}` : '', category?.label ?? ''].filter(Boolean).join(' · ')}
             />
             <div className="space-y-2">
-              <p className="text-xs text-[#d3dde3]">
+              <p className="text-xs text-t2">
                 {lines.length > 1 ? 'Marca los pagos que vas a registrar como pagados:' : 'Se registrará este pago:'}
               </p>
               {lines.map((l) => {
@@ -402,10 +402,10 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
                     key={l.occMonth}
                     className={clsx(
                       'flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border cursor-pointer select-none transition',
-                      isChecked ? 'bg-brand-500/10 border-brand-500/40' : 'bg-[#1f2445] border-white/10',
+                      isChecked ? 'bg-brand-500/10 border-brand-500/40' : 'bg-s2 border-white/10',
                     )}
                   >
-                    <span className="flex items-center gap-2.5 text-sm text-[#f3f5f6] capitalize">
+                    <span className="flex items-center gap-2.5 text-sm text-t1 capitalize">
                       <input
                         type="checkbox"
                         checked={isChecked}
@@ -427,7 +427,7 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
                           const amount = Number(e.target.value) || 0
                           setLines((prev) => prev.map((x) => (x.occMonth === l.occMonth ? { ...x, amount } : x)))
                         }}
-                        className="w-32 rounded-lg border border-brand-500/30 bg-[#181c36] px-2.5 py-1.5 text-right text-sm font-mono tabular-nums text-white outline-none focus:border-brand-500"
+                        className="w-32 rounded-lg border border-brand-500/30 bg-s1 px-2.5 py-1.5 text-right text-sm font-mono tabular-nums text-white outline-none focus:border-brand-500"
                       />
                     ) : (
                       <span className="font-mono text-sm tabular-nums">{formatCOP(l.amount)}</span>
@@ -435,9 +435,9 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
                   </label>
                 )
               })}
-              {lines.length > 1 && <p className="text-xs text-[#c7ccd1] font-mono flex justify-between border-t border-white/10 pt-2">
+              {lines.length > 1 && <p className="text-xs text-t3 font-mono flex justify-between border-t border-white/10 pt-2">
                 <span>Total a pagar</span>
-                <strong className="text-[#f3f5f6]">
+                <strong className="text-t1">
                   {formatCOP(toPayTotal)}
                 </strong>
               </p>}
@@ -470,14 +470,14 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
                   const parent = acc.parentId ? accounts.find((x: any) => x.id === acc.parentId) : undefined
                   if (parent) return parent.balance < total
                     ? <p className="text-[11px] text-red-300">{parent.name} tiene {formatCOP(parent.balance)} y el pago es de {formatCOP(total)}: quedaría en negativo.</p>
-                    : <p className="text-[11px] text-[#cfd9e0]">Sale del dinero de {parent.name} (le quedarán {formatCOP(parent.balance - total)}) y queda anotado aparte en {acc.name}.</p>
+                    : <p className="text-[11px] text-t2">Sale del dinero de {parent.name} (le quedarán {formatCOP(parent.balance - total)}) y queda anotado aparte en {acc.name}.</p>
                   return acc.balance < total
                     ? <p className="text-[11px] text-red-300">Esta cuenta tiene {formatCOP(acc.balance)} y el pago es de {formatCOP(total)}: quedaría en negativo.</p>
-                    : <p className="text-[11px] text-[#cfd9e0]">Le quedarán {formatCOP(acc.balance - total)}.</p>
+                    : <p className="text-[11px] text-t2">Le quedarán {formatCOP(acc.balance - total)}.</p>
                 })()}
               </div>
             ) : (
-              <p className="text-[11px] text-[#cfd9e0]">Agrega tus cuentas en Finanzas para elegir de cuál sale cada pago.</p>
+              <p className="text-[11px] text-t2">Agrega tus cuentas en Finanzas para elegir de cuál sale cada pago.</p>
             )}
             <Input
               label="Fecha de pago"
@@ -488,14 +488,14 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
             <FixedTags fe={expenses.find((e) => e.id === selected.fe.id) ?? selected.fe} />
             <NotesCard notes={(expenses.find((e) => e.id === selected.fe.id) ?? selected.fe).notes} />
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-[#d3dde3] block">Comentario del pago <span className="font-normal text-[#cfd9e0]">(opcional)</span></label>
+              <label className="text-xs font-semibold text-t2 block">Comentario del pago <span className="font-normal text-t2">(opcional)</span></label>
               <textarea
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
                 rows={2}
                 maxLength={500}
                 placeholder="ej. pagué con retraso, referencia del recibo…"
-                className="w-full bg-[#1f2445] border border-white/10 rounded-xl px-3 py-2 text-sm text-[#f3f5f6] placeholder-[#cfd9e0] outline-none focus:border-brand-400 transition resize-y"
+                className="w-full bg-s2 border border-white/10 rounded-xl px-3 py-2 text-sm text-t1 placeholder-t2 outline-none focus:border-brand-400 transition resize-y"
               />
             </div>
             <AttachmentPicker file={payFile} onChange={setPayFile} />

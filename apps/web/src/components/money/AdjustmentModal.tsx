@@ -79,7 +79,7 @@ export function AdjustmentModal({ open, onClose, userId, accounts, onDone }: Pro
           options={own.map((a) => ({ value: a.id, label: a.name }))}
         />
         {acc && (
-          <p className="text-[12px] text-[#cfd9e0]">La app dice que tiene <b className="text-white">{formatCOP(acc.balance)}</b>.</p>
+          <p className="text-[12px] text-t2">La app dice que tiene <b className="text-white">{formatCOP(acc.balance)}</b>.</p>
         )}
         <Input label="¿Cuánto dice el banco?" money placeholder="0" autoFocus value={bank} onChange={(e) => { setBank(e.target.value); setError(null) }} />
 
@@ -104,7 +104,7 @@ export function AdjustmentModal({ open, onClose, userId, accounts, onDone }: Pro
             onChange={(e) => setCause(e.target.value as AdjustmentCause)}
             options={ADJUSTMENT_CAUSES.map((c) => ({ value: c.id, label: c.label }))}
           />
-          {causeHint && <p className="text-[11px] text-[#cfd9e0]">{causeHint}</p>}
+          {causeHint && <p className="text-[11px] text-t2">{causeHint}</p>}
         </div>
         <Input label="Fecha" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         <Input label="Nota (opcional)" placeholder="ej. Movimientos del 16 y 17 sin revisar" value={note} onChange={(e) => setNote(e.target.value)} />

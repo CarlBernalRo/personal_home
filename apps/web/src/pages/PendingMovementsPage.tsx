@@ -146,13 +146,13 @@ function PendingCard({ pm, accounts, onDone }: { pm: PendingMovement; accounts: 
       Icon={Icon}
       title={pm.concept || 'Sin concepto'}
       amount={<>{sign}{formatCOP(pm.amount)}</>}
-      amountTone={moneyIn ? 'text-emerald-300' : myPart > 0 ? 'text-rose-300' : 'text-[#c7ccd1]'}
+      amountTone={moneyIn ? 'text-emerald-300' : myPart > 0 ? 'text-rose-300' : 'text-t3'}
       meta={(
         <>
           <KindChip color={color}>{k.label}</KindChip>
           <time dateTime={when.toISOString()}>{format(when, "d 'de' MMM yyyy", { locale: es })}</time>
           {pm.kind === 'fixed' && pm.occMonth && <span>· pago de {format(new Date(`${pm.occMonth}-01T12:00:00`), 'MMMM yyyy', { locale: es })}</span>}
-          {category && <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[10px] text-[#c7ccd1]">{category}</span>}
+          {category && <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[10px] text-t3">{category}</span>}
           {(pm.kind === 'received' || pm.kind === 'abono') && <span>· {pm.targetDebtId ? 'a una deuda elegida' : 'se reparte entre sus deudas, la más antigua primero'}</span>}
           {pm.source === 'family' && <span className="inline-flex items-center gap-1 rounded-md border border-rose-400/40 bg-rose-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-rose-200"><Heart size={10} aria-hidden="true" /> De {pm.fromName ?? 'tu familia'} · familia</span>}
           {pm.attachmentId && <AttachmentButton compact attachmentId={pm.attachmentId} />}
@@ -183,7 +183,7 @@ function PendingCard({ pm, accounts, onDone }: { pm: PendingMovement; accounts: 
       )}
     >
       {pm.source === 'family' && (
-        <p className="rounded-lg border border-rose-400/20 bg-rose-500/[0.06] px-3 py-2 text-xs text-[#c7ccd1]">
+        <p className="rounded-lg border border-rose-400/20 bg-rose-500/[0.06] px-3 py-2 text-xs text-t3">
           {pm.kind === 'income'
             ? `${pm.fromName ?? 'Un familiar'} registró que te transfirió este dinero. Elige en qué cuenta te llegó y confírmalo: no tienes que registrarlo tú.`
             : `${pm.fromName ?? 'Un familiar'} registró que le transferiste este dinero. Elige de qué cuenta salió y confírmalo: no tienes que registrarlo tú.`}
@@ -194,15 +194,15 @@ function PendingCard({ pm, accounts, onDone }: { pm: PendingMovement; accounts: 
           <Heart size={12} aria-hidden="true" /> A {pm.familyTransfer.name} ya le llegó su parte para confirmarla{pm.familyTransfer.direction === 'out' ? ' como ingreso' : ' como gasto'}.
         </p>
       )}
-      {pm.detail && <p className="text-xs text-[#d3dde3]">{pm.detail}</p>}
+      {pm.detail && <p className="text-xs text-t2">{pm.detail}</p>}
       {pm.comment && (
-        <p className="flex items-start gap-2 rounded-lg border border-white/10 bg-[#181c36] px-3 py-2 text-xs italic text-[#c7ccd1]">
-          <MessageSquare size={12} className="mt-0.5 flex-shrink-0 text-[#cfd9e0]" aria-hidden="true" /> {pm.comment}
+        <p className="flex items-start gap-2 rounded-lg border border-white/10 bg-s1 px-3 py-2 text-xs italic text-t3">
+          <MessageSquare size={12} className="mt-0.5 flex-shrink-0 text-t2" aria-hidden="true" /> {pm.comment}
         </p>
       )}
       {canForward && (
-        <div className="space-y-2 rounded-xl border border-white/10 bg-[#181c36] p-3">
-          <label className="flex cursor-pointer items-center gap-2 text-xs text-[#c7ccd1]">
+        <div className="space-y-2 rounded-xl border border-white/10 bg-s1 p-3">
+          <label className="flex cursor-pointer items-center gap-2 text-xs text-t3">
             <input type="checkbox" checked={forwardTo !== null} onChange={(e) => setForwardTo(e.target.checked ? (relatives.length === 1 ? relatives[0] : '') : null)} />
             <Heart size={12} className="text-rose-300" aria-hidden="true" /> Es una transferencia a un familiar
           </label>
@@ -210,11 +210,11 @@ function PendingCard({ pm, accounts, onDone }: { pm: PendingMovement; accounts: 
             <div className="flex flex-wrap gap-1.5">
               {relatives.map((u) => (
                 <button key={u} type="button" onClick={() => setForwardTo(u)} aria-pressed={forwardTo === u}
-                  className={clsx('inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold transition', forwardTo === u ? 'border-brand-400 bg-brand-500/15 text-white' : 'border-white/10 text-[#d3dde3] hover:text-white')}>
+                  className={clsx('inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold transition', forwardTo === u ? 'border-brand-400 bg-brand-500/15 text-white' : 'border-white/10 text-t2 hover:text-white')}>
                   <Avatar name={family!.memberNames[u] ?? '?'} photoURL={family!.memberPhotos[u]} size={16} /> {family!.memberNames[u] ?? 'Integrante'}
                 </button>
               ))}
-              <p className="basis-full text-[10px] text-[#cfd9e0]">Le llega como ingreso por confirmar, con esta misma captura.</p>
+              <p className="basis-full text-[10px] text-t2">Le llega como ingreso por confirmar, con esta misma captura.</p>
             </div>
           )}
         </div>
@@ -270,12 +270,12 @@ function ReceiptCard({ r, accounts, onDone }: { r: PendingReceipt; accounts: (Ac
         </Button>
       )}
     >
-      {r.registeredBy && <p className="text-xs text-[#d3dde3]">Lo registró {r.registeredBy} a nombre de {r.fromName}.</p>}
-      <ul className="space-y-1 rounded-lg border border-white/10 bg-[#181c36] px-3 py-2">
+      {r.registeredBy && <p className="text-xs text-t2">Lo registró {r.registeredBy} a nombre de {r.fromName}.</p>}
+      <ul className="space-y-1 rounded-lg border border-white/10 bg-s1 px-3 py-2">
         {r.lines.map((l, i) => (
           <li key={i} className="flex items-baseline justify-between gap-3 text-xs">
-            <span className="truncate text-[#c7ccd1]">{l.concept}</span>
-            <span className="flex-shrink-0 font-mono text-[#f0fae8]">{formatCOP(l.amount)}</span>
+            <span className="truncate text-t3">{l.concept}</span>
+            <span className="flex-shrink-0 font-mono text-t1">{formatCOP(l.amount)}</span>
           </li>
         ))}
       </ul>
@@ -326,7 +326,7 @@ export default function PendingMovementsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-5 fade-in text-[#f3f5f6] lg:flex-row lg:h-full lg:min-h-0">
+    <div className="flex flex-col gap-5 fade-in text-t1 lg:flex-row lg:h-full lg:min-h-0">
       <CurvedScrollContainer
         className={clsx('lg:w-[32%] lg:min-w-[300px] lg:max-w-[420px] lg:flex-shrink-0 lg:min-h-0 app-pane rounded-3xl border border-white/[0.14] glass-panel', leftCollapsed && 'lg:hidden')}
         contentClassName="max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 max-lg:!px-0 max-lg:!py-1 lg:py-4 lg:!pl-4 lg:!pr-6"
@@ -342,21 +342,21 @@ export default function PendingMovementsPage() {
             <span className="font-pixel text-[8px] uppercase tracking-widest text-brand-400">Telegram</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight">Pendientes</h1>
-          <p className="mt-1 text-xs text-[#cfd9e0]" aria-live="polite">
+          <p className="mt-1 text-xs text-t2" aria-live="polite">
             {loading && counts.total === 0 ? 'Cargando…' : counts.total > 0 ? `${counts.total} por confirmar` : 'Estás al día'}
           </p>
         </div>
 
         {loading && counts.total === 0 ? <SkeletonBlock figure lines={1} /> : (
-        <div className="space-y-3 lg:rounded-2xl lg:border lg:border-white/10 lg:bg-[#1f2445] lg:p-4">
+        <div className="space-y-3 lg:rounded-2xl lg:border lg:border-white/10 lg:bg-s2 lg:p-4">
           <div className="flex items-end gap-2 max-lg:hidden">
-            <span className="font-mono text-4xl font-bold leading-none tabular-nums text-[#f3f5f6]"><AnimatedNumber value={counts.total} format={String} sensitive={false} fromZero duration={900} /></span>
-            <span className="pb-0.5 text-sm text-[#d3dde3]">{counts.total === 1 ? 'movimiento por confirmar' : 'movimientos por confirmar'}</span>
+            <span className="font-mono text-4xl font-bold leading-none tabular-nums text-t1"><AnimatedNumber value={counts.total} format={String} sensitive={false} fromZero duration={900} /></span>
+            <span className="pb-0.5 text-sm text-t2">{counts.total === 1 ? 'movimiento por confirmar' : 'movimientos por confirmar'}</span>
           </div>
           <Button type="button" size="sm" notched className="w-full" disabled={visible.length === 0 || bulk} onClick={confirmAll}>
             {bulk ? <Loader2 size={14} className="animate-spin" /> : <CheckCheck size={14} />} Confirmar {filter === 'all' ? `todos (${visible.length})` : `los de este tipo (${visible.length})`}
           </Button>
-          <p className="max-lg:hidden text-[11px] leading-snug text-[#cfd9e0]">Cada uno se registra con la cuenta que elegiste en Telegram.</p>
+          <p className="max-lg:hidden text-[11px] leading-snug text-t2">Cada uno se registra con la cuenta que elegiste en Telegram.</p>
         </div>
         )}
 
@@ -373,7 +373,7 @@ export default function PendingMovementsPage() {
                 aria-pressed={active}
                 className={clsx(
                   'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400',
-                  active ? 'border-white/40 bg-white/10 text-white' : 'border-white/10 bg-[#1f2445] text-[#d3dde3] hover:text-white',
+                  active ? 'border-white/40 bg-white/10 text-white' : 'border-white/10 bg-s2 text-t2 hover:text-white',
                 )}
               >
                 {color ? <span className="h-2 w-2 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" /> : <Icon size={12} aria-hidden="true" />}
@@ -384,7 +384,7 @@ export default function PendingMovementsPage() {
           })}
         </nav>
 
-        <p className="text-[11px] leading-relaxed text-[#cfd9e0]">
+        <p className="text-[11px] leading-relaxed text-t2">
           Nada de esto está registrado todavía. Al confirmar se crea el ingreso o gasto y se mueve el saldo de la cuenta.
         </p>
       </CurvedScrollContainer>
@@ -401,10 +401,10 @@ export default function PendingMovementsPage() {
         {loading && items.length === 0 && receipts.length === 0 && contributions.length === 0 ? (
           <SkeletonList count={3} />
         ) : visible.length === 0 && visibleReceipts.length === 0 && visibleContributions.length === 0 ? (
-          <div className="notch border border-white/10 bg-[#181c36] px-6 py-12 text-center">
-            <Inbox size={34} className="mx-auto mb-3 text-[#cfd9e0]" aria-hidden="true" />
-            <p className="text-sm font-bold text-[#f0fae8]">{filter === 'all' ? 'No tienes nada pendiente' : `Sin ${KIND[filter].plural.toLowerCase()} pendientes`}</p>
-            <p className="mx-auto mt-1 max-w-sm text-xs text-[#cfd9e0]">{EMPTY_TEXT[filter]}</p>
+          <div className="notch border border-white/10 bg-s1 px-6 py-12 text-center">
+            <Inbox size={34} className="mx-auto mb-3 text-t2" aria-hidden="true" />
+            <p className="text-sm font-bold text-t1">{filter === 'all' ? 'No tienes nada pendiente' : `Sin ${KIND[filter].plural.toLowerCase()} pendientes`}</p>
+            <p className="mx-auto mt-1 max-w-sm text-xs text-t2">{EMPTY_TEXT[filter]}</p>
           </div>
         ) : (
           <>
@@ -413,13 +413,13 @@ export default function PendingMovementsPage() {
           )}
           {visibleReceipts.length > 0 && (
             <section aria-label="Pagos recibidos del grupo" className="stagger space-y-3">
-              <h2 className="flex items-center gap-2 font-pixel text-[9px] uppercase tracking-widest text-brand-400">Pagos recibidos del grupo <span className="font-mono normal-case tracking-normal text-[#cfd9e0]">{visibleReceipts.length}</span><span className="h-px flex-1 bg-white/10" /></h2>
+              <h2 className="flex items-center gap-2 font-pixel text-[9px] uppercase tracking-widest text-brand-400">Pagos recibidos del grupo <span className="font-mono normal-case tracking-normal text-t2">{visibleReceipts.length}</span><span className="h-px flex-1 bg-white/10" /></h2>
               {visibleReceipts.map((r) => <ReceiptCard key={r.key} r={r} accounts={accounts as any} onDone={refresh} />)}
             </section>
           )}
           {GROUPS.filter((g) => grouped[g].length > 0).map((g) => (
             <section key={g} aria-label={g} className="stagger space-y-3">
-              <h2 className="flex items-center gap-2 font-pixel text-[9px] uppercase tracking-widest text-brand-400">{g} <span className="font-mono normal-case tracking-normal text-[#cfd9e0]">{grouped[g].length}</span><span className="h-px flex-1 bg-white/10" /></h2>
+              <h2 className="flex items-center gap-2 font-pixel text-[9px] uppercase tracking-widest text-brand-400">{g} <span className="font-mono normal-case tracking-normal text-t2">{grouped[g].length}</span><span className="h-px flex-1 bg-white/10" /></h2>
               {grouped[g].map((pm) => <PendingCard key={pm.id} pm={pm} accounts={accounts} onDone={refresh} />)}
             </section>
           ))}

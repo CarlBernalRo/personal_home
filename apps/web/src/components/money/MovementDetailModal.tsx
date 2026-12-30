@@ -79,14 +79,14 @@ export function MovementDetailModal({ item, onClose, accounts }: Props) {
 
         {tagsOf(item.tagIds, tags).length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs text-[#d3dde3]">Etiquetas:</span>
+            <span className="text-xs text-t2">Etiquetas:</span>
             {tagsOf(item.tagIds, tags).map((t) => <TagChip key={t.id} tag={t} size="sm" />)}
           </div>
         )}
         {item.notes?.trim() && <NoteSheet title="Observación" tone="sky" icon={<MessageSquare size={12} />}>{item.notes.trim()}</NoteSheet>}
 
         {elsewhere && (
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#d3dde3]">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-t2">
             {elsewhere.text}
             <Link to={elsewhere.to} onClick={onClose} className="inline-flex items-center gap-1 font-semibold text-brand-300 hover:text-brand-200">
               {elsewhere.label} <ArrowRight size={12} aria-hidden="true" />

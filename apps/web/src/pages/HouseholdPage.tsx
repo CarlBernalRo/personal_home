@@ -1027,12 +1027,12 @@ export default function HouseholdPage() {
     <div style={vt ? ({ viewTransitionName: `vt-household-${activeId}` } as React.CSSProperties) : undefined}>
       <button
         onClick={() => withTransition(() => setActiveId(null))}
-        className="flex items-center gap-1.5 text-xs font-semibold text-[#d3dde3] hover:text-white transition mb-2"
+        className="flex items-center gap-1.5 text-xs font-semibold text-t2 hover:text-white transition mb-2"
       >
         <ArrowLeft size={13} /> Cuentas compartidas
       </button>
       {household.archivedAt && (
-        <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-[#c7ccd1]">
+        <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-t3">
           <span>Este grupo está inactivo: no aparece en la lista principal ni en el inicio.</span>
           <button type="button" onClick={() => handleToggleArchive(activeId as string, false)} className="font-semibold text-brand-300 hover:text-brand-200 whitespace-nowrap">Reactivar</button>
         </div>
@@ -1042,7 +1042,7 @@ export default function HouseholdPage() {
         <span className="font-pixel text-[8px] text-brand-400 uppercase tracking-widest">Cuentas compartidas</span>
       </div>
       <h1 className="text-2xl font-bold tracking-tight break-words">{household.name as string}</h1>
-      <p className="hidden lg:block text-xs text-[#d3dde3] mt-1">Cuentas compartidas: gastos que se dividen, abonos y cruces entre ustedes.</p>
+      <p className="hidden lg:block text-xs text-t2 mt-1">Cuentas compartidas: gastos que se dividen, abonos y cruces entre ustedes.</p>
     </div>
   )
 
@@ -1052,7 +1052,7 @@ export default function HouseholdPage() {
       <button
         type="button"
         onClick={() => setOpenReport(true)}
-        className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#1f2445] px-3 py-2 text-xs font-semibold text-[#c7ccd1] transition hover:bg-white/10 hover:text-white"
+        className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-s2 px-3 py-2 text-xs font-semibold text-t3 transition hover:bg-white/10 hover:text-white"
         title="Cuánto debe cada persona"
         aria-label="Reporte"
       >
@@ -1100,7 +1100,7 @@ export default function HouseholdPage() {
 
 
   return (
-    <div className="flex flex-col gap-5 fade-in text-[#f3f5f6] lg:flex-row lg:h-full lg:min-h-0">
+    <div className="flex flex-col gap-5 fade-in text-t1 lg:flex-row lg:h-full lg:min-h-0">
 
       {/* Before entering a household: pick one (or create / join) */}
       {!household && (
@@ -1156,13 +1156,13 @@ export default function HouseholdPage() {
                 <PendingContributionsCard items={myPendingContributions} accounts={accounts} onDone={() => { reloadDebts(); loadAccounts() }} />
 
                 {people.length <= 1 && (
-                  <div className="rounded-xl border border-white/10 bg-[#1f2445] p-3">
-                    <p className="text-sm text-[#f0fae8]">Ningún co-titular unido aún.</p>
+                  <div className="rounded-xl border border-white/10 bg-s2 p-3">
+                    <p className="text-sm text-t1">Ningún co-titular unido aún.</p>
                     <p className="text-xs text-brand-300 font-mono mt-1">Código: {household.inviteCode as string}</p>
                   </div>
                 )}
 
-                <div className="stagger notch bg-[#181c36] border border-white/10 shadow-xl divide-y divide-white/10 overflow-clip">
+                <div className="stagger notch bg-s1 border border-white/10 shadow-xl divide-y divide-white/10 overflow-clip">
                   <PersonCard
                     bare
                     name={myName}
@@ -1281,12 +1281,12 @@ export default function HouseholdPage() {
                         </p>
                         <p className="text-2xl font-bold font-mono tabular-nums text-brand-300"><AnimatedNumber value={totalGen} format={formatCOP} sensitive={false} fromZero duration={900} /></p>
                       </div>
-                      <span className="text-xs font-mono text-[#cfd9e0]">{allRows.length} {allRows.length === 1 ? 'movimiento' : 'movimientos'}</span>
+                      <span className="text-xs font-mono text-t2">{allRows.length} {allRows.length === 1 ? 'movimiento' : 'movimientos'}</span>
                     </div>
                     {totalGen > 0 && (
                       <div className="space-y-1.5">
                         <div className="flex flex-wrap items-center justify-between gap-x-3 text-[11px]">
-                          <span className="text-[#d3dde3] flex items-center gap-1.5">
+                          <span className="text-t2 flex items-center gap-1.5">
                             {formatCOP(covered)} cubierto ({progress}%)
                             <Tip text={nettedHousehold ? 'De todo lo generado: lo ya pagado, cruzado o compensado (lo que alguien debe se descuenta de lo que le deben).' : 'De todo lo generado: lo ya pagado o cruzado.'} />
                           </span>
@@ -1313,7 +1313,7 @@ export default function HouseholdPage() {
                         onClick={() => setHistoryTab(id)}
                         className={clsx(
                           'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition',
-                          historyTab === id ? 'bg-brand-500/20 text-brand-300 border border-brand-500/40' : 'text-[#d3dde3] border border-transparent hover:bg-white/5 hover:text-[#f3f5f6]',
+                          historyTab === id ? 'bg-brand-500/20 text-brand-300 border border-brand-500/40' : 'text-t2 border border-transparent hover:bg-white/5 hover:text-t1',
                         )}
                       >
                         {label}
@@ -1356,8 +1356,8 @@ export default function HouseholdPage() {
                     ) : monthRows.length === 0 && !carryIn ? (
                       <div className="text-center py-12 px-6">
                         <EmptyMark name="housing" />
-                        <p className="text-sm font-bold text-[#f0fae8]">Aún no hay pagos</p>
-                        <p className="text-xs text-[#cfd9e0] mt-1">Los abonos y cruces aparecerán aquí.</p>
+                        <p className="text-sm font-bold text-t1">Aún no hay pagos</p>
+                        <p className="text-xs text-t2 mt-1">Los abonos y cruces aparecerán aquí.</p>
                       </div>
                     ) : (
                       <>

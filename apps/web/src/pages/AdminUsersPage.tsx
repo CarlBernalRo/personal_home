@@ -152,7 +152,7 @@ export default function AdminUsersPage() {
   const activeCount = visible.filter(u => u.active).length
 
   return (
-    <div className="space-y-6 fade-in max-w-4xl mx-auto text-[#f3f5f6]">
+    <div className="space-y-6 fade-in max-w-4xl mx-auto text-t1">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-white/[0.08]">
         <div>
@@ -160,10 +160,10 @@ export default function AdminUsersPage() {
             <ShieldCheck size={12} />
             <span>Panel de Administración</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#f3f5f6]">
+          <h1 className="text-2xl font-bold tracking-tight text-t1">
             Gestión de Usuarios Autorizados
           </h1>
-          <p className="text-xs text-[#d3dde3] mt-0.5">
+          <p className="text-xs text-t2 mt-0.5">
             El registro público está cerrado. Solo los integrantes (Google) listados aquí pueden acceder al sistema.
           </p>
         </div>
@@ -175,33 +175,33 @@ export default function AdminUsersPage() {
 
       {/* Metrics Row */}
       <div className="grid grid-cols-3 gap-3">
-        <div className="p-3.5 bg-[#181c36] border border-white/[0.08] notch-sm">
-          <p className="text-[11px] font-medium text-[#75c5ae]">Total Autorizados</p>
+        <div className="p-3.5 bg-s1 border border-white/[0.08] notch-sm">
+          <p className="text-[11px] font-medium text-acc-fg">Total Autorizados</p>
           {loading ? <Skeleton className="mt-1 h-6 w-10" /> : <p className="text-xl font-bold text-white font-mono mt-0.5"><AnimatedNumber value={visible.length} format={String} sensitive={false} fromZero duration={900} /></p>}
         </div>
-        <div className="p-3.5 bg-[#181c36] border border-white/[0.08] notch-sm">
-          <p className="text-[11px] font-medium text-[#75c5ae]">Activos</p>
+        <div className="p-3.5 bg-s1 border border-white/[0.08] notch-sm">
+          <p className="text-[11px] font-medium text-acc-fg">Activos</p>
           {loading ? <Skeleton className="mt-1 h-6 w-10" /> : <p className="text-xl font-bold text-ocean_mist font-mono mt-0.5"><AnimatedNumber value={activeCount} format={String} sensitive={false} fromZero duration={900} /></p>}
         </div>
-        <div className="p-3.5 bg-[#181c36] border border-white/[0.08] notch-sm">
-          <p className="text-[11px] font-medium text-[#75c5ae]">Administradores</p>
+        <div className="p-3.5 bg-s1 border border-white/[0.08] notch-sm">
+          <p className="text-[11px] font-medium text-acc-fg">Administradores</p>
           {loading ? <Skeleton className="mt-1 h-6 w-10" /> : <p className="text-xl font-bold text-bondi_blue font-mono mt-0.5"><AnimatedNumber value={adminCount} format={String} sensitive={false} fromZero duration={900} /></p>}
         </div>
       </div>
 
       {/* Search Bar */}
       <div className="relative">
-        <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#75c5ae]" />
+        <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-acc-fg" />
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Buscar usuario por nombre o correo electrónico…"
-          className="w-full bg-[#181c36] border border-brand-500/20 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-[#75c5ae]/60 outline-none focus:border-tropical_teal focus:ring-2 focus:ring-tropical_teal/20 transition"
+          className="w-full bg-s1 border border-brand-500/20 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-acc-fg/60 outline-none focus:border-tropical_teal focus:ring-2 focus:ring-tropical_teal/20 transition"
         />
       </div>
 
-      <label className="flex items-center gap-2 text-[11px] text-[#cfd9e0] cursor-pointer select-none w-fit">
+      <label className="flex items-center gap-2 text-[11px] text-t2 cursor-pointer select-none w-fit">
         <input type="checkbox" checked={showDeleted} onChange={(e) => setShowDeleted(e.target.checked)} />
         <span>Mostrar eliminados</span>
       </label>
@@ -210,10 +210,10 @@ export default function AdminUsersPage() {
       {loading ? (
         <SkeletonList count={4} />
       ) : filtered.length === 0 ? (
-        <div className="p-10 text-center bg-[#181c36] border border-white/[0.08] notch space-y-2">
-          <Users size={36} className="mx-auto text-[#75c5ae]" />
+        <div className="p-10 text-center bg-s1 border border-white/[0.08] notch space-y-2">
+          <Users size={36} className="mx-auto text-acc-fg" />
           <p className="text-sm font-semibold text-white">No se encontraron usuarios</p>
-          <p className="text-xs text-[#75c5ae]">
+          <p className="text-xs text-acc-fg">
             {search ? 'Ningún usuario coincide con tu búsqueda.' : 'Aún no hay usuarios autorizados en la lista.'}
           </p>
         </div>
@@ -227,7 +227,7 @@ export default function AdminUsersPage() {
               <div
                 key={u.id}
                 className={clsx(
-                  'p-3.5 bg-[#181c36] border transition-all notch-sm flex items-center justify-between gap-3 group shadow-sm',
+                  'p-3.5 bg-s1 border transition-all notch-sm flex items-center justify-between gap-3 group shadow-sm',
                   u.deleted
                     ? 'border-white/10 opacity-50'
                     : u.active
@@ -245,14 +245,14 @@ export default function AdminUsersPage() {
 
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <p className="text-xs sm:text-sm font-bold text-[#f3f5f6] group-hover:text-white transition-colors truncate">
+                      <p className="text-xs sm:text-sm font-bold text-t1 group-hover:text-white transition-colors truncate">
                         {u.name}
                       </p>
                       {u.deleted && (
                         <span className="text-[10px] px-1.5 rounded bg-red-500/20 text-red-300 font-mono">Eliminado</span>
                       )}
                       {isMe && (
-                        <span className="text-[10px] px-1.5 py-0.2 rounded bg-white/10 text-[#d3dde3] font-mono">
+                        <span className="text-[10px] px-1.5 py-0.2 rounded bg-white/10 text-t2 font-mono">
                           Tu cuenta
                         </span>
                       )}
@@ -265,7 +265,7 @@ export default function AdminUsersPage() {
                         {isUserAdmin ? 'Administrador' : 'Integrante'}
                       </span>
                     </div>
-                    <p className="text-[11px] text-[#cfd9e0] font-mono truncate mt-0.5">
+                    <p className="text-[11px] text-t2 font-mono truncate mt-0.5">
                       {u.email}
                     </p>
                   </div>
@@ -299,7 +299,7 @@ export default function AdminUsersPage() {
 
                       <button
                         onClick={() => openEdit(u)}
-                        className="p-1.5 rounded-lg text-[#cfd9e0] hover:text-white hover:bg-white/10 transition"
+                        className="p-1.5 rounded-lg text-t2 hover:text-white hover:bg-white/10 transition"
                         title="Editar usuario y permisos"
                       >
                         <Pencil size={15} />
@@ -308,7 +308,7 @@ export default function AdminUsersPage() {
                       {!isMe && (
                         <button
                           onClick={() => handleDelete(u)}
-                          className="p-1.5 rounded-lg text-[#cfd9e0] hover:text-red-400 hover:bg-red-500/20 transition"
+                          className="p-1.5 rounded-lg text-t2 hover:text-red-400 hover:bg-red-500/20 transition"
                           title="Eliminar usuario"
                         >
                           <Trash2 size={15} />
@@ -330,7 +330,7 @@ export default function AdminUsersPage() {
         title={editing ? 'Editar Usuario' : 'Autorizar Nuevo Usuario'}
       >
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <p className="text-xs text-[#d3dde3]">
+          <p className="text-xs text-t2">
             El integrante inicia sesión con su cuenta de Google usando este correo.
           </p>
 
@@ -358,11 +358,11 @@ export default function AdminUsersPage() {
             {...register('role')}
           />
 
-          <div className="p-3 bg-[#1f2445] border border-white/[0.08] rounded-xl space-y-2">
-            <p className="text-xs font-semibold text-[#f3f5f6]">Permisos</p>
+          <div className="p-3 bg-s2 border border-white/[0.08] rounded-xl space-y-2">
+            <p className="text-xs font-semibold text-t1">Permisos</p>
             <div className="grid grid-cols-2 gap-1.5">
               {PERMISSIONS.map((p) => (
-                <label key={p.key} className="flex items-center gap-2 text-[11px] text-[#d3dde3] cursor-pointer select-none">
+                <label key={p.key} className="flex items-center gap-2 text-[11px] text-t2 cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={permissions.includes(p.key)}

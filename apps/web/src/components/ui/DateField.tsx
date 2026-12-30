@@ -74,32 +74,32 @@ export const DateField = forwardRef<HTMLInputElement, Props>(({ mode, value, def
       <input {...rest} ref={setRefs} type="text" tabIndex={-1} aria-hidden="true" className="sr-only" defaultValue={value === undefined ? defaultValue : undefined} value={value} onChange={onChange ?? (() => {})} onBlur={onBlur} />
       <div className="flex flex-wrap items-center gap-1.5">
         <button type="button" disabled={disabled} onClick={toggle} aria-expanded={open}
-          className={clsx('flex min-h-[42px] min-w-0 flex-1 items-center gap-2 rounded-xl border border-white/15 bg-[#1f2445] px-3 text-left text-sm font-semibold text-[#f0fae8] transition disabled:opacity-50', open ? 'border-brand-400' : 'hover:border-white/30', className)}>
+          className={clsx('flex min-h-[42px] min-w-0 flex-1 items-center gap-2 rounded-xl border border-white/15 bg-s2 px-3 text-left text-sm font-semibold text-t1 transition disabled:opacity-50', open ? 'border-brand-400' : 'hover:border-white/30', className)}>
           <CalendarDays size={16} className="flex-shrink-0 text-brand-300" aria-hidden="true" />
           <span className="min-w-0 truncate first-letter:uppercase">{label(current, mode)}</span>
         </button>
         {mode === 'date' && !disabled && [['Hoy', 0], ['Ayer', -1]].map(([text, offset]) => {
           const d = addDays(today, offset as number)
           const on = !!selected && isSameDay(selected, d)
-          return <button key={text} type="button" disabled={outside(d)} onClick={() => pick(d)} aria-pressed={on} className={clsx(chip, 'min-h-[42px]', on ? 'border-brand-400/60 bg-brand-500/20 text-brand-200' : 'border-white/10 bg-[#1f2445] text-[#d3dde3] hover:border-white/30')}>{text}</button>
+          return <button key={text} type="button" disabled={outside(d)} onClick={() => pick(d)} aria-pressed={on} className={clsx(chip, 'min-h-[42px]', on ? 'border-brand-400/60 bg-brand-500/20 text-brand-200' : 'border-white/10 bg-s2 text-t2 hover:border-white/30')}>{text}</button>
         })}
       </div>
 
       {open && !disabled && (
-        <div className="mt-2 rounded-xl border border-white/10 bg-[#141830] p-2 fade-in" data-no-swipe>
+        <div className="mt-2 rounded-xl border border-white/10 bg-s1 p-2 fade-in" data-no-swipe>
           <div className="mb-1 flex items-center justify-between">
-            <button type="button" aria-label="Anterior" onClick={() => setShown(addMonths(shown, mode === 'date' ? -1 : -12))} className="rounded-lg p-2 text-[#d3dde3] hover:bg-white/10"><ChevronLeft size={16} /></button>
-            <span className="text-sm font-bold capitalize text-[#f0fae8]">{format(shown, mode === 'date' ? 'MMMM yyyy' : 'yyyy', { locale: es })}</span>
-            <button type="button" aria-label="Siguiente" onClick={() => setShown(addMonths(shown, mode === 'date' ? 1 : 12))} className="rounded-lg p-2 text-[#d3dde3] hover:bg-white/10"><ChevronRight size={16} /></button>
+            <button type="button" aria-label="Anterior" onClick={() => setShown(addMonths(shown, mode === 'date' ? -1 : -12))} className="rounded-lg p-2 text-t2 hover:bg-white/10"><ChevronLeft size={16} /></button>
+            <span className="text-sm font-bold capitalize text-t1">{format(shown, mode === 'date' ? 'MMMM yyyy' : 'yyyy', { locale: es })}</span>
+            <button type="button" aria-label="Siguiente" onClick={() => setShown(addMonths(shown, mode === 'date' ? 1 : 12))} className="rounded-lg p-2 text-t2 hover:bg-white/10"><ChevronRight size={16} /></button>
           </div>
           {mode === 'date' ? (
             <div className="grid grid-cols-7 gap-0.5 text-center">
-              {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => <span key={i} className="py-1 text-[10px] font-bold text-[#8a93b8]">{d}</span>)}
+              {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => <span key={i} className="py-1 text-[10px] font-bold text-t3">{d}</span>)}
               {weeks.map((d) => {
                 const on = !!selected && isSameDay(d, selected)
                 return (
                   <button key={d.getTime()} type="button" disabled={outside(d)} onClick={() => pick(d)} aria-label={format(d, "d 'de' MMMM yyyy", { locale: es })} aria-pressed={on}
-                    className={clsx('h-9 rounded-lg text-xs font-semibold transition disabled:opacity-25', on ? 'bg-sky-500 text-white' : isSameDay(d, today) ? 'border border-brand-400/60 text-brand-200' : d.getMonth() === shown.getMonth() ? 'text-[#f0fae8] hover:bg-white/10' : 'text-[#6b73a0] hover:bg-white/5')}>
+                    className={clsx('h-9 rounded-lg text-xs font-semibold transition disabled:opacity-25', on ? 'bg-sky-500 text-on' : isSameDay(d, today) ? 'border border-brand-400/60 text-brand-200' : d.getMonth() === shown.getMonth() ? 'text-t1 hover:bg-white/10' : 'text-t3 hover:bg-white/5')}>
                     {d.getDate()}
                   </button>
                 )
@@ -109,7 +109,7 @@ export const DateField = forwardRef<HTMLInputElement, Props>(({ mode, value, def
             <div className="grid grid-cols-3 gap-1">
               {Array.from({ length: 12 }, (_, m) => new Date(shown.getFullYear(), m, 1)).map((d) => {
                 const on = !!selected && d.getFullYear() === selected.getFullYear() && d.getMonth() === selected.getMonth()
-                return <button key={d.getMonth()} type="button" disabled={outside(d)} onClick={() => pick(d)} aria-pressed={on} className={clsx('h-10 rounded-lg text-xs font-semibold capitalize transition disabled:opacity-25', on ? 'bg-sky-500 text-white' : 'text-[#f0fae8] hover:bg-white/10')}>{format(d, 'MMM', { locale: es })}</button>
+                return <button key={d.getMonth()} type="button" disabled={outside(d)} onClick={() => pick(d)} aria-pressed={on} className={clsx('h-10 rounded-lg text-xs font-semibold capitalize transition disabled:opacity-25', on ? 'bg-sky-500 text-on' : 'text-t1 hover:bg-white/10')}>{format(d, 'MMM', { locale: es })}</button>
               })}
             </div>
           )}

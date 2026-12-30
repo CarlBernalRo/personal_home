@@ -88,7 +88,7 @@ export function PendingContributionsCard({ items, accounts, onDone }: {
   return (
     <section aria-label="Aportes por confirmar" className="space-y-3">
       <h2 className="flex items-center gap-2 font-pixel text-[9px] uppercase tracking-widest text-brand-400">
-        Aportes por confirmar <span className="font-mono normal-case tracking-normal text-[#cfd9e0]">{items.length}</span><span className="h-px flex-1 bg-white/10" />
+        Aportes por confirmar <span className="font-mono normal-case tracking-normal text-t2">{items.length}</span><span className="h-px flex-1 bg-white/10" />
       </h2>
       {items.map((it) => <Row key={`${it.expenseId}_${it.memberId}`} item={it} accounts={accounts} onDone={onDone} />)}
     </section>

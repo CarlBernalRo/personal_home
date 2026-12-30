@@ -64,32 +64,32 @@ export function CrossingModal({ debt, counterPersonId, counterpartDebts, nameOf,
   return (
     <Modal open onClose={onClose} title="Cruzar deuda">
       <div className="space-y-4">
-        <div className="bg-[#1f2445] border border-white/10 rounded-xl p-3.5 space-y-0.5">
+        <div className="bg-s2 border border-white/10 rounded-xl p-3.5 space-y-0.5">
           <p className="font-pixel text-[9px] text-brand-400 uppercase tracking-widest font-bold">Deuda a cruzar</p>
-          <p className="text-sm font-bold text-[#f3f5f6]">{debt.concept}</p>
-          <p className="text-xs text-[#d3dde3]">
+          <p className="text-sm font-bold text-t1">{debt.concept}</p>
+          <p className="text-xs text-t2">
             {who} debe · <span className="font-semibold text-amber-300 font-mono">{formatCOP(remaining)} pendiente</span>
           </p>
         </div>
 
         {sortedCounterDebts.length === 0 ? (
-          <div className="bg-[#1f2445] rounded-xl p-3.5 border border-white/10">
-            <p className="text-sm text-[#d3dde3]">{counterName} no tiene deudas pendientes: no hay nada contra qué cruzar.</p>
+          <div className="bg-s2 rounded-xl p-3.5 border border-white/10">
+            <p className="text-sm text-t2">{counterName} no tiene deudas pendientes: no hay nada contra qué cruzar.</p>
           </div>
         ) : (
           <>
             <div className="space-y-1.5">
-              <label className="text-sm font-medium text-[#dcf1eb]">
-                Deudas de {counterName} a cruzar {sortedCounterDebts.length > 1 && <span className="text-[#cfd9e0] font-normal">(elige una o varias)</span>}
+              <label className="text-sm font-medium text-t1">
+                Deudas de {counterName} a cruzar {sortedCounterDebts.length > 1 && <span className="text-t2 font-normal">(elige una o varias)</span>}
               </label>
-              <CurvedScrollContainer maxHeight="190px" themeColor="brand" className="border border-white/10 rounded-xl bg-[#06131d] max-sm:!max-h-none" contentClassName="max-sm:!max-h-none">
+              <CurvedScrollContainer maxHeight="190px" themeColor="brand" className="border border-white/10 rounded-xl bg-ink max-sm:!max-h-none" contentClassName="max-sm:!max-h-none">
                 <div className="divide-y divide-white/5">
                   {sortedCounterDebts.map((d) => {
                     const checked = selectedIds.has(d.id)
                     return (
                       <label key={d.id} className={clsx('flex items-center gap-2.5 px-3 py-2.5 cursor-pointer transition-colors', checked ? 'bg-brand-500/15' : 'hover:bg-white/[0.04]')}>
                         <input type="checkbox" checked={checked} onChange={() => toggle(d.id)} className="cursor-pointer" />
-                        <span className="flex-1 min-w-0 text-sm text-[#f0fae8] truncate">{d.concept}</span>
+                        <span className="flex-1 min-w-0 text-sm text-t1 truncate">{d.concept}</span>
                         <span className="text-sm font-semibold text-amber-300 font-mono tabular-nums flex-shrink-0">{formatCOP(remainingOf(d))}</span>
                       </label>
                     )
@@ -99,7 +99,7 @@ export function CrossingModal({ debt, counterPersonId, counterpartDebts, nameOf,
             </div>
 
             <div className="space-y-1">
-              <label className="text-sm font-medium text-[#dcf1eb]">Monto a cruzar</label>
+              <label className="text-sm font-medium text-t1">Monto a cruzar</label>
               <div className="currency-field has-suffix">
                 <span className="currency-affix-prefix">$</span>
                 <Input
@@ -110,7 +110,7 @@ export function CrossingModal({ debt, counterPersonId, counterpartDebts, nameOf,
                 />
                 <span className="currency-affix-suffix">COP</span>
               </div>
-              <p className="text-[10px] text-[#cfd9e0]">
+              <p className="text-[10px] text-t2">
                 Máx. {formatCOP(maxAmount)}{selectedDebts.length > 1 && ': si es parcial, se reparte empezando por la más antigua'}
               </p>
             </div>

@@ -9,7 +9,7 @@ import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { useTags } from '@/hooks/useTags'
 import { TAG_COLORS } from '@/shared'
 
-const card = 'rounded-2xl bg-[#181c36] border border-white/10 p-5 sm:p-6 space-y-4 shadow-xl'
+const card = 'rounded-2xl bg-s1 border border-white/10 p-5 sm:p-6 space-y-4 shadow-xl'
 
 function ColorRow({ value, onChange }: { value: string; onChange: (c: string) => void }) {
   return (
@@ -46,8 +46,8 @@ export function TagsForm() {
         <div className="flex items-start gap-3">
           <span className="w-10 h-10 rounded-xl bg-brand-500/15 border border-brand-400/30 flex items-center justify-center text-brand-300 flex-shrink-0"><TagIcon size={18} /></span>
           <div>
-            <p className="text-sm font-bold text-[#f0fae8]">Etiquetas</p>
-            <p className="text-xs text-[#d3dde3] mt-0.5">
+            <p className="text-sm font-bold text-t1">Etiquetas</p>
+            <p className="text-xs text-t2 mt-0.5">
               Una etiqueta marca gastos de cualquier tipo con un mismo propósito. Por ejemplo "Hogar": el arriendo (fijo), el mercado (ocasional) y una
               bombilla (adicional) quedan juntos, y en el reporte ves cuánto se lleva el hogar en total, separando lo ya pagado de lo que falta.
             </p>
@@ -67,7 +67,7 @@ export function TagsForm() {
       <div className={card}>
         <p className="font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold">Mis etiquetas ({tags.length})</p>
         {tags.length === 0 ? (
-          <p className="text-sm text-[#d3dde3]">Aún no tienes etiquetas. También puedes crearlas al editar un gasto.</p>
+          <p className="text-sm text-t2">Aún no tienes etiquetas. También puedes crearlas al editar un gasto.</p>
         ) : (
           <ul className="stagger divide-y divide-white/[0.06]">
             {tags.map((t) => (
@@ -87,7 +87,7 @@ export function TagsForm() {
                 ) : (
                   <div className="flex items-center gap-3">
                     <span className="h-3 w-3 rounded-full flex-shrink-0" style={{ backgroundColor: t.color }} aria-hidden="true" />
-                    <span className="flex-1 text-sm font-semibold text-[#f0fae8]">{t.name}</span>
+                    <span className="flex-1 text-sm font-semibold text-t1">{t.name}</span>
                     <IconActionButton icon={Pencil} tone="edit" label={`Editar ${t.name}`} onClick={() => setEditing({ id: t.id, name: t.name, color: t.color })} />
                     <IconActionButton icon={Trash2} tone="danger" label={`Eliminar ${t.name}`} onClick={async () => {
                       if (!(await ask(`¿Eliminar la etiqueta "${t.name}"? Se quita de todos los gastos que la tenían; los gastos no se borran.`, { title: 'Eliminar etiqueta', confirmLabel: 'Eliminar' }))) return

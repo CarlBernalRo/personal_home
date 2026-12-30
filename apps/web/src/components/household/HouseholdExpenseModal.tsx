@@ -315,24 +315,24 @@ export function HouseholdExpenseModal({ open, onClose, householdId, members, gue
           <div className="space-y-4">
             <Input label="Descripción" placeholder="ej. Hotel del viaje" {...register('description')} error={errors.description?.message} />
             <div className="flex flex-col gap-1">
-              <label className="text-sm font-medium text-[#dcf1eb]">Monto total</label>
+              <label className="text-sm font-medium text-t1">Monto total</label>
               <div className="currency-field has-suffix">
                 <span className="currency-affix-prefix">$</span>
-                <MoneyInput placeholder="0" {...register('amount')} className="w-full rounded-xl border border-brand-500/20 bg-[#181c36] px-3 py-2.5 text-sm text-white outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20" aria-label="Monto total en pesos colombianos" />
+                <MoneyInput placeholder="0" {...register('amount')} className="w-full rounded-xl border border-brand-500/20 bg-s1 px-3 py-2.5 text-sm text-white outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20" aria-label="Monto total en pesos colombianos" />
                 <span className="currency-affix-suffix">COP</span>
               </div>
               {errors.amount?.message && <p className="text-xs text-red-400">{errors.amount.message}</p>}
             </div>
             <Select label="Categoría" options={CAT_OPTIONS} {...register('category')} />
             <Input label="Fecha del gasto" type="date" {...register('date')} />
-            <label className="flex items-center gap-2 text-sm text-[#dcf1eb] cursor-pointer select-none">
+            <label className="flex items-center gap-2 text-sm text-t1 cursor-pointer select-none">
               <input type="checkbox" {...register('hasDueDate')} className="cursor-pointer" />
               Acordamos una fecha límite de pago
             </label>
             {basics.hasDueDate ? (
               <Input label="Fecha límite" type="date" {...register('dueDate')} error={errors.dueDate?.message} />
             ) : (
-              <p className="text-xs text-[#cfd9e0]">Sin fecha pactada: la deuda queda abierta hasta que se liquide.</p>
+              <p className="text-xs text-t2">Sin fecha pactada: la deuda queda abierta hasta que se liquide.</p>
             )}
             <Input label="Notas (opcional)" placeholder="ej. Acordado el 29 oct" {...register('notes')} />
             <AttachmentPicker file={file} onChange={setFile} />
@@ -342,10 +342,10 @@ export function HouseholdExpenseModal({ open, onClose, householdId, members, gue
         {step === 2 && (
           <div className="space-y-4">
             <div>
-              <p className="text-sm font-medium text-[#dcf1eb]">Toca a quienes les toca pagar una parte</p>
-              <p className="text-xs text-[#cfd9e0]">Es decir, entre quiénes se divide el gasto. Más adelante eliges aparte quién puso el dinero — no tienen que ser las mismas personas.</p>
+              <p className="text-sm font-medium text-t1">Toca a quienes les toca pagar una parte</p>
+              <p className="text-xs text-t2">Es decir, entre quiénes se divide el gasto. Más adelante eliges aparte quién puso el dinero — no tienen que ser las mismas personas.</p>
             </div>
-            {members.length <= 1 && <p className="text-xs text-[#cfd9e0]">Todavía no hay nadie más en este grupo — agrega un invitado con el botón "+".</p>}
+            {members.length <= 1 && <p className="text-xs text-t2">Todavía no hay nadie más en este grupo — agrega un invitado con el botón "+".</p>}
 
             <div className="flex flex-wrap gap-3">
               {members.map((m) => {
@@ -365,7 +365,7 @@ export function HouseholdExpenseModal({ open, onClose, householdId, members, gue
                     <span className={`flex h-14 w-14 items-center justify-center rounded-full transition-all duration-300 ease-out ${selected ? 'scale-105 shadow-[0_0_0_4px_rgba(52,211,153,0.18)]' : 'scale-100 opacity-70 hover:opacity-100'}`}>
                       <Avatar name={m.name} photoURL={m.photoURL} color={m.color} size={56} className={selected ? '!ring-brand-400' : '!ring-white/15'} />
                     </span>
-                    <span className={`max-w-full truncate text-[11px] transition-colors ${selected ? 'font-semibold text-brand-300' : 'text-[#cfd9e0]'}`}>
+                    <span className={`max-w-full truncate text-[11px] transition-colors ${selected ? 'font-semibold text-brand-300' : 'text-t2'}`}>
                       {m.name}{isGuest(m.uid) ? ' · inv.' : ''}
                     </span>
                   </button>
@@ -379,10 +379,10 @@ export function HouseholdExpenseModal({ open, onClose, householdId, members, gue
                   aria-label="Agregar invitado"
                   className="flex w-16 flex-col items-center gap-1.5"
                 >
-                  <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-dashed border-white/20 text-[#cfd9e0] transition hover:border-brand-400/60 hover:text-brand-300">
+                  <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-dashed border-white/20 text-t2 transition hover:border-brand-400/60 hover:text-brand-300">
                     <UserPlus2 size={18} />
                   </span>
-                  <span className="text-[11px] text-[#cfd9e0]">Invitado</span>
+                  <span className="text-[11px] text-t2">Invitado</span>
                 </button>
               )}
             </div>
@@ -409,22 +409,22 @@ export function HouseholdExpenseModal({ open, onClose, householdId, members, gue
         {step === 3 && (
           <div className="space-y-4">
             <div>
-              <p className="text-sm font-medium text-[#dcf1eb]">¿Quién puso el dinero?</p>
-              <p className="text-xs text-[#d3dde3]">Marca a quien pagó y cuánto puso cada uno. No tienen que ser quienes participan: alguien puede pagar sin que le toque una parte. Entre todos debe sumar el total del gasto.</p>
+              <p className="text-sm font-medium text-t1">¿Quién puso el dinero?</p>
+              <p className="text-xs text-t2">Marca a quien pagó y cuánto puso cada uno. No tienen que ser quienes participan: alguien puede pagar sin que le toque una parte. Entre todos debe sumar el total del gasto.</p>
             </div>
             <div className="space-y-2">
               {payerCandidates.map((m) => {
                 const on = payerIds.has(m.uid)
                 return (
                   <div key={m.uid} className="space-y-1.5">
-                    <div className={`flex items-center gap-3 rounded-xl border p-2.5 transition ${on ? 'border-brand-400/50 bg-brand-500/10' : 'border-white/10 bg-[#1f2445]'}`}>
+                    <div className={`flex items-center gap-3 rounded-xl border p-2.5 transition ${on ? 'border-brand-400/50 bg-brand-500/10' : 'border-white/10 bg-s2'}`}>
                       <button
                         type="button"
                         aria-pressed={on}
                         onClick={() => togglePayer(m.uid)}
-                        className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md border transition ${on ? 'border-brand-400 bg-brand-500 text-[#101325]' : 'border-white/20 text-transparent'}`}
+                        className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md border transition ${on ? 'border-brand-400 bg-brand-500 text-canvas' : 'border-white/20 text-transparent'}`}
                       ><Check size={14} /></button>
-                      <span className="min-w-0 flex-1 truncate text-sm text-[#f0fae8]">{m.name}{isGuest(m.uid) ? <span className="ml-1.5 text-[10px] text-[#cfd9e0]">invitado</span> : null}</span>
+                      <span className="min-w-0 flex-1 truncate text-sm text-t1">{m.name}{isGuest(m.uid) ? <span className="ml-1.5 text-[10px] text-t2">invitado</span> : null}</span>
                       {on && (
                         <div className="currency-field w-36 flex-shrink-0">
                           <span className="currency-affix-prefix">$</span>
@@ -432,7 +432,7 @@ export function HouseholdExpenseModal({ open, onClose, householdId, members, gue
                             placeholder="0"
                             value={payerAmounts[m.uid] ?? ''}
                             onChange={(e) => { const v = e.target.value; setPayerAmounts((prev) => ({ ...prev, [m.uid]: v })) }}
-                            className="w-full rounded-lg border border-brand-500/20 bg-[#181c36] px-2.5 py-1.5 text-sm text-white outline-none focus:border-brand-500"
+                            className="w-full rounded-lg border border-brand-500/20 bg-s1 px-2.5 py-1.5 text-sm text-white outline-none focus:border-brand-500"
                             aria-label={`Monto puesto por ${m.name}`}
                           />
                         </div>
@@ -464,23 +464,23 @@ export function HouseholdExpenseModal({ open, onClose, householdId, members, gue
 
         {step === 4 && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#1f2445] px-3 py-2">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-s2 px-3 py-2">
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-[#f3f5f6]">{basics.description}</p>
-                <p className="text-[11px] text-[#d3dde3]">{format(new Date(basics.date + 'T12:00:00'), 'dd MMM yyyy')}</p>
+                <p className="truncate text-sm font-semibold text-t1">{basics.description}</p>
+                <p className="text-[11px] text-t2">{format(new Date(basics.date + 'T12:00:00'), 'dd MMM yyyy')}</p>
               </div>
               <span className="flex-shrink-0 font-mono text-base font-bold text-white">{formatCOP(amount)}</span>
             </div>
 
             <div className="space-y-3">
               <div>
-                <p className="text-sm font-medium text-[#dcf1eb]">¿Cómo se reparte entre quienes participan?</p>
-                <p className="text-xs text-[#d3dde3]">Esto decide cuánto le toca a cada uno, sin importar quién puso el dinero.</p>
+                <p className="text-sm font-medium text-t1">¿Cómo se reparte entre quienes participan?</p>
+                <p className="text-xs text-t2">Esto decide cuánto le toca a cada uno, sin importar quién puso el dinero.</p>
               </div>
               <Select label="Modo de reparto" options={SPLIT_OPTIONS} value={splitMode} onChange={(e) => setSplitMode(e.target.value as SplitMode)} />
               {splitMode === 'equal' ? (
                 amount > 0 && (
-                  <p className="text-xs text-[#d3dde3] bg-[#1f2445] border border-white/10 rounded-xl p-3">
+                  <p className="text-xs text-t2 bg-s2 border border-white/10 rounded-xl p-3">
                     A cada uno de los {participantIds.length} le corresponden <span className="font-semibold font-mono text-amber-300">{formatCOP(Math.round(amount / participantIds.length))}</span>.
                   </p>
                 )
@@ -488,7 +488,7 @@ export function HouseholdExpenseModal({ open, onClose, householdId, members, gue
                 <div className="space-y-2">
                   {participantIds.map((uid) => (
                     <div key={uid} className="flex items-center gap-3">
-                      <span className="min-w-0 flex-1 truncate text-sm text-[#dcf1eb]">{nameOf(uid)}{uid === currentUserUid ? ' (tú)' : ''}</span>
+                      <span className="min-w-0 flex-1 truncate text-sm text-t1">{nameOf(uid)}{uid === currentUserUid ? ' (tú)' : ''}</span>
                       <div className="currency-field w-36 flex-shrink-0">
                         <span className="currency-affix-prefix">{splitMode === 'percentage' ? '%' : '$'}</span>
                         {splitMode === 'percentage' ? (
@@ -496,7 +496,7 @@ export function HouseholdExpenseModal({ open, onClose, householdId, members, gue
                             type="number" min="0" step="any" placeholder="0" onKeyDown={preventNegativeNumberKey}
                             value={shareValues[uid] ?? ''}
                             onChange={(e) => setShareValues((prev) => ({ ...prev, [uid]: e.target.value }))}
-                            className="w-full rounded-lg border border-brand-500/20 bg-[#181c36] px-2.5 py-1.5 text-sm text-white outline-none focus:border-brand-500"
+                            className="w-full rounded-lg border border-brand-500/20 bg-s1 px-2.5 py-1.5 text-sm text-white outline-none focus:border-brand-500"
                             aria-label={`Porcentaje para ${nameOf(uid)}`}
                           />
                         ) : (
@@ -504,7 +504,7 @@ export function HouseholdExpenseModal({ open, onClose, householdId, members, gue
                             placeholder="0"
                             value={shareValues[uid] ?? ''}
                             onChange={(e) => { const v = e.target.value; setShareValues((prev) => ({ ...prev, [uid]: v })) }}
-                            className="w-full rounded-lg border border-brand-500/20 bg-[#181c36] px-2.5 py-1.5 text-sm text-white outline-none focus:border-brand-500"
+                            className="w-full rounded-lg border border-brand-500/20 bg-s1 px-2.5 py-1.5 text-sm text-white outline-none focus:border-brand-500"
                             aria-label={`Monto para ${nameOf(uid)}`}
                           />
                         )}
@@ -520,13 +520,13 @@ export function HouseholdExpenseModal({ open, onClose, householdId, members, gue
               <div className="space-y-3 border-t border-white/10 pt-4">
                 <div>
                   <p className="font-pixel text-[9px] uppercase tracking-widest text-brand-400">Balance por persona</p>
-                  <p className="mb-1 text-[11px] text-[#cfd9e0]">Lo que puso cada uno contra lo que le tocaba. <span className="text-brand-300">Verde</span> = le deben, <span className="text-amber-300">ámbar</span> = debe.</p>
-                  <div className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-[#1f2445]">
+                  <p className="mb-1 text-[11px] text-t2">Lo que puso cada uno contra lo que le tocaba. <span className="text-brand-300">Verde</span> = le deben, <span className="text-amber-300">ámbar</span> = debe.</p>
+                  <div className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-s2">
                     {balanceRows.map((row) => (
                       <div key={row.uid} className="flex items-center gap-2 px-3 py-1.5">
-                        <span className="min-w-0 flex-1 truncate text-xs text-[#dcf1eb]">{nameOf(row.uid)}{row.uid === currentUserUid ? ' (tú)' : ''}</span>
-                        {row.paid > 0 && <span className="flex-shrink-0 text-[11px] text-[#cfd9e0]">puso {formatCOP(row.paid)}</span>}
-                        <span className={`flex-shrink-0 font-mono text-xs font-bold ${row.net > 0 ? 'text-brand-300' : row.net < 0 ? 'text-amber-300' : 'text-[#cfd9e0]'}`}>
+                        <span className="min-w-0 flex-1 truncate text-xs text-t1">{nameOf(row.uid)}{row.uid === currentUserUid ? ' (tú)' : ''}</span>
+                        {row.paid > 0 && <span className="flex-shrink-0 text-[11px] text-t2">puso {formatCOP(row.paid)}</span>}
+                        <span className={`flex-shrink-0 font-mono text-xs font-bold ${row.net > 0 ? 'text-brand-300' : row.net < 0 ? 'text-amber-300' : 'text-t2'}`}>
                           {row.net === 0 ? '—' : `${row.net > 0 ? '+' : ''}${formatCOP(row.net)}`}
                         </span>
                       </div>
@@ -536,14 +536,14 @@ export function HouseholdExpenseModal({ open, onClose, householdId, members, gue
 
                 <div>
                   <p className="font-pixel text-[9px] uppercase tracking-widest text-brand-400">Para quedar en paz</p>
-                  <p className="mb-1 text-[11px] text-[#cfd9e0]">Las transferencias que hacen falta para saldar todo.</p>
+                  <p className="mb-1 text-[11px] text-t2">Las transferencias que hacen falta para saldar todo.</p>
                   {preview.edges.length === 0 ? (
-                    <p className="text-xs text-[#cfd9e0]">Nadie queda debiendo nada.</p>
+                    <p className="text-xs text-t2">Nadie queda debiendo nada.</p>
                   ) : (
                     <div className="divide-y divide-amber-500/10 rounded-xl border border-amber-500/20 bg-amber-500/[0.04]">
                       {preview.edges.map((e, i) => (
                         <div key={i} className="flex items-center gap-2 px-3 py-1.5">
-                          <span className="min-w-0 flex-1 truncate text-xs text-[#dcf1eb]">{nameOf(e.debtor)} <ArrowRight size={11} className="inline -mt-0.5 text-amber-400" /> {nameOf(e.creditor)}</span>
+                          <span className="min-w-0 flex-1 truncate text-xs text-t1">{nameOf(e.debtor)} <ArrowRight size={11} className="inline -mt-0.5 text-amber-400" /> {nameOf(e.creditor)}</span>
                           <span className="flex-shrink-0 font-mono text-xs font-bold text-amber-300">{formatCOP(e.amount)}</span>
                           {edgeIsPending(e) && (
                             <span className="flex-shrink-0 rounded-full border border-sky-400/40 bg-sky-500/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-sky-300">pend.</span>
@@ -553,7 +553,7 @@ export function HouseholdExpenseModal({ open, onClose, householdId, members, gue
                     </div>
                   )}
                   {preview.edges.some(edgeIsPending) && (
-                    <p className="mt-1 flex items-start gap-1.5 text-[11px] text-[#d3dde3]">
+                    <p className="mt-1 flex items-start gap-1.5 text-[11px] text-t2">
                       <Users size={12} className="mt-0.5 flex-shrink-0" /> "Pend." no cuenta como deuda todavía — se activa cuando esa persona confirme.
                     </p>
                   )}

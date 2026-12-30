@@ -23,7 +23,7 @@ function FlowTip({ active, payload }: TooltipProps<number, string>) {
         { color: FLOW.income, name: 'Ingresos', value: formatCOP(r.income) },
         { color: FLOW.spent, name: 'Gastos', value: formatCOP(r.spent) },
       ]}
-      footer={<span>{r.left >= 0 ? 'Te sobró' : 'Te faltó'} <b className="font-mono text-[#f3f5f6]">{formatCOP(Math.abs(r.left))}</b> · toca para ver el detalle</span>}
+      footer={<span>{r.left >= 0 ? 'Te sobró' : 'Te faltó'} <b className="font-mono text-t1">{formatCOP(Math.abs(r.left))}</b> · toca para ver el detalle</span>}
     />
   )
 }
@@ -129,9 +129,9 @@ export function FlowReport({ periods, names, onOpenPeriod }: { periods: ReportPe
         <Card title="Lo más destacado" subtitle="Lectura rápida del rango elegido." icon={Lightbulb} tone={CAT[3]}>
           <ul className="space-y-2.5">
             {insights.map((t, i) => (
-              <li key={i} className="flex gap-2.5 text-[13px] leading-relaxed text-[#d3dde3]">
-                <span className="mt-2 w-1.5 h-1.5 rounded-full bg-[#c98500] flex-shrink-0" aria-hidden="true" />
-                <span className="[&_b]:text-[#f3f5f6] [&_b]:font-semibold">{t}</span>
+              <li key={i} className="flex gap-2.5 text-[13px] leading-relaxed text-t2">
+                <span className="mt-2 w-1.5 h-1.5 rounded-full bg-warn flex-shrink-0" aria-hidden="true" />
+                <span className="[&_b]:text-t1 [&_b]:font-semibold">{t}</span>
               </li>
             ))}
           </ul>

@@ -71,7 +71,7 @@ export function SalaryPanel({ salary, expenses, paymentIndex, variant = 'full' }
     return (
       <Link
         to="/perfil"
-        className="flex items-center gap-3 rounded-xl border border-dashed border-white/20 bg-[#181c36] px-4 py-3 text-xs text-[#d3dde3] hover:border-brand-500/50 hover:text-white transition"
+        className="flex items-center gap-3 rounded-xl border border-dashed border-white/20 bg-s1 px-4 py-3 text-xs text-t2 hover:border-brand-500/50 hover:text-white transition"
       >
         <Settings size={16} className="text-brand-400" />
         Configura tu sueldo y su frecuencia de pago en tu perfil para ver cuánto te queda después de tus gastos.
@@ -112,16 +112,16 @@ export function SalaryPanel({ salary, expenses, paymentIndex, variant = 'full' }
   return (
     <>
       {pending && (
-        <div className="rounded-2xl border border-brand-400/40 bg-gradient-to-r from-brand-500/15 to-[#181c36] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xl">
+        <div className="rounded-2xl border border-brand-400/40 bg-gradient-to-r from-brand-500/15 to-s1 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xl">
           <div className="flex items-center gap-3">
             <span className="w-11 h-11 rounded-xl bg-brand-500/20 border border-brand-400/40 flex items-center justify-center text-brand-300">
               <PartyPopper size={22} />
             </span>
             <div>
-              <p className="text-sm font-bold text-[#f0fae8]">
+              <p className="text-sm font-bold text-t1">
                 {isToday(pending.date) ? 'Hoy es día de pago' : salary.salaries.length === 0 ? 'Confirma tu último pago' : 'Tienes un pago por confirmar'}
               </p>
-              <p className="text-xs text-[#d3dde3]">
+              <p className="text-xs text-t2">
                 {isToday(pending.date)
                   ? `Confirma tu sueldo de ${format(pending.date, 'MMMM', { locale: es })} para ver cuánto te queda.`
                   : salary.salaries.length === 0
@@ -147,12 +147,12 @@ export function SalaryPanel({ salary, expenses, paymentIndex, variant = 'full' }
           >
             <div className="space-y-1.5 text-xs font-mono">
               {topAccounts(salary.accounts as any[]).map((a: any) => (
-                <p key={a.id} className="flex items-center justify-between gap-3 text-[#c7ccd1]">
+                <p key={a.id} className="flex items-center justify-between gap-3 text-t3">
                   <span className="flex items-center gap-2 min-w-0">
                     <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: (a.color as string) ?? '#52b69a' }} aria-hidden="true" />
                     <span className="truncate">{a.name as string}</span>
                   </span>
-                  <span className={clsx('font-bold', (a.balance as number) < 0 ? 'text-red-300' : 'text-[#f0fae8]')}>{cop(a.balance as number)}</span>
+                  <span className={clsx('font-bold', (a.balance as number) < 0 ? 'text-red-300' : 'text-t1')}>{cop(a.balance as number)}</span>
                 </p>
               ))}
             </div>
@@ -162,14 +162,14 @@ export function SalaryPanel({ salary, expenses, paymentIndex, variant = 'full' }
       })()}
 
       {full && salary.accounts.length === 0 && cash !== null && (
-        <div className="rounded-2xl border border-white/10 bg-[#181c36] p-4 sm:p-5 flex items-center justify-between gap-3 shadow-xl">
+        <div className="rounded-2xl border border-white/10 bg-s1 p-4 sm:p-5 flex items-center justify-between gap-3 shadow-xl">
           <div className="flex items-center gap-3 min-w-0">
             <span className="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-400/40 flex items-center justify-center text-sky-300 flex-shrink-0">
               <Landmark size={20} />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#d3dde3]">Dinero en tu cuenta ahora</p>
-              <p className="text-[10px] text-[#cfd9e0]">Ingresos recibidos menos lo que ya has pagado</p>
+              <p className="text-xs font-semibold text-t2">Dinero en tu cuenta ahora</p>
+              <p className="text-[10px] text-t2">Ingresos recibidos menos lo que ya has pagado</p>
             </div>
           </div>
           <p className={clsx('text-xl sm:text-2xl font-bold font-mono tabular-nums flex-shrink-0', cash < 0 ? 'text-red-400' : 'text-sky-200')}>
@@ -183,14 +183,14 @@ export function SalaryPanel({ salary, expenses, paymentIndex, variant = 'full' }
         const available = currentPeriod.amount + ledger.carryIn + ledger.extraTotal
         const dot = (color: string) => <i className="not-italic inline-block w-2 h-2 rounded-[3px] mr-1.5" style={{ backgroundColor: color }} aria-hidden="true" />
         return (
-          <div className="rounded-2xl border border-white/10 bg-[#181c36] p-4 sm:p-5 space-y-3 shadow-xl">
-            <p className="flex items-center gap-1.5 text-[11px] text-[#cfd9e0]">
+          <div className="rounded-2xl border border-white/10 bg-s1 p-4 sm:p-5 space-y-3 shadow-xl">
+            <p className="flex items-center gap-1.5 text-[11px] text-t2">
               <Wallet size={13} className="text-brand-400 flex-shrink-0" aria-hidden="true" />
               Sueldo de este período · {shortDate(currentPeriod.start)} al {shortDate(new Date(currentPeriod.end.getTime() - 86_400_000))}
             </p>
 
             <div>
-              <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">{dot(SERIES.left)}Te queda</p>
+              <p className="text-[10px] uppercase tracking-wider text-t2">{dot(SERIES.left)}Te queda</p>
               <p className={clsx('text-3xl font-bold font-mono tabular-nums', ledger.remaining < 0 ? 'text-red-400' : 'text-brand-300')}>
                 <AnimatedNumber value={ledger.remaining} format={cop} sensitive={false} fromZero duration={900} />
               </p>
@@ -213,7 +213,7 @@ export function SalaryPanel({ salary, expenses, paymentIndex, variant = 'full' }
             {ledger.remaining < 0 ? (
               <p className="text-xs font-semibold text-red-300">Gastas {cop(-ledger.remaining)} más de lo que ingresa en este período.</p>
             ) : (
-              <p className="text-[11px] text-[#cfd9e0]">
+              <p className="text-[11px] text-t2">
                 {available > 0 ? `Comprometido el ${Math.round((used / available) * 100)}% de tus ${cop(available)}.` : 'Aún no hay ingresos en este período.'}
               </p>
             )}
@@ -223,7 +223,7 @@ export function SalaryPanel({ salary, expenses, paymentIndex, variant = 'full' }
                 <div className="flex items-start justify-between gap-3">
                   <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-emerald-500/15 border border-emerald-400/40 text-[11px] font-bold text-emerald-300" aria-hidden="true">+</span>
                   <div className="flex flex-1 flex-col gap-1 text-xs font-mono [&>span]:flex [&>span]:items-baseline [&>span]:justify-between [&>span]:gap-3">
-                    <span className="text-[#c7ccd1]">Sueldo <span className="font-bold text-[#f0fae8]">{cop(currentPeriod.amount)}</span></span>
+                    <span className="text-t3">Sueldo <span className="font-bold text-t1">{cop(currentPeriod.amount)}</span></span>
                     {ledger.carryIn > 0 && <span className="text-sky-300">Sobrante anterior <span className="font-bold">+{cop(ledger.carryIn)}</span></span>}
                     {ledger.extraTotal > 0 && <span className="text-violet-300">Ingresos adicionales <span className="font-bold">+{cop(ledger.extraTotal)}</span></span>}
                   </div>
@@ -232,9 +232,9 @@ export function SalaryPanel({ salary, expenses, paymentIndex, variant = 'full' }
                   <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-red-500/15 border border-red-400/40 text-[11px] font-bold text-red-300" aria-hidden="true">−</span>
                   <div className="flex flex-1 flex-col gap-1 text-xs font-mono [&>span]:flex [&>span]:items-baseline [&>span]:justify-between [&>span]:gap-3">
                     {ledger.carryIn < 0 && <span className="text-red-300">Faltante anterior <span className="font-bold">−{cop(Math.abs(ledger.carryIn))}</span></span>}
-                    <span className="text-[#c7ccd1]"><span className="inline-flex items-center">{dot(SERIES.fixed)}Gastos fijos</span> <span className="font-bold text-[#f0fae8]">−{cop(ledger.committed)}</span></span>
-                    {ledger.additionalSpent > 0 && <span className="text-[#c7ccd1]"><span className="inline-flex items-center">{dot(SERIES.additional)}Gastos adicionales</span> <span className="font-bold text-[#f0fae8]">−{cop(ledger.additionalSpent)}</span></span>}
-                    {ledger.variableSpent > 0 && <span className="text-[#c7ccd1]"><span className="inline-flex items-center">{dot(SERIES.occasional)}Gastos ocasionales</span> <span className="font-bold text-[#f0fae8]">−{cop(ledger.variableSpent)}</span></span>}
+                    <span className="text-t3"><span className="inline-flex items-center">{dot(SERIES.fixed)}Gastos fijos</span> <span className="font-bold text-t1">−{cop(ledger.committed)}</span></span>
+                    {ledger.additionalSpent > 0 && <span className="text-t3"><span className="inline-flex items-center">{dot(SERIES.additional)}Gastos adicionales</span> <span className="font-bold text-t1">−{cop(ledger.additionalSpent)}</span></span>}
+                    {ledger.variableSpent > 0 && <span className="text-t3"><span className="inline-flex items-center">{dot(SERIES.occasional)}Gastos ocasionales</span> <span className="font-bold text-t1">−{cop(ledger.variableSpent)}</span></span>}
                     {ledger.variableReserved > 0 && <span className="text-amber-300"><span className="inline-flex items-center">{dot(SERIES.reserved)}Reservado para ocasionales</span> <span className="font-bold">−{cop(ledger.variableReserved)}</span></span>}
                   </div>
                 </div>
@@ -242,11 +242,11 @@ export function SalaryPanel({ salary, expenses, paymentIndex, variant = 'full' }
 
               {periodExtras.length > 0 && (
                 <div className="space-y-1 border-t border-white/10 pt-2">
-                  <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">Ingresos adicionales del período</p>
+                  <p className="text-[10px] uppercase tracking-wider text-t2">Ingresos adicionales del período</p>
                   {periodExtras.map((x) => (
                     <div key={x.id} className="flex items-center justify-between gap-2 text-xs">
                       <span className="min-w-0 flex-1 text-violet-200">
-                        <span className="flex items-start gap-1"><Plus size={12} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> <span className="break-words">{x.concept} <span className="text-[#cfd9e0]">· {shortDate(x.date)}</span></span></span>
+                        <span className="flex items-start gap-1"><Plus size={12} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> <span className="break-words">{x.concept} <span className="text-t2">· {shortDate(x.date)}</span></span></span>
                       </span>
                       <span className="flex items-center gap-2 flex-shrink-0">
                         {x.attachmentId && <AttachmentButton compact attachmentId={x.attachmentId} />}
@@ -258,7 +258,7 @@ export function SalaryPanel({ salary, expenses, paymentIndex, variant = 'full' }
                               removeExtra(x.id).catch(() => showToast('No se pudo eliminar', 'error'))
                             }
                           }}
-                          className="p-1 text-[#cfd9e0] hover:text-red-400 transition"
+                          className="p-1 text-t2 hover:text-red-400 transition"
                           aria-label={`Eliminar ${x.concept}`}
                         >
                           <Trash2 size={12} />
@@ -275,7 +275,7 @@ export function SalaryPanel({ salary, expenses, paymentIndex, variant = 'full' }
 
       <Modal open={open} onClose={() => setOpen(false)} title="¡Felicidades, ya te pagaron!">
         <form onSubmit={onConfirm} className="space-y-4">
-          <p className="text-sm text-[#c7ccd1] leading-relaxed">
+          <p className="text-sm text-t3 leading-relaxed">
             Tu esfuerzo da frutos. Confirma cuánto te pagaron
             {pending ? ` el ${shortDate(pending.date)}` : ''} para cubrir tus gastos
             {nextPay ? ` hasta tu próximo pago, el ${shortDate(nextPay.date)}` : ''}.

@@ -492,10 +492,10 @@ function PeriodDetail({ block, salary, expenses, paymentIndex, onClose }: {
   return (
     <Modal open onClose={onClose} title={`Período ${day(p.start)} – ${day(lastDay(p.end))}`}>
       <div className="space-y-4">
-        <p className="text-sm text-[#c7ccd1] leading-relaxed">
+        <p className="text-sm text-t3 leading-relaxed">
           {l.remaining < 0
             ? <>Los gastos de este período superan lo disponible por <span className="font-mono font-semibold text-red-300">{formatCOP(-l.remaining)}</span>.</>
-            : <>De <span className="font-mono font-semibold text-[#f0fae8]">{formatCOP(available)}</span> disponibles ya hay comprometido el <span className="font-semibold text-[#f0fae8]">{pctUsed}%</span>. Te quedan <span className="font-mono font-semibold text-brand-300">{formatCOP(l.remaining)}</span>.</>}
+            : <>De <span className="font-mono font-semibold text-t1">{formatCOP(available)}</span> disponibles ya hay comprometido el <span className="font-semibold text-t1">{pctUsed}%</span>. Te quedan <span className="font-mono font-semibold text-brand-300">{formatCOP(l.remaining)}</span>.</>}
         </p>
 
         <div className="flex h-3 gap-px" aria-hidden="true">
@@ -507,15 +507,15 @@ function PeriodDetail({ block, salary, expenses, paymentIndex, onClose }: {
             <li key={x.key} className="flex items-center gap-2 min-w-0 text-xs">
               <span className="w-2.5 h-2.5 rounded-[3px] flex-shrink-0" style={{ backgroundColor: x.color }} aria-hidden="true" />
               <span className="min-w-0">
-                <span className="block text-[#d3dde3] truncate">{x.label}</span>
-                <span className="block font-mono font-semibold text-[#f0fae8]">{formatCOP(x.value)}</span>
+                <span className="block text-t2 truncate">{x.label}</span>
+                <span className="block font-mono font-semibold text-t1">{formatCOP(x.value)}</span>
               </span>
             </li>
           ))}
         </ul>
 
-        <div className="rounded-xl border border-white/10 bg-[#1f2445] p-3 space-y-2">
-          <p className="text-xs text-[#d3dde3] leading-relaxed">
+        <div className="rounded-xl border border-white/10 bg-s2 p-3 space-y-2">
+          <p className="text-xs text-t2 leading-relaxed">
             El reporte en PDF explica el período paso a paso: de dónde vino el dinero, a dónde se fue y el detalle de cada gasto fijo, adicional y ocasional.
           </p>
           <Button type="button" className="w-full" notched onClick={download} disabled={downloading}>

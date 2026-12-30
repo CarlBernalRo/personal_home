@@ -81,14 +81,14 @@ export function IncomeFormModal({ open, onClose, salary }: { open: boolean; onCl
             {([['extra', 'Ingreso adicional'], ['salary', 'Mi salario']] as const).map(([k, label]) => (
               <button key={k} type="button" role="radio" aria-checked={kind === k}
                 onClick={() => { setKind(k); if (k === 'salary' && !form.getValues('amount')) form.setValue('amount', payDay.amount as any) }}
-                className={clsx('rounded-lg px-3 py-2 text-sm font-semibold transition', kind === k ? 'bg-brand-500/20 text-brand-200' : 'text-[#d3dde3] hover:text-white')}>
+                className={clsx('rounded-lg px-3 py-2 text-sm font-semibold transition', kind === k ? 'bg-brand-500/20 text-brand-200' : 'text-t2 hover:text-white')}>
                 {label}
               </button>
             ))}
           </div>
         )}
         {kind === 'salary' && payDay && (
-          <p className="rounded-lg border border-brand-400/30 bg-brand-500/[0.08] px-3 py-2 text-xs leading-snug text-[#d3dde3]">
+          <p className="rounded-lg border border-brand-400/30 bg-brand-500/[0.08] px-3 py-2 text-xs leading-snug text-t2">
             Es el pago de salario del <b className="text-white">{format(payDay.date, "d 'de' MMMM", { locale: es })}</b>.
             {new Date(form.watch('date') + 'T12:00:00').getTime() < payDay.date.getTime() && ' Como llegó antes, la app no te lo volverá a pedir ese día y el nuevo período empieza en la fecha en que llegó.'}
           </p>
@@ -99,7 +99,7 @@ export function IncomeFormModal({ open, onClose, salary }: { open: boolean; onCl
           {recent.length > 0 && !form.watch('concept') && (
             <div className="flex flex-wrap gap-1.5" aria-label="Usados antes">
               {recent.map((r) => (
-                <button key={r.name} type="button" onClick={() => form.setValue('concept', r.name, { shouldValidate: true })} className="rounded-full border border-white/10 bg-[#1f2445] px-2.5 py-1 text-[11px] font-semibold text-[#d3dde3] transition hover:border-brand-400/50 hover:text-white">
+                <button key={r.name} type="button" onClick={() => form.setValue('concept', r.name, { shouldValidate: true })} className="rounded-full border border-white/10 bg-s2 px-2.5 py-1 text-[11px] font-semibold text-t2 transition hover:border-brand-400/50 hover:text-white">
                   {r.name}
                 </button>
               ))}

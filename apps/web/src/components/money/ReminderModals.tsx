@@ -83,12 +83,12 @@ export function ReminderFormModal({ open, onClose, editing, family }: { open: bo
   return (
     <Modal open={open} onClose={onClose} title={editing ? 'Editar recordatorio' : 'Nuevo recordatorio'}>
       <form onSubmit={submit} className="space-y-4">
-        <p className="text-xs text-[#d3dde3]">Algo que hacer en una fecha, sin dinero de por medio. Te avisamos en la campana y en Telegram cuando tú elijas.</p>
+        <p className="text-xs text-t2">Algo que hacer en una fecha, sin dinero de por medio. Te avisamos en la campana y en Telegram cuando tú elijas.</p>
         <Input label="¿Qué hay que recordar?" placeholder="ej. Desparasitar a los gatos" value={title} onChange={(e) => { setTitle(e.target.value); setError(null) }} />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Input label="Fecha" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           <div className="space-y-1.5">
-            <span className="text-xs font-semibold text-[#d3dde3] block">Se repite</span>
+            <span className="text-xs font-semibold text-t2 block">Se repite</span>
             <ChipSelect size="sm" label="Se repite" placeholder="No se repite" value={every === '0' ? '' : every} onChange={(v) => setEvery(v || '0')}
               options={REMINDER_REPEATS.filter((r) => r.value > 0).map((r) => ({ value: String(r.value), label: r.label }))} />
           </div>
@@ -98,16 +98,16 @@ export function ReminderFormModal({ open, onClose, editing, family }: { open: bo
             <div className="flex-1"><Input label="Hora (opcional)" type="time" value={time} onChange={(e) => changeTime(e.target.value)} /></div>
             {time && <Button type="button" variant="secondary" onClick={() => changeTime('')}>Sin hora</Button>}
           </div>
-          {time && <p className="text-[11px] text-[#cfd9e0]">A las {formatReminderTime(time)}, hora de Colombia.</p>}
+          {time && <p className="text-[11px] text-t2">A las {formatReminderTime(time)}, hora de Colombia.</p>}
         </div>
         <div className="space-y-1.5">
-          <p className="text-xs font-semibold text-[#d3dde3]">¿Cuándo te avisamos? <span className="font-normal text-[#cfd9e0]">(puedes elegir varios)</span></p>
+          <p className="text-xs font-semibold text-t2">¿Cuándo te avisamos? <span className="font-normal text-t2">(puedes elegir varios)</span></p>
           <div className="flex flex-wrap gap-2">
             {offered.map((a) => {
               const on = alerts.includes(a.id)
               return (
                 <button key={a.id} type="button" onClick={() => toggleAlert(a.id)} aria-pressed={on}
-                  className={clsx('inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition', on ? 'border-amber-400/60 bg-amber-500/15 text-amber-200' : 'border-white/10 bg-[#1f2445] text-[#c7ccd1] hover:text-white')}>
+                  className={clsx('inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition', on ? 'border-amber-400/60 bg-amber-500/15 text-amber-200' : 'border-white/10 bg-s2 text-t3 hover:text-white')}>
                   {on && <Check size={12} />}{a.label}
                 </button>
               )
@@ -118,11 +118,11 @@ export function ReminderFormModal({ open, onClose, editing, family }: { open: bo
         <ObservationField value={notes} onChange={setNotes} />
         {others.length > 0 && (
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold text-[#d3dde3]">¿A quién más le interesa? <span className="font-normal text-[#cfd9e0]">(lo ven y pueden marcarlo hecho)</span></p>
+            <p className="text-xs font-semibold text-t2">¿A quién más le interesa? <span className="font-normal text-t2">(lo ven y pueden marcarlo hecho)</span></p>
             <div className="flex flex-wrap gap-2">
               {others.map((u) => (
                 <button key={u} type="button" onClick={() => toggle(u)} aria-pressed={sharedWith.includes(u)}
-                  className={clsx('inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition', sharedWith.includes(u) ? 'family-row text-white' : 'border-white/10 bg-[#1f2445] text-[#c7ccd1] hover:text-white')}>
+                  className={clsx('inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition', sharedWith.includes(u) ? 'family-row text-white' : 'border-white/10 bg-s2 text-t3 hover:text-white')}>
                   <Avatar name={family!.memberNames[u] ?? '?'} photoURL={family!.memberPhotos[u]} size={20} />
                   {family!.memberNames[u] ?? 'Integrante'}
                   {sharedWith.includes(u) && <Check size={12} />}

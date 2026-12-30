@@ -47,12 +47,12 @@ export function HouseholdZone({ households, householdTotals }: Pick<DashboardDat
         <>
           <div className="grid grid-cols-2 gap-2">
             <div className="notch-sm border border-red-500/25 bg-red-500/[0.07] p-3 min-w-0">
-              <p className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-[#c7ccd1]"><ArrowUpRight size={12} aria-hidden="true" /> Debes</p>
-              <p className="mt-1 text-base font-bold font-mono text-[#f0fae8] truncate" title={formatCOP(owed)}><AnimatedNumber value={owed} /></p>
+              <p className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-t3"><ArrowUpRight size={12} aria-hidden="true" /> Debes</p>
+              <p className="mt-1 text-base font-bold font-mono text-t1 truncate" title={formatCOP(owed)}><AnimatedNumber value={owed} /></p>
             </div>
             <div className="notch-sm border border-sky-500/25 bg-sky-500/[0.07] p-3 min-w-0">
-              <p className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-[#c7ccd1]"><ArrowDownLeft size={12} aria-hidden="true" /> Te deben</p>
-              <p className="mt-1 text-base font-bold font-mono text-[#f0fae8] truncate" title={formatCOP(owedToMe)}><AnimatedNumber value={owedToMe} /></p>
+              <p className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-t3"><ArrowDownLeft size={12} aria-hidden="true" /> Te deben</p>
+              <p className="mt-1 text-base font-bold font-mono text-t1 truncate" title={formatCOP(owedToMe)}><AnimatedNumber value={owedToMe} /></p>
             </div>
           </div>
 

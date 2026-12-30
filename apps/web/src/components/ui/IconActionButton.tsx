@@ -9,7 +9,7 @@ const TONES: Record<ActionTone, string> = {
   view: 'bg-brand-500/15 border-brand-400/60 text-brand-200 hover:bg-brand-500/30 hover:text-white',
   edit: 'bg-sky-500/15 border-sky-400/60 text-sky-200 hover:bg-sky-500/30 hover:text-white',
   danger: 'bg-red-500/15 border-red-400/60 text-red-300 hover:bg-red-500/30 hover:text-white',
-  success: 'bg-emerald-500 border-emerald-300 text-[#04140d] hover:bg-emerald-400 shadow-[0_0_18px_rgba(52,211,153,0.45)]',
+  success: 'bg-emerald-500 border-emerald-300 text-ink hover:bg-emerald-400 shadow-[0_0_18px_rgba(52,211,153,0.45)]',
   warning: 'bg-amber-500/15 border-amber-400/70 text-amber-200 hover:bg-amber-500/30 hover:text-white',
 }
 

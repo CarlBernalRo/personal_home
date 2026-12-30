@@ -70,14 +70,14 @@ function Tile({ label, value, numericValue, hint, icon: Icon, tone, valueClass, 
         'relative h-full flex flex-col rounded-xl p-3.5 min-w-0 transition-all duration-200 border',
         warn
           ? 'bg-rose-500/[0.08] border-rose-500/65 shadow-[0_0_24px_-8px_rgba(244,63,94,0.45)]'
-          : 'bg-[#181c36] border-white/[0.08] hover:border-sky-400/35 hover:bg-[#1c2140]',
+          : 'bg-s1 border-white/[0.08] hover:border-sky-400/35 hover:bg-s3',
         wide && 'col-span-2 lg:col-span-1',
       )}
     >
       {warn && (
         <span
           aria-hidden="true"
-          className="absolute -right-1.5 -top-1.5 w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center shadow-lg"
+          className="absolute -right-1.5 -top-1.5 w-5 h-5 rounded-full bg-rose-500 text-on flex items-center justify-center shadow-lg"
         >
           <AlertCircle size={12} />
         </span>
@@ -143,7 +143,7 @@ export function KpiRow({
 
   if (!outlook && !ledger) {
     return (
-      <div className="rounded-xl bg-[#181c36] border border-sky-500/30 p-5 flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">
+      <div className="rounded-xl bg-s1 border border-sky-500/30 p-5 flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center flex-shrink-0" aria-hidden="true">
             <Coins size={18} />
@@ -155,7 +155,7 @@ export function KpiRow({
         </div>
         <Link
           to="/perfil"
-          className="self-start sm:self-auto rounded-lg px-4 py-2 bg-sky-500 hover:bg-sky-400 text-white text-xs font-semibold interactive-press"
+          className="self-start sm:self-auto rounded-lg px-4 py-2 bg-sky-500 hover:bg-sky-400 text-on text-xs font-semibold interactive-press"
         >
           Configurar sueldo
         </Link>

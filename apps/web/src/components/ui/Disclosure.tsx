@@ -44,13 +44,13 @@ export function Disclosure({ id, title, icon: Icon, summary, summaryTone, defaul
       aria-controls={panelId}
       className={clsx(
         'flex w-full items-center gap-3 text-left transition',
-        variant === 'card' ? 'px-4 py-3 hover:bg-white/[0.03] sm:px-5' : 'py-1.5 text-[#cfd9e0] hover:text-white',
+        variant === 'card' ? 'px-4 py-3 hover:bg-white/[0.03] sm:px-5' : 'py-1.5 text-t2 hover:text-white',
       )}
     >
       {Icon && variant === 'card' && <Icon size={15} className="flex-shrink-0 text-brand-400" aria-hidden="true" />}
-      <span className={clsx('min-w-0 truncate', variant === 'card' ? 'flex-1 text-xs font-semibold text-[#d3dde3]' : 'text-[11px] font-semibold')}>{title}</span>
-      {summary !== undefined && <span className={clsx('flex-shrink-0 font-mono text-sm font-bold tabular-nums', summaryTone ?? 'text-[#f0fae8]')}>{summary}</span>}
-      <ChevronDown size={15} className={clsx('flex-shrink-0 text-[#cfd9e0] transition-transform duration-200', open && 'rotate-180')} aria-hidden="true" />
+      <span className={clsx('min-w-0 truncate', variant === 'card' ? 'flex-1 text-xs font-semibold text-t2' : 'text-[11px] font-semibold')}>{title}</span>
+      {summary !== undefined && <span className={clsx('flex-shrink-0 font-mono text-sm font-bold tabular-nums', summaryTone ?? 'text-t1')}>{summary}</span>}
+      <ChevronDown size={15} className={clsx('flex-shrink-0 text-t2 transition-transform duration-200', open && 'rotate-180')} aria-hidden="true" />
     </button>
   )
 
@@ -64,7 +64,7 @@ export function Disclosure({ id, title, icon: Icon, summary, summaryTone, defaul
 
   if (variant === 'inline') return <div>{row}{body}</div>
   return (
-    <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#181c36] shadow-xl">
+    <div className="overflow-hidden rounded-2xl border border-white/10 bg-s1 shadow-xl">
       {row}
       {alert && <div className="px-4 pb-3 sm:px-5">{alert}</div>}
       {body}

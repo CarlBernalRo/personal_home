@@ -73,27 +73,27 @@ export function ExpensesZone({ additional, categories, spendCurve, bounds }: Pic
         <>
           <div className="grid grid-cols-3 gap-2">
             <button type="button" onClick={() => show('Gastos adicionales del período', additional)} className="min-w-0 text-left rounded-md hover:bg-white/[0.05]">
-              <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">Gastado</p>
-              <p className="text-lg font-bold font-mono text-[#f0fae8] truncate" title={formatCOP(total)}><AnimatedNumber value={total} fromZero duration={800} /></p>
+              <p className="text-[10px] uppercase tracking-wider text-t2">Gastado</p>
+              <p className="text-lg font-bold font-mono text-t1 truncate" title={formatCOP(total)}><AnimatedNumber value={total} fromZero duration={800} /></p>
             </button>
             <div className="min-w-0">
-              <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">Por día</p>
-              <p className="text-lg font-bold font-mono text-[#f0fae8] truncate" title={formatCOP(total / elapsed)}><AnimatedNumber value={Math.round(total / elapsed)} fromZero duration={800} /></p>
+              <p className="text-[10px] uppercase tracking-wider text-t2">Por día</p>
+              <p className="text-lg font-bold font-mono text-t1 truncate" title={formatCOP(total / elapsed)}><AnimatedNumber value={Math.round(total / elapsed)} fromZero duration={800} /></p>
             </div>
             <button type="button" onClick={() => show('Gastos adicionales del período', additional)} className="min-w-0 text-left rounded-md hover:bg-white/[0.05]">
-              <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">Movimientos</p>
-              <p className="text-lg font-bold font-mono text-[#f0fae8]"><AnimatedNumber value={additional.length} format={String} sensitive={false} fromZero duration={600} /></p>
+              <p className="text-[10px] uppercase tracking-wider text-t2">Movimientos</p>
+              <p className="text-lg font-bold font-mono text-t1"><AnimatedNumber value={additional.length} format={String} sensitive={false} fromZero duration={600} /></p>
             </button>
           </div>
 
           <div>
-            <p className="font-pixel text-[9px] uppercase text-[#cfd9e0] mb-2">Por categoría</p>
+            <p className="font-pixel text-[9px] uppercase text-t2 mb-2">Por categoría</p>
             <RankBars items={rank} label="Gastos adicionales por categoría" onSelect={(c) => show(c.label, additional.filter((e) => e.category === c.key))} />
           </div>
 
           {curve.length >= 2 && (
             <div>
-              <p className="font-pixel text-[9px] uppercase text-[#cfd9e0] mb-1">Acumulado del período</p>
+              <p className="font-pixel text-[9px] uppercase text-t2 mb-1">Acumulado del período</p>
               <div
                 className="h-[150px] w-full min-w-0"
                 role="img"

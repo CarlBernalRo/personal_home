@@ -26,11 +26,11 @@ export function FormActions({ onSave, onCancel, submit = false, saving = false, 
     <div
       className={clsx(
         'sticky bottom-0 z-10 flex items-center justify-between gap-3 -mx-5 sm:-mx-6 -mb-5 sm:-mb-6 mt-2 px-5 sm:px-6 py-3 rounded-b-2xl border-t backdrop-blur-md transition-colors',
-        disabled ? 'bg-[#181c36]/95 border-white/10' : 'bg-[#1f2445]/95 border-brand-400/40',
+        disabled ? 'bg-s1/95 border-white/10' : 'bg-s2/95 border-brand-400/40',
         className,
       )}
     >
-      <p className={clsx('text-xs font-medium flex items-center gap-2 min-w-0', disabled ? 'text-[#cfd9e0]' : 'text-amber-200')}>
+      <p className={clsx('text-xs font-medium flex items-center gap-2 min-w-0', disabled ? 'text-t2' : 'text-amber-200')}>
         <span className={clsx('w-2 h-2 rounded-full flex-shrink-0', disabled ? 'bg-white/20' : 'bg-amber-400 animate-pulse')} aria-hidden="true" />
         <span className="truncate">{saving ? 'Guardando…' : disabled ? 'Sin cambios' : 'Tienes cambios sin guardar'}</span>
       </p>
@@ -46,7 +46,7 @@ export function FormActions({ onSave, onCancel, submit = false, saving = false, 
               'p-2.5 rounded-lg border transition',
               active
                 ? 'bg-amber-500/15 border-amber-400/70 text-amber-200 hover:bg-amber-500/30 hover:text-white'
-                : 'bg-[#1f2445] border-white/10 text-[#cfd9e0] pointer-events-none',
+                : 'bg-s2 border-white/10 text-t2 pointer-events-none',
             )}
           >
             <X size={18} aria-hidden="true" />
@@ -61,8 +61,8 @@ export function FormActions({ onSave, onCancel, submit = false, saving = false, 
             className={clsx(
               'p-2.5 rounded-lg border transition',
               active
-                ? 'bg-emerald-500 border-emerald-300 text-[#04140d] hover:bg-emerald-400 shadow-[0_0_18px_rgba(52,211,153,0.45)]'
-                : 'bg-[#1f2445] border-white/10 text-[#cfd9e0] pointer-events-none',
+                ? 'bg-emerald-500 border-emerald-300 text-ink hover:bg-emerald-400 shadow-[0_0_18px_rgba(52,211,153,0.45)]'
+                : 'bg-s2 border-white/10 text-t2 pointer-events-none',
             )}
           >
             <Check size={18} strokeWidth={2.75} aria-hidden="true" />

@@ -40,16 +40,16 @@ export function PendingMovementsPrompt() {
       <div className="space-y-4">
         <div className="flex items-start gap-3">
           <span className="mt-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-sky-300/30 bg-sky-500/10 text-sky-300">{telegram > 0 ? <Send size={16} /> : <Wallet size={16} />}</span>
-          <p className="text-sm text-[#c7ccd1]">
-            {telegram > 0 && (<>Registraste movimientos desde Telegram. <b className="text-[#f3f5f6]">Nada se ha registrado todavía</b>: confírmalos aquí para que cuenten en tus cuentas y gastos.</>)}
+          <p className="text-sm text-t3">
+            {telegram > 0 && (<>Registraste movimientos desde Telegram. <b className="text-t1">Nada se ha registrado todavía</b>: confírmalos aquí para que cuenten en tus cuentas y gastos.</>)}
             {telegram > 0 && receipts.length > 0 && ' '}
-            {receipts.length > 0 && (<>{receipts.length === 1 ? 'Alguien del grupo te hizo un pago' : 'Te hicieron pagos en el grupo'}: <b className="text-[#f3f5f6]">confirma que lo recibiste y en qué cuenta entró</b> para que sume a tu saldo.</>)}
+            {receipts.length > 0 && (<>{receipts.length === 1 ? 'Alguien del grupo te hizo un pago' : 'Te hicieron pagos en el grupo'}: <b className="text-t1">confirma que lo recibiste y en qué cuenta entró</b> para que sume a tu saldo.</>)}
           </p>
         </div>
         <ul className="space-y-2">
           {rows.map((r) => (
-            <li key={r.label} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#1f2445] px-3.5 py-2.5">
-              <span className="flex items-center gap-2.5 text-sm text-[#f3f5f6]"><r.icon size={16} className={r.tone} /> {r.label}</span>
+            <li key={r.label} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-s2 px-3.5 py-2.5">
+              <span className="flex items-center gap-2.5 text-sm text-t1"><r.icon size={16} className={r.tone} /> {r.label}</span>
               <span className={`font-mono text-lg font-bold tabular-nums ${r.tone}`}>{r.n}</span>
             </li>
           ))}
@@ -59,10 +59,10 @@ export function PendingMovementsPrompt() {
             {receipts.map((r) => (
               <li key={r.key} className="rounded-xl border border-emerald-400/25 bg-emerald-500/5 px-3.5 py-2.5">
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-sm font-semibold text-[#f3f5f6]">{r.fromName} te pagó</span>
+                  <span className="text-sm font-semibold text-t1">{r.fromName} te pagó</span>
                   <span className="font-mono text-sm font-bold text-emerald-300">+{formatCOP(r.amount)}</span>
                 </div>
-                <p className="text-[11px] text-[#cfd9e0]">{r.householdName} · {r.lines.map((l) => `${l.concept} (${formatCOP(l.amount)})`).join(' · ')}</p>
+                <p className="text-[11px] text-t2">{r.householdName} · {r.lines.map((l) => `${l.concept} (${formatCOP(l.amount)})`).join(' · ')}</p>
               </li>
             ))}
           </ul>

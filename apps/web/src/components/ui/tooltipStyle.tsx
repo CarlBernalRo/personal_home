@@ -1,6 +1,6 @@
 /** The look of every tooltip in the app (the one of the sidebar). */
 export const TIP_SURFACE =
-  'rounded-xl bg-white/[0.09] backdrop-blur-2xl border border-white/20 text-[#f8fafc] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_16px_38px_-8px_rgba(0,0,0,0.75)]'
+  'rounded-xl bg-s1/95 backdrop-blur-xl border border-line text-t1 shadow-[0_16px_38px_-10px_rgb(0_0_0/0.5)]'
 
 const ARROW = {
   /** on the left edge, pointing at something to the left */
@@ -15,12 +15,12 @@ export function TipArrow({ edge, offset }: { edge: keyof typeof ARROW; offset?: 
   return (
     <span
       aria-hidden="true"
-      className={`absolute w-2.5 h-2.5 rotate-45 bg-[#040e17] border-[#52b69a]/40 ${ARROW[edge]}`}
+      className={`absolute w-2.5 h-2.5 rotate-45 bg-s1 border-line ${ARROW[edge]}`}
       style={offset === undefined ? undefined : { left: offset }}
     />
   )
 }
 
 export function TipDot() {
-  return <span className="w-1.5 h-1.5 rounded-full bg-[#d9ed92] flex-shrink-0" aria-hidden="true" />
+  return <span className="w-1.5 h-1.5 rounded-full bg-acc flex-shrink-0" aria-hidden="true" />
 }

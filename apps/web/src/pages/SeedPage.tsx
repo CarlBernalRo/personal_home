@@ -292,8 +292,8 @@ export default function SeedPage() {
   return (
     <div className="space-y-4 fade-in max-w-lg mx-auto">
       <div>
-        <h1 className="text-xl font-bold text-[#0f172a]">Importar datos históricos</h1>
-        <p className="text-sm text-[#64748b]">Carga los datos de los archivos Excel a Firestore</p>
+        <h1 className="text-xl font-bold text-canvas">Importar datos históricos</h1>
+        <p className="text-sm text-t3">Carga los datos de los archivos Excel a Firestore</p>
       </div>
 
       {!isOwner && (
@@ -307,7 +307,7 @@ export default function SeedPage() {
         <>
           {/* Summary */}
           <Card className="p-4 space-y-3">
-            <p className="text-xs font-semibold text-[#64748b] uppercase tracking-wider">
+            <p className="text-xs font-semibold text-t3 uppercase tracking-wider">
               Datos a importar para <span className="text-brand-600">{isCarlos ? 'Carlos' : 'Ale'}</span>
             </p>
             <div className="grid grid-cols-2 gap-2 text-sm">

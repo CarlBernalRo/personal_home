@@ -132,7 +132,7 @@ export function ExpenseFormModal({ open, onClose, editing, salary }: Props) {
             <div className="flex flex-wrap gap-1.5" aria-label="Usados antes">
               {suggestions.map((r) => (
                 <button key={r.name} type="button" onClick={() => { setValue('description', r.name, { shouldValidate: true }); setValue('category', r.item.category || 'otro'); if (r.item.accountId) setAccountId(r.item.accountId) }}
-                  className="rounded-full border border-white/10 bg-[#1f2445] px-2.5 py-1 text-[11px] font-semibold text-[#d3dde3] transition hover:border-brand-400/50 hover:text-white">
+                  className="rounded-full border border-white/10 bg-s2 px-2.5 py-1 text-[11px] font-semibold text-t2 transition hover:border-brand-400/50 hover:text-white">
                   {r.name}
                 </button>
               ))}
@@ -145,7 +145,7 @@ export function ExpenseFormModal({ open, onClose, editing, salary }: Props) {
         <Disclosure id="expense-more" variant="inline" title={editing?.occasional ? 'Más detalles (observación)' : 'Más detalles (observación, etiquetas, comprobante)'}>
           <ObservationField value={notes} onChange={setNotes} />
           {!editing?.occasional && <TagPicker value={tagIds} onChange={setTagIds} />}
-          {editing?.occasional && <p className="text-[10px] text-[#cfd9e0]">Las etiquetas de un gasto ocasional vienen del ocasional al que pertenece (se cambian en su configuración).</p>}
+          {editing?.occasional && <p className="text-[10px] text-t2">Las etiquetas de un gasto ocasional vienen del ocasional al que pertenece (se cambian en su configuración).</p>}
           {!editing && <AttachmentPicker file={file} onChange={setFile} />}
         </Disclosure>
         <div className="modal-actions flex gap-2 pt-2">

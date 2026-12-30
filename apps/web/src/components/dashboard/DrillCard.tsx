@@ -50,7 +50,7 @@ export function DrillCard({ eyebrow, title, current, dashed, mainLabel, mainValu
           <span className="block truncate text-xs font-semibold text-white">{title}</span>
         </span>
         {current ? (
-          <span className="flex-shrink-0 rounded-full bg-sky-400 px-2 py-0.5 text-[9px] font-bold uppercase text-[#06131d]">Hoy</span>
+          <span className="flex-shrink-0 rounded-full bg-sky-400 px-2 py-0.5 text-[9px] font-bold uppercase text-ink">Hoy</span>
         ) : onClick ? <ChevronRight size={14} className="flex-shrink-0 text-slate-500 group-hover:text-white" aria-hidden="true" /> : null}
       </span>
 

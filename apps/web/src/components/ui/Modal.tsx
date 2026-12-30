@@ -140,7 +140,7 @@ export function Modal({ open, onClose, title, children, compact = false }: Modal
         aria-modal="true"
         aria-label={title}
         className={clsx(
-          'relative z-10 shadow-2xl flex flex-col bg-[#181c36] border border-brand-500/25 text-[#f0fae8]',
+          'relative z-10 shadow-2xl flex flex-col bg-s1 border border-brand-500/25 text-t1',
           mode === 'panel'
             ? 'h-full w-1/2 min-w-[480px] rounded-l-3xl border-r-0 panel-in shadow-[-12px_0_60px_rgba(5,16,24,0.9)]'
             : mode === 'card'
@@ -150,7 +150,7 @@ export function Modal({ open, onClose, title, children, compact = false }: Modal
       >
         {/* Header: on phones a grab handle, and dragging it down closes the sheet */}
         <div
-          className={clsx('flex-shrink-0 border-b border-white/[0.06]', mode === 'sheet' && 'touch-none')}
+          className={clsx('flex-shrink-0 border-b border-line', mode === 'sheet' && 'touch-none')}
           onPointerDown={onDragStart}
           onPointerMove={onDragMove}
           onPointerUp={onDragEnd}
@@ -162,10 +162,10 @@ export function Modal({ open, onClose, title, children, compact = false }: Modal
             </div>
           )}
           <div className={clsx('flex items-center justify-between', mode === 'sheet' ? 'px-4 pt-2 pb-3' : 'px-6 pt-6 pb-4')}>
-            <h2 className="text-base font-bold text-[#f3f5f6] tracking-tight">{title}</h2>
+            <h2 className="font-display text-base font-bold text-t1 tracking-tight">{title}</h2>
             <button
               onClick={onClose}
-              className="p-1.5 rounded-lg text-[#d3dde3] hover:text-[#f3f5f6] hover:bg-white/5 transition"
+              className="p-1.5 rounded-lg text-t2 hover:text-t1 hover:bg-white/5 transition"
               aria-label="Cerrar modal"
             >
               <X size={18} />

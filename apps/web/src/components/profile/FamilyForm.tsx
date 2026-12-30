@@ -25,7 +25,7 @@ import {
 import { FAMILY_RELATIONS, FIXED_EXPENSE_CATEGORIES, requestAlive, type Family } from '@/shared'
 
 const RELATION_OPTIONS = FAMILY_RELATIONS.map((x) => ({ value: x, label: x }))
-const card = 'rounded-2xl bg-[#181c36] border border-white/10 p-5 sm:p-6 space-y-4 shadow-xl'
+const card = 'rounded-2xl bg-s1 border border-white/10 p-5 sm:p-6 space-y-4 shadow-xl'
 const eyebrow = 'font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold'
 
 /**
@@ -55,13 +55,13 @@ export function FamilyForm() {
           <p className={eyebrow}>Tu solicitud</p>
           {requestState === 'pending' && !expired ? (
             <>
-              <p className="text-sm text-[#f0fae8]">Pediste unirte a <span className="font-bold">{requested.familyName}</span>.</p>
-              <p className="text-xs text-[#d3dde3]">Esperando a que un administrador la acepte. Te avisaremos cuando responda.</p>
+              <p className="text-sm text-t1">Pediste unirte a <span className="font-bold">{requested.familyName}</span>.</p>
+              <p className="text-xs text-t2">Esperando a que un administrador la acepte. Te avisaremos cuando responda.</p>
             </>
           ) : requestState === 'rejected' ? (
-            <p className="text-sm text-[#f0fae8]">No te aceptaron en <span className="font-bold">{requested.familyName}</span>.</p>
+            <p className="text-sm text-t1">No te aceptaron en <span className="font-bold">{requested.familyName}</span>.</p>
           ) : (
-            <p className="text-sm text-[#f0fae8]">La solicitud a <span className="font-bold">{requested.familyName}</span> venció o la familia ya no existe. Puedes volver a pedir con un código.</p>
+            <p className="text-sm text-t1">La solicitud a <span className="font-bold">{requested.familyName}</span> venció o la familia ya no existe. Puedes volver a pedir con un código.</p>
           )}
           <Button
             variant="secondary"
@@ -129,8 +129,8 @@ function NoFamily({ me, onRequested }: { me: { name: string; photo: string | nul
         <div className="flex items-start gap-3">
           <span className="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-400/30 flex items-center justify-center text-rose-300 flex-shrink-0"><Heart size={18} /></span>
           <div>
-            <p className="text-sm font-bold text-[#f0fae8]">Tu familia en la app</p>
-            <p className="text-xs text-[#d3dde3] mt-0.5">
+            <p className="text-sm font-bold text-t1">Tu familia en la app</p>
+            <p className="text-xs text-t2 mt-0.5">
               Cada uno lleva sus cuentas, pero puede dejar ver a los suyos algunos gastos fijos (por ejemplo los servicios). Por defecto no se comparte nada,
               y nadie entra sin que un administrador lo acepte. Es distinto de Cuentas compartidas: aquí nadie le debe a nadie.
             </p>
@@ -143,7 +143,7 @@ function NoFamily({ me, onRequested }: { me: { name: string; photo: string | nul
           <p className={eyebrow}>Crear mi familia</p>
           <Input label="Nombre" placeholder="ej. Familia Bernal" value={name} onChange={(e) => setName(e.target.value)} />
           <Button size="sm" notched onClick={create} disabled={busy}><Plus size={14} /> Crear familia</Button>
-          <p className="text-[11px] text-[#cfd9e0]">Serás su administrador: compartes el código y apruebas quién entra.</p>
+          <p className="text-[11px] text-t2">Serás su administrador: compartes el código y apruebas quién entra.</p>
         </div>
 
         <div className={card}>
@@ -153,12 +153,12 @@ function NoFamily({ me, onRequested }: { me: { name: string; photo: string | nul
             <Button size="sm" variant="secondary" onClick={lookUp} disabled={busy}><LogIn size={14} /> Buscar</Button>
           ) : (
             <div className="space-y-3 rounded-xl border border-brand-400/30 bg-brand-500/5 p-3">
-              <p className="text-sm text-[#f0fae8]"><span className="font-bold">{found.name}</span></p>
-              <p className="text-xs text-[#d3dde3]">
+              <p className="text-sm text-t1"><span className="font-bold">{found.name}</span></p>
+              <p className="text-xs text-t2">
                 Administra: {found.admins.map((a) => found.memberNames[a] ?? 'Integrante').join(', ')} · {found.members.length} {found.members.length === 1 ? 'integrante' : 'integrantes'}
               </p>
               <Button size="sm" notched onClick={send} disabled={busy}>Enviar solicitud</Button>
-              <p className="text-[11px] text-[#cfd9e0]">Un administrador debe aceptarte. Mientras tanto no ves nada de la familia.</p>
+              <p className="text-[11px] text-t2">Un administrador debe aceptarte. Mientras tanto no ves nada de la familia.</p>
             </div>
           )}
         </div>
@@ -216,12 +216,12 @@ function InFamily({ family, uid, isAdmin, ask }: { family: Family; uid: string; 
                 <Button size="sm" variant="secondary" onClick={() => setRenaming(null)}><X size={14} /></Button>
               </div>
             ) : (
-              <p className="text-lg font-bold text-[#f0fae8] mt-0.5">
+              <p className="text-lg font-bold text-t1 mt-0.5">
                 {family.name}
                 {isAdmin && <button type="button" onClick={() => setRenaming(family.name)} className="ml-2 text-[11px] font-semibold text-brand-300 hover:text-brand-200">Renombrar</button>}
               </p>
             )}
-            <p className="text-xs text-[#d3dde3]">{family.members.length} {family.members.length === 1 ? 'integrante' : 'integrantes'} · {isAdmin ? 'eres administrador' : `administra ${family.admins.map(nameOf).join(', ')}`}</p>
+            <p className="text-xs text-t2">{family.members.length} {family.members.length === 1 ? 'integrante' : 'integrantes'} · {isAdmin ? 'eres administrador' : `administra ${family.admins.map(nameOf).join(', ')}`}</p>
           </div>
           <div className="flex flex-col items-end gap-1.5">
             <button type="button" onClick={leave} className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-300 hover:text-rose-200"><LogOut size={13} /> Salir de la familia</button>
@@ -234,8 +234,8 @@ function InFamily({ family, uid, isAdmin, ask }: { family: Family; uid: string; 
         {isAdmin && (
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
             <div>
-              <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">Código para pedir entrar</p>
-              <p className="font-mono text-xl font-bold tracking-[0.3em] text-[#f0fae8]">{family.code}</p>
+              <p className="text-[10px] uppercase tracking-wider text-t2">Código para pedir entrar</p>
+              <p className="font-mono text-xl font-bold tracking-[0.3em] text-t1">{family.code}</p>
             </div>
             <div className="flex flex-wrap gap-2 ml-auto">
               <Button size="sm" variant="secondary" onClick={() => { navigator.clipboard?.writeText(family.code); showToast('Código copiado', 'success') }}><Copy size={13} /> Copiar</Button>
@@ -244,7 +244,7 @@ function InFamily({ family, uid, isAdmin, ask }: { family: Family; uid: string; 
                 {family.open ? 'Pausar solicitudes' : 'Abrir solicitudes'}
               </Button>
             </div>
-            <p className="basis-full text-[11px] text-[#cfd9e0]">
+            <p className="basis-full text-[11px] text-t2">
               {family.open ? 'Quien tenga el código puede pedir entrar; tú decides si lo aceptas.' : 'Las solicitudes están pausadas: el código no sirve hasta que las abras.'}
             </p>
           </div>
@@ -260,8 +260,8 @@ function InFamily({ family, uid, isAdmin, ask }: { family: Family; uid: string; 
               <li key={u} className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-400/30 bg-amber-500/5 p-3">
                 <Avatar name={r.name} photoURL={r.photo} size={36} />
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-[#f0fae8]">{r.name}</p>
-                  <p className="text-[11px] text-[#cfd9e0]">Pidió entrar el {format(new Date(r.at), "d 'de' MMMM", { locale: es })}</p>
+                  <p className="text-sm font-semibold text-t1">{r.name}</p>
+                  <p className="text-[11px] text-t2">Pidió entrar el {format(new Date(r.at), "d 'de' MMMM", { locale: es })}</p>
                 </div>
                 <ChipSelect
                   size="sm"
@@ -293,7 +293,7 @@ function InFamily({ family, uid, isAdmin, ask }: { family: Family; uid: string; 
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                 <Avatar name={family.memberNames[u] ?? '?'} photoURL={family.memberPhotos[u]} size={34} />
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-[#f0fae8] break-words">
+                  <p className="text-sm font-semibold text-t1 break-words">
                     {nameOf(u)}
                     {admin && <span className="ml-2 inline-flex items-center gap-1 whitespace-nowrap rounded border border-amber-400/40 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-300"><Crown size={9} /> Admin</span>}
                   </p>
@@ -307,7 +307,7 @@ function InFamily({ family, uid, isAdmin, ask }: { family: Family; uid: string; 
                       options={RELATION_OPTIONS}
                     />
                   ) : (
-                    <p className="text-[11px] text-[#cfd9e0]">{family.relations[u] || 'Sin parentesco'}</p>
+                    <p className="text-[11px] text-t2">{family.relations[u] || 'Sin parentesco'}</p>
                   )}
                 </div>
                 </div>
@@ -388,40 +388,40 @@ function MyShare({ family, uid }: { family: Family; uid: string }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className={eyebrow}>Qué comparto</p>
-          <p className="text-xs text-[#d3dde3] mt-1">Elige qué gastos fijos pueden ver. Ven el concepto, el monto, la fecha de pago y si ya está pagado; nunca tus cuentas, tu sueldo ni tus demás gastos.</p>
+          <p className="text-xs text-t2 mt-1">Elige qué gastos fijos pueden ver. Ven el concepto, el monto, la fecha de pago y si ya está pagado; nunca tus cuentas, tu sueldo ni tus demás gastos.</p>
         </div>
         {others.length > 0 && <Link to="/dinero" className="text-[11px] font-semibold text-brand-300 hover:text-brand-200 whitespace-nowrap">Ver lo que me comparten →</Link>}
       </div>
 
       {others.length === 0 ? (
-        <p className="text-sm text-[#d3dde3]">Cuando alguien más entre a la familia podrás elegir qué compartir.</p>
+        <p className="text-sm text-t2">Cuando alguien más entre a la familia podrás elegir qué compartir.</p>
       ) : (
         <>
           <div className="space-y-2">
-            <p className="text-xs font-semibold text-[#c7ccd1]">Categorías completas <span className="font-normal text-[#cfd9e0]">(incluye lo que agregues después en ellas)</span></p>
+            <p className="text-xs font-semibold text-t3">Categorías completas <span className="font-normal text-t2">(incluye lo que agregues después en ellas)</span></p>
             <div className="flex flex-wrap gap-1.5">
               {usedCategories.map((c) => {
                 const on = categories.includes(c.id)
                 return (
                   <button key={c.id} type="button" onClick={() => toggle(categories, setCategories, c.id)} aria-pressed={on}
-                    className={clsx('inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition', on ? 'text-white' : 'border-white/10 bg-[#1f2445] text-[#d3dde3] hover:text-white')}
+                    className={clsx('inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition', on ? 'text-white' : 'border-white/10 bg-s2 text-t2 hover:text-white')}
                     style={on ? { backgroundColor: c.color + '33', borderColor: c.color } : undefined}>
                     {on ? <Check size={12} /> : <AppIcon name={c.icon} size={13} />} {c.label}
                   </button>
                 )
               })}
-              {usedCategories.length === 0 && <p className="text-xs text-[#cfd9e0]">Aún no tienes gastos fijos.</p>}
+              {usedCategories.length === 0 && <p className="text-xs text-t2">Aún no tienes gastos fijos.</p>}
             </div>
           </div>
 
           {loose.length > 0 && (
             <div className="space-y-2">
-              <p className="text-xs font-semibold text-[#c7ccd1]">Gastos sueltos</p>
+              <p className="text-xs font-semibold text-t3">Gastos sueltos</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                 {loose.map((e) => {
                   const on = expenseIds.includes(e.id)
                   return (
-                    <label key={e.id} className={clsx('flex items-center gap-2 rounded-lg border px-3 py-2 text-xs cursor-pointer transition', on ? 'border-brand-400/50 bg-brand-500/10 text-white' : 'border-white/10 text-[#c7ccd1] hover:bg-white/5')}>
+                    <label key={e.id} className={clsx('flex items-center gap-2 rounded-lg border px-3 py-2 text-xs cursor-pointer transition', on ? 'border-brand-400/50 bg-brand-500/10 text-white' : 'border-white/10 text-t3 hover:bg-white/5')}>
                       <input type="checkbox" checked={on} onChange={() => toggle(expenseIds, setExpenseIds, e.id)} />
                       <span className="truncate">{e.concept}</span>
                       {e.oneTime && <span className="ml-auto text-[9px] uppercase tracking-wider text-sky-300">programado</span>}
@@ -433,10 +433,10 @@ function MyShare({ family, uid }: { family: Family; uid: string }) {
           )}
 
           {choosing && <div className="space-y-2">
-            <p className="text-xs font-semibold text-[#c7ccd1]">Con quién</p>
+            <p className="text-xs font-semibold text-t3">Con quién</p>
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => setWithAll(true)} aria-pressed={withAll} className={clsx('rounded-lg border px-3 py-1.5 text-xs font-semibold transition', withAll ? 'border-white/40 bg-white/10 text-white' : 'border-white/10 text-[#d3dde3] hover:text-white')}>Toda la familia</button>
-              <button type="button" onClick={() => setWithAll(false)} aria-pressed={!withAll} className={clsx('rounded-lg border px-3 py-1.5 text-xs font-semibold transition', !withAll ? 'border-white/40 bg-white/10 text-white' : 'border-white/10 text-[#d3dde3] hover:text-white')}>Solo algunos</button>
+              <button type="button" onClick={() => setWithAll(true)} aria-pressed={withAll} className={clsx('rounded-lg border px-3 py-1.5 text-xs font-semibold transition', withAll ? 'border-white/40 bg-white/10 text-white' : 'border-white/10 text-t2 hover:text-white')}>Toda la familia</button>
+              <button type="button" onClick={() => setWithAll(false)} aria-pressed={!withAll} className={clsx('rounded-lg border px-3 py-1.5 text-xs font-semibold transition', !withAll ? 'border-white/40 bg-white/10 text-white' : 'border-white/10 text-t2 hover:text-white')}>Solo algunos</button>
               {!withAll && (
                 <MultiSelect label="Integrantes" allLabel="Nadie" value={withSome} onChange={setWithSome}
                   options={others.map((u) => ({ value: u, label: family.memberNames[u] ?? 'Integrante' }))} />
@@ -446,7 +446,7 @@ function MyShare({ family, uid }: { family: Family; uid: string }) {
           </div>}
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3">
-            <p className="text-xs text-[#d3dde3]">
+            <p className="text-xs text-t2">
               {covered.length === 0 ? 'No estás compartiendo ningún gasto.' : `Compartes ${covered.length} ${covered.length === 1 ? 'gasto fijo' : 'gastos fijos'} con ${!choosing ? (family.memberNames[others[0]] ?? 'tu familiar') : withAll ? 'toda la familia' : withSome.length ? withSome.map((u) => family.memberNames[u] ?? 'Integrante').join(', ') : 'nadie todavía'}.`}
             </p>
             <Button size="sm" notched onClick={save} disabled={saving || nobody}>{saving ? 'Guardando…' : 'Guardar'}</Button>

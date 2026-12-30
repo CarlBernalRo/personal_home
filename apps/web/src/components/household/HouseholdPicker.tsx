@@ -138,7 +138,7 @@ export function HouseholdPicker({
   const ringOf = (m: M) => (m.owes > 0 && m.owed > 0 ? '#c4b5fd' : m.owes > 0 ? '#f59e0b' : m.owed > 0 ? '#38bdf8' : '#34d399')
 
   return (
-    <div className="fade-in space-y-5 text-[#f3f5f6]">
+    <div className="fade-in space-y-5 text-t1">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="inline-flex items-center gap-1.5 px-2 py-0.5 mb-1 notch-sm bg-white/[0.04] border border-white/[0.08]">
@@ -146,7 +146,7 @@ export function HouseholdPicker({
             <span className="font-pixel text-[8px] text-brand-400 uppercase tracking-widest">Cuentas compartidas</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight">¿A cuál grupo quieres entrar?</h1>
-          <p className="text-xs text-[#d3dde3] mt-1">Un vistazo rápido antes de entrar en el detalle.</p>
+          <p className="text-xs text-t2 mt-1">Un vistazo rápido antes de entrar en el detalle.</p>
         </div>
         {households.length > 0 && (
           <div className="flex gap-2">
@@ -157,11 +157,11 @@ export function HouseholdPicker({
       </div>
 
       {households.length === 0 && !loading && (
-        <div className="notch bg-[#181c36] border border-white/10 text-center py-14 px-6 space-y-4">
+        <div className="notch bg-s1 border border-white/10 text-center py-14 px-6 space-y-4">
           <Users size={48} className="mx-auto text-brand-400/40" />
           <div>
-            <p className="text-sm font-bold text-[#f0fae8]">Sin grupos configurados</p>
-            <p className="text-xs text-[#cfd9e0] mt-1">Crea un grupo o únete con un código</p>
+            <p className="text-sm font-bold text-t1">Sin grupos configurados</p>
+            <p className="text-xs text-t2 mt-1">Crea un grupo o únete con un código</p>
           </div>
           <div className="flex gap-3 justify-center">
             <Button onClick={onCreateNew} size="sm" notched><PlusCircle size={15} /> Crear grupo</Button>
@@ -172,14 +172,14 @@ export function HouseholdPicker({
 
       {showToolbar && (
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex gap-1 rounded-xl border border-white/[0.06] bg-[#1f2445] p-1 text-xs" role="group" aria-label="Grupos activos o inactivos">
+          <div className="inline-flex gap-1 rounded-xl border border-white/[0.06] bg-s2 p-1 text-xs" role="group" aria-label="Grupos activos o inactivos">
             {([['active', 'Activos', activeList.length], ['inactive', 'Inactivos', inactiveList.length]] as const).map(([id, label, n]) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => setTab(id)}
                 aria-pressed={tab === id}
-                className={clsx('rounded-lg px-3 py-1.5 font-medium transition', tab === id ? 'border border-white/10 bg-[#181c36] font-semibold text-white' : 'text-[#cfd9e0] hover:text-white')}
+                className={clsx('rounded-lg px-3 py-1.5 font-medium transition', tab === id ? 'border border-white/10 bg-s1 font-semibold text-white' : 'text-t2 hover:text-white')}
               >
                 {label} <span className="font-mono text-[10px] opacity-70">({n})</span>
               </button>
@@ -187,7 +187,7 @@ export function HouseholdPicker({
           </div>
           {households.length > 3 && (
             <label className="relative flex-1 min-w-[180px] max-w-xs">
-              <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#cfd9e0]" aria-hidden="true" />
+              <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-t2" aria-hidden="true" />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -196,7 +196,7 @@ export function HouseholdPicker({
                 className="w-full rounded-xl border px-8 py-1.5 text-xs outline-none"
               />
               {query && (
-                <button type="button" onClick={() => setQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-[#cfd9e0] hover:text-white" aria-label="Limpiar búsqueda">
+                <button type="button" onClick={() => setQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-t2 hover:text-white" aria-label="Limpiar búsqueda">
                   <X size={13} />
                 </button>
               )}
@@ -213,9 +213,9 @@ export function HouseholdPicker({
 
       {!loading && households.length > 0 && (
         list.length === 0 ? (
-          <div className="notch bg-[#181c36] border border-white/10 text-center py-10 px-6">
-            <p className="text-sm font-bold text-[#f0fae8]">{query ? 'Ningún grupo coincide' : tab === 'inactive' ? 'No tienes grupos inactivos' : 'No tienes grupos activos'}</p>
-            <p className="text-xs text-[#cfd9e0] mt-1">
+          <div className="notch bg-s1 border border-white/10 text-center py-10 px-6">
+            <p className="text-sm font-bold text-t1">{query ? 'Ningún grupo coincide' : tab === 'inactive' ? 'No tienes grupos inactivos' : 'No tienes grupos activos'}</p>
+            <p className="text-xs text-t2 mt-1">
               {query ? 'Prueba con otro nombre.' : tab === 'inactive' ? 'Un grupo sin deudas se puede inactivar para sacarlo de la lista principal.' : 'Revisa los inactivos o crea uno nuevo.'}
             </p>
           </div>
@@ -234,13 +234,13 @@ export function HouseholdPicker({
                 <div
                   key={h.id}
                   style={{ viewTransitionName: `vt-household-${h.id}` } as React.CSSProperties}
-                  className={clsx('notch group flex flex-col bg-[#181c36] border shadow-xl transition-all', archived ? 'border-white/[0.06] opacity-75 hover:opacity-100' : 'border-white/10 hover:border-brand-400/50 glow-brand-hover')}
+                  className={clsx('notch group flex flex-col bg-s1 border shadow-xl transition-all', archived ? 'border-white/[0.06] opacity-75 hover:opacity-100' : 'border-white/10 hover:border-brand-400/50 glow-brand-hover')}
                 >
                   <button type="button" onClick={() => goTo(() => onSelect(h.id))} className="flex-1 text-left p-4 space-y-3">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-base font-bold text-[#f3f5f6] truncate">{h.name as string}</p>
-                        <p className="text-[11px] font-mono text-[#cfd9e0] mt-0.5">
+                        <p className="text-base font-bold text-t1 truncate">{h.name as string}</p>
+                        <p className="text-[11px] font-mono text-t2 mt-0.5">
                           {archived
                             ? `Inactivo${archivedOn && !isNaN(archivedOn.getTime()) ? ` desde el ${format(archivedOn, "d 'de' MMM yyyy", { locale: es })}` : ''}`
                             : s ? (s.pending > 0 ? `${formatCOP(s.pending)} pendiente` : 'Cuentas al día') : '—'}
@@ -248,7 +248,7 @@ export function HouseholdPicker({
                         </p>
                       </div>
                       <span className="notch-sm w-8 h-8 bg-white/5 group-hover:bg-brand-500/20 flex items-center justify-center flex-shrink-0 transition-colors">
-                        <ArrowRight size={14} className="text-[#cfd9e0] group-hover:text-brand-300 group-hover:translate-x-0.5 transition-all" />
+                        <ArrowRight size={14} className="text-t2 group-hover:text-brand-300 group-hover:translate-x-0.5 transition-all" />
                       </span>
                     </div>
 
@@ -257,16 +257,16 @@ export function HouseholdPicker({
                       <div className="flex items-center -space-x-2">
                         {shown.map((m) => (
                           <span key={m.uid} className="rounded-full p-[2px]" style={{ backgroundColor: ringOf(m) }} title={`${m.name} · ${statusText(m)}`}>
-                            <Avatar name={m.name} photoURL={m.photoURL} size={30} color={m.color} className="!ring-[#181c36] !ring-2" />
+                            <Avatar name={m.name} photoURL={m.photoURL} size={30} color={m.color} className="!ring-s1 !ring-2" />
                           </span>
                         ))}
                         {hidden.length > 0 && (
-                          <span className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-white/20 bg-[#1f2445] font-mono text-[10px] font-bold text-[#dcf1eb]" title={hidden.map((m) => `${m.name} · ${statusText(m)}`).join('\n')}>
+                          <span className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-white/20 bg-s2 font-mono text-[10px] font-bold text-t1" title={hidden.map((m) => `${m.name} · ${statusText(m)}`).join('\n')}>
                             +{hidden.length}
                           </span>
                         )}
                         {s && s.members.length < 2 && (
-                          <span className="!ml-3 text-[10px] text-[#cfd9e0]">Sin pareja</span>
+                          <span className="!ml-3 text-[10px] text-t2">Sin pareja</span>
                         )}
                       </div>
                       {me && (
@@ -277,16 +277,16 @@ export function HouseholdPicker({
                     </div>
 
                     {!archived && payers.length > 0 && (
-                      <p className="text-[11px] text-[#d3dde3] leading-relaxed">
-                        <span className="text-[#cfd9e0]">Deben pagar: </span>
+                      <p className="text-[11px] text-t2 leading-relaxed">
+                        <span className="text-t2">Deben pagar: </span>
                         {payers.slice(0, 3).map((m, i) => (
                           <span key={m.uid}>
                             {i > 0 && ' · '}
-                            <span className="text-[#dcf1eb] font-semibold">{m.name}</span>{' '}
+                            <span className="text-t1 font-semibold">{m.name}</span>{' '}
                             <span className="font-mono text-amber-300">{formatCOP(m.owes)}</span>
                           </span>
                         ))}
-                        {payers.length > 3 && <span className="text-[#cfd9e0]"> · +{payers.length - 3} más</span>}
+                        {payers.length > 3 && <span className="text-t2"> · +{payers.length - 3} más</span>}
                       </p>
                     )}
                   </button>
@@ -303,7 +303,7 @@ export function HouseholdPicker({
                           disabled={!settled}
                           onClick={() => onToggleArchive(h.id, true)}
                           title={settled ? 'Sacarlo de la lista principal (se puede reactivar)' : 'Solo se puede inactivar cuando nadie debe nada en el grupo'}
-                          className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#cfd9e0] enabled:hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition"
+                          className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-t2 enabled:hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition"
                         >
                           <Archive size={13} aria-hidden="true" /> Inactivar
                         </button>

@@ -450,7 +450,7 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
       >
         {mixed ? (
           // a dark center keeps the number readable over any mix of colors; the ring shows the proportions
-          <span className="w-[16px] h-[16px] rounded-full bg-[#181c36] flex items-center justify-center text-[11px] font-bold font-mono text-white">{items.length}</span>
+          <span className="w-[16px] h-[16px] rounded-full bg-s1 flex items-center justify-center text-[11px] font-bold font-mono text-white">{items.length}</span>
         ) : (
           <span className="text-[12px] font-bold font-mono" style={{ color: inkOn(parts[0].color) }}>{items.length}</span>
         )}
@@ -486,9 +486,9 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <button type="button" onClick={() => step(prevDay)} disabled={!prevDay} className="rounded-full border border-white/15 p-1.5 text-slate-200 enabled:hover:bg-white/10 disabled:opacity-30" aria-label="Día anterior con movimientos"><ChevronLeft size={15} /></button>
-                  <button type="button" onClick={play} className="rounded-full bg-sky-400 p-2 text-[#06131d] transition hover:scale-110 hover:bg-sky-300" aria-label={playing ? 'Pausar el recorrido' : 'Recorrer el período'}>{playing ? <Pause size={15} /> : <Play size={15} />}</button>
+                  <button type="button" onClick={play} className="rounded-full bg-sky-400 p-2 text-ink transition hover:scale-110 hover:bg-sky-300" aria-label={playing ? 'Pausar el recorrido' : 'Recorrer el período'}>{playing ? <Pause size={15} /> : <Play size={15} />}</button>
                   <button type="button" onClick={() => step(nextDay)} disabled={!nextDay} className="rounded-full border border-white/15 p-1.5 text-slate-200 enabled:hover:bg-white/10 disabled:opacity-30" aria-label="Día siguiente con movimientos"><ChevronRight size={15} /></button>
-                  <p className="ml-1 text-sm font-bold capitalize text-white">{longDay(focused.date)}{focused.day === todayKey && <span className="ml-2 rounded-full bg-sky-400 px-2 py-0.5 align-middle text-[9px] font-bold uppercase text-[#06131d]">Hoy</span>}</p>
+                  <p className="ml-1 text-sm font-bold capitalize text-on">{longDay(focused.date)}{focused.day === todayKey && <span className="ml-2 rounded-full bg-sky-400 px-2 py-0.5 align-middle text-[9px] font-bold uppercase text-ink">Hoy</span>}</p>
                 </div>
                 {lateCount > 0 && (
                   <button
@@ -516,7 +516,7 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
                   const urgent = focused[l.track].reduce<Item | null>((top, x) => (x.rank >= URGENT && x.rank > (top?.rank ?? 0) ? x : top), null)
                   return (
                   <li key={l.track} className="sched-rise" style={{ animationDelay: `${i * 60}ms` }}>
-                    <button type="button" onClick={() => { setPlaying(false); setSelected({ track: l.track, day: focused.day }) }} className={clsx('flex items-center gap-2.5 rounded-xl bg-[#181c36] px-3 py-2 text-left transition hover:-translate-y-0.5', urgent && 'sched-alert')} style={urgent ? ({ '--alert': urgent.color } as React.CSSProperties) : undefined}>
+                    <button type="button" onClick={() => { setPlaying(false); setSelected({ track: l.track, day: focused.day }) }} className={clsx('flex items-center gap-2.5 rounded-xl bg-s1 px-3 py-2 text-left transition hover:-translate-y-0.5', urgent && 'sched-alert')} style={urgent ? ({ '--alert': urgent.color } as React.CSSProperties) : undefined}>
                       <span className="h-8 w-1 rounded-full" style={{ backgroundColor: l.color }} aria-hidden="true" />
                       <span>
                         <span className="block max-w-[200px] truncate text-[11px] text-slate-400">{focused[l.track].length === 1 ? focused[l.track][0].label : `${l.label} · ${focused[l.track].length}`}</span>
@@ -541,7 +541,7 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
                   onClick={() => setOnly((o) => (o === l.track ? null : l.track))}
                   aria-pressed={only === l.track}
                   title={only === l.track ? 'Ver todos' : `Resaltar ${l.label.toLowerCase()}`}
-                  className={clsx('absolute left-0 flex items-center gap-1.5 rounded-lg px-1.5 text-left text-[10px] font-semibold leading-none transition', only === l.track ? 'bg-white/10 text-white' : 'text-[#c7ccd1] hover:bg-white/5', only && only !== l.track && 'opacity-40')}
+                  className={clsx('absolute left-0 flex items-center gap-1.5 rounded-lg px-1.5 text-left text-[10px] font-semibold leading-none transition', only === l.track ? 'bg-white/10 text-white' : 'text-t3 hover:bg-white/5', only && only !== l.track && 'opacity-40')}
                   style={{ top: LANES_TOP + i * LANE_H, height: LANE_H - 4, width: LABEL_W - 4 }}
                 >
                   <span className="h-2 w-2 flex-shrink-0 rounded-full" style={{ backgroundColor: l.color }} />
@@ -555,13 +555,13 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
                 {todayX >= 0 && (
                   <>
                     <span className="sched-pulse absolute w-0.5 -translate-x-1/2 rounded-full bg-gradient-to-b from-sky-300 to-violet-400 pointer-events-none" style={{ left: todayX, top: 44, bottom: 0, boxShadow: '0 0 12px 2px rgba(56,189,248,0.7)' }} aria-hidden="true" />
-                    <span className="absolute bottom-0 -translate-x-1/2 rounded bg-white/90 px-1 text-[9px] font-bold uppercase text-[#06131d] pointer-events-none" style={{ left: todayX }}>Hoy</span>
+                    <span className="absolute bottom-0 -translate-x-1/2 rounded bg-white/90 px-1 text-[9px] font-bold uppercase text-ink pointer-events-none" style={{ left: todayX }}>Hoy</span>
                   </>
                 )}
 
                 {/* month axis: only the months that have something (the others were squeezed away) */}
                 {months.filter((m) => axis.cells.some((c) => c >= m.getTime() && c < addMonths(m, 1).getTime())).map((m, i) => (
-                  <span key={m.getTime()} className="absolute top-0 text-[10px] font-semibold capitalize text-[#d3dde3] border-l border-white/15 pl-1.5 h-4" style={{ left: x(m) }}>
+                  <span key={m.getTime()} className="absolute top-0 text-[10px] font-semibold capitalize text-t2 border-l border-white/15 pl-1.5 h-4" style={{ left: x(m) }}>
                     {format(m, i === 0 || m.getMonth() === 0 ? 'MMMM yyyy' : 'MMMM', { locale: es })}
                   </span>
                 ))}
@@ -576,7 +576,7 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
                       type="button"
                       key={p.id}
                       onClick={() => step(days.find((d) => d.day >= startOfDay(p.start).getTime()))}
-                      className={clsx('absolute top-5 h-5 truncate rounded-full border px-2 text-left font-mono text-[9px] leading-[18px] transition hover:brightness-125', period?.id === p.id ? 'border-sky-400/60 bg-sky-500/20 text-white' : 'border-white/10 bg-white/[0.05] text-[#cfd9e0]')}
+                      className={clsx('absolute top-5 h-5 truncate rounded-full border px-2 text-left font-mono text-[9px] leading-[18px] transition hover:brightness-125', period?.id === p.id ? 'border-sky-400/60 bg-sky-500/20 text-white' : 'border-white/10 bg-white/[0.05] text-t2')}
                       style={{ left, width: right - left - 2 }}
                     >
                       {format(p.start, 'd MMM', { locale: es })} – {format(new Date(p.end.getTime() - DAY_MS), 'd MMM', { locale: es })}
@@ -605,7 +605,7 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
                     key={b.at}
                     title={`${b.days} ${b.days === 1 ? 'día' : 'días'} sin movimientos`}
                     aria-label={`${b.days} ${b.days === 1 ? 'día' : 'días'} sin movimientos`}
-                    className="absolute h-[18px] -translate-x-1/2 cursor-default bg-[#181c36] px-0.5 text-[12px] font-bold leading-[18px] tracking-[-0.08em] text-[#7d8a94]"
+                    className="absolute h-[18px] -translate-x-1/2 cursor-default bg-s1 px-0.5 text-[12px] font-bold leading-[18px] tracking-[-0.08em] text-t3"
                     style={{ left: b.at, top: axisY - 9 }}
                   >
                     ···
@@ -621,14 +621,14 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
                         </div>
                       </div>
                     ))}
-                    <button type="button" onClick={() => step(d)} className={clsx('absolute text-center text-[10px] font-mono transition hover:text-white', d.day === focusKey ? 'font-bold text-white' : 'text-[#cfd9e0]')} style={{ left: x(d.date), width: DAY_W, top: axisY + 5 }}>{d.date.getDate()}</button>
+                    <button type="button" onClick={() => step(d)} className={clsx('absolute text-center text-[10px] font-mono transition hover:text-white', d.day === focusKey ? 'font-bold text-white' : 'text-t2')} style={{ left: x(d.date), width: DAY_W, top: axisY + 5 }}>{d.date.getDate()}</button>
                   </div>
                 ))}
               </div>
             </div>
           </div>
 
-          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5 text-[10px] text-[#d3dde3]">
+          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5 text-[10px] text-t2">
             {(['paid', 'auto', 'overdue', 'due-soon', 'pending', 'upcoming'] as StatusKey[]).map((k) => (
               <span key={k} className="inline-flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: STATUS_META[k].dot }} aria-hidden="true" />

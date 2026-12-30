@@ -79,8 +79,8 @@ export function VariableBudgetsCard({ salary }: { salary: SalaryState }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-[#f3f5f6]">
-          Gastos ocasionales <span className="font-normal text-[#cfd9e0]">· sin fecha ni valor fijo</span>
+        <p className="text-xs font-semibold text-t1">
+          Gastos ocasionales <span className="font-normal text-t2">· sin fecha ni valor fijo</span>
         </p>
       </div>
 
@@ -128,16 +128,16 @@ export function VariableBudgetsCard({ salary }: { salary: SalaryState }) {
             const over = spent > b.amount
             const pct = b.amount ? (spent / b.amount) * 100 : 0
             return (
-              <div key={b.id} className={clsx('rounded-xl border border-dashed px-3 py-3 bg-gradient-to-br via-[#1f2445] to-[#1f2445]', over ? 'border-red-400/60 from-red-500/[0.12] shadow-[0_0_28px_-14px_rgba(239,68,68,0.7)]' : 'border-amber-400/50 from-amber-500/[0.12] shadow-[0_0_28px_-14px_rgba(245,158,11,0.7)]')}>
+              <div key={b.id} className={clsx('rounded-xl border border-dashed px-3 py-3 bg-gradient-to-br via-s2 to-s2', over ? 'border-red-400/60 from-red-500/[0.12] shadow-[0_0_28px_-14px_rgba(239,68,68,0.7)]' : 'border-amber-400/50 from-amber-500/[0.12] shadow-[0_0_28px_-14px_rgba(245,158,11,0.7)]')}>
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg border border-amber-400/50 bg-amber-500/20 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.35)]" aria-hidden="true">
                     <Fuel size={14} />
                   </span>
-                  <p className="min-w-0 flex-1 truncate text-sm font-semibold text-[#f3f5f6]">
-                    {b.concept}{b.paymentDay ? <span className="text-[11px] font-normal text-[#cfd9e0]"> · día {b.paymentDay}</span> : null}
+                  <p className="min-w-0 flex-1 truncate text-sm font-semibold text-t1">
+                    {b.concept}{b.paymentDay ? <span className="text-[11px] font-normal text-t2"> · día {b.paymentDay}</span> : null}
                   </p>
-                  <span className="flex-shrink-0 font-mono text-xs text-[#d3dde3]">
-                    <span className={clsx('font-bold', over ? 'text-red-300' : 'text-[#f3f5f6]')}>{formatCOP(spent)}</span> / {formatCOP(b.amount)}
+                  <span className="flex-shrink-0 font-mono text-xs text-t2">
+                    <span className={clsx('font-bold', over ? 'text-red-300' : 'text-t1')}>{formatCOP(spent)}</span> / {formatCOP(b.amount)}
                   </span>
                   <button
                     type="button"
@@ -157,7 +157,7 @@ export function VariableBudgetsCard({ salary }: { salary: SalaryState }) {
                     </div>
                     <span className={clsx('w-10 flex-shrink-0 text-right font-mono text-[11px] font-bold', over ? 'text-red-300' : 'text-amber-300')}>{Math.round(pct)}%</span>
                   </div>
-                  <p className={clsx('text-[11px]', over ? 'text-red-300' : 'text-[#d3dde3]')}>
+                  <p className={clsx('text-[11px]', over ? 'text-red-300' : 'text-t2')}>
                     {over ? `Te pasaste por ${formatCOP(spent - b.amount)}` : spent === 0 ? `Sin gastos este período · ${formatCOP(b.amount)} reservados` : `Quedan ${formatCOP(b.amount - spent)} reservados`}
                   </p>
                 </div>
@@ -166,18 +166,18 @@ export function VariableBudgetsCard({ salary }: { salary: SalaryState }) {
                   <div className="mt-2 space-y-1 border-t border-white/[0.06] pt-2 pl-[38px]">
                     {mine.map((s) => (
                       <div key={s.id} className="flex items-center justify-between gap-2 text-[11px]">
-                        <span className="min-w-0 text-[#d3dde3]">
+                        <span className="min-w-0 text-t2">
                           {shortDate(s.date)}
-                          {s.notes && <span className="block break-words text-[10px] italic text-[#cfd9e0]">{s.notes}</span>}
+                          {s.notes && <span className="block break-words text-[10px] italic text-t2">{s.notes}</span>}
                         </span>
                         <span className="flex items-center gap-1.5">
-                          <span className="font-mono text-[#f0fae8]">−{formatCOP(s.amount)}</span>
+                          <span className="font-mono text-t1">−{formatCOP(s.amount)}</span>
                           <button
                             type="button"
                             onClick={async () => {
                               if (await ask('¿Eliminar este gasto registrado?', { title: 'Eliminar gasto' })) removeSpend(s.id).catch(() => showToast('No se pudo eliminar', 'error'))
                             }}
-                            className="p-0.5 text-[#cfd9e0] hover:text-red-400 transition"
+                            className="p-0.5 text-t2 hover:text-red-400 transition"
                             aria-label="Eliminar gasto"
                           >
                             <Trash2 size={11} />

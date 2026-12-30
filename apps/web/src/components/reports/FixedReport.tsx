@@ -110,15 +110,15 @@ export function FixedReport({ periods, occurrences }: { periods: ReportPeriod[];
         actions={!open ? <Segmented label="Ver por" size="sm" value={by} onChange={setBy} options={[{ value: 'category', label: 'Categoría' }, { value: 'concept', label: 'Concepto' }]} /> : undefined}
       >
         <nav aria-label="Ruta" className="flex flex-wrap items-center gap-1 text-xs -mt-1">
-          <button type="button" onClick={() => setOpen(null)} className={clsx('px-2 py-1 rounded-lg font-semibold', open ? 'text-brand-300 hover:bg-white/5' : 'text-[#f3f5f6] bg-white/[0.06]')}>Todos los fijos</button>
-          {open && <><ChevronRight size={13} className="text-[#8b93a1]" aria-hidden="true" /><span className="px-2 py-1 rounded-lg font-semibold text-[#f3f5f6] bg-white/[0.06]">{open.label}</span></>}
+          <button type="button" onClick={() => setOpen(null)} className={clsx('px-2 py-1 rounded-lg font-semibold', open ? 'text-brand-300 hover:bg-white/5' : 'text-t1 bg-white/[0.06]')}>Todos los fijos</button>
+          {open && <><ChevronRight size={13} className="text-t3" aria-hidden="true" /><span className="px-2 py-1 rounded-lg font-semibold text-t1 bg-white/[0.06]">{open.label}</span></>}
         </nav>
 
         {level === 'occ' ? (
           <div className="overflow-x-auto -mx-1">
             <table className="w-full text-xs">
               <thead>
-                <tr className="text-left text-[#cfd9e0]">
+                <tr className="text-left text-t2">
                   <th className="py-2 px-1 font-semibold">Mes</th><th className="py-2 px-1 font-semibold">Vencía</th><th className="py-2 px-1 font-semibold">Pagado el</th>
                   <th className="py-2 px-1 font-semibold">Estado</th><th className="py-2 px-1 font-semibold text-right">Estimado</th><th className="py-2 px-1 font-semibold text-right">Pagado</th>
                 </tr>
@@ -129,12 +129,12 @@ export function FixedReport({ periods, occurrences }: { periods: ReportPeriod[];
                   const Icon = st.icon
                   return (
                     <tr key={o.occMonth} className="border-t border-white/[0.06]">
-                      <td className="py-2 px-1 text-[#f3f5f6] capitalize">{format(new Date(`${o.occMonth}-02`), 'MMM yyyy', { locale: es })}</td>
-                      <td className="py-2 px-1 text-[#d3dde3]">{o.due ? format(o.due, 'd MMM', { locale: es }) : '—'}</td>
-                      <td className="py-2 px-1 text-[#d3dde3]">{o.paidAt ? format(o.paidAt, 'd MMM', { locale: es }) : '—'}{o.paidByOther && <span className="text-[#8b93a1]"> · lo pagó otra persona del grupo</span>}</td>
-                      <td className="py-2 px-1"><span className="inline-flex items-center gap-1 text-[#f3f5f6]"><Icon size={13} style={{ color: st.color }} aria-hidden="true" />{st.label}{o.status === 'late' && o.delay ? ` (${o.delay} d)` : ''}</span></td>
-                      <td className="py-2 px-1 text-right font-mono text-[#d3dde3]">{formatCOP(o.estimated)}</td>
-                      <td className="py-2 px-1 text-right font-mono font-semibold text-[#f3f5f6]">{o.status === 'on-time' || o.status === 'late' ? formatCOP(o.paid) : '—'}</td>
+                      <td className="py-2 px-1 text-t1 capitalize">{format(new Date(`${o.occMonth}-02`), 'MMM yyyy', { locale: es })}</td>
+                      <td className="py-2 px-1 text-t2">{o.due ? format(o.due, 'd MMM', { locale: es }) : '—'}</td>
+                      <td className="py-2 px-1 text-t2">{o.paidAt ? format(o.paidAt, 'd MMM', { locale: es }) : '—'}{o.paidByOther && <span className="text-t3"> · lo pagó otra persona del grupo</span>}</td>
+                      <td className="py-2 px-1"><span className="inline-flex items-center gap-1 text-t1"><Icon size={13} style={{ color: st.color }} aria-hidden="true" />{st.label}{o.status === 'late' && o.delay ? ` (${o.delay} d)` : ''}</span></td>
+                      <td className="py-2 px-1 text-right font-mono text-t2">{formatCOP(o.estimated)}</td>
+                      <td className="py-2 px-1 text-right font-mono font-semibold text-t1">{o.status === 'on-time' || o.status === 'late' ? formatCOP(o.paid) : '—'}</td>
                     </tr>
                   )
                 })}
@@ -150,10 +150,10 @@ export function FixedReport({ periods, occurrences }: { periods: ReportPeriod[];
                 <li key={a.key}>
                   <button type="button" onClick={() => setOpen({ by: level, key: a.key, label: a.label })} className="group w-full rounded-xl px-2.5 py-2 text-left hover:bg-white/[0.04] transition-colors">
                     <div className="flex items-center justify-between gap-3">
-                      <span className="truncate text-[13px] font-semibold text-[#f3f5f6]">{a.label}</span>
+                      <span className="truncate text-[13px] font-semibold text-t1">{a.label}</span>
                       <span className="flex items-center gap-2 flex-shrink-0">
-                        <span className="font-mono text-[13px] font-bold text-[#f3f5f6]">{formatCOP(a.paid)}</span>
-                        <ChevronRight size={14} className="text-[#8b93a1] group-hover:text-[#f3f5f6]" aria-hidden="true" />
+                        <span className="font-mono text-[13px] font-bold text-t1">{formatCOP(a.paid)}</span>
+                        <ChevronRight size={14} className="text-t3 group-hover:text-t1" aria-hidden="true" />
                       </span>
                     </div>
                     {/* punctuality as a segmented bar (the same states and colors as the chart) */}
@@ -165,7 +165,7 @@ export function FixedReport({ periods, occurrences }: { periods: ReportPeriod[];
                         })}
                       </div>
                     )}
-                    <div className="mt-1 flex flex-wrap gap-x-3 text-[11px] text-[#cfd9e0]">
+                    <div className="mt-1 flex flex-wrap gap-x-3 text-[11px] text-t2">
                       <span>{a.onTime} a tiempo · {a.late} tarde{a.unpaid ? ` · ${a.unpaid} sin pagar` : ''}</span>
                       {a.estimated > 0 && <span className={clsx(Math.abs(diff) / a.estimated < 0.03 ? '' : diff > 0 ? 'text-red-300' : 'text-emerald-300')}>
                         {Math.abs(diff) / a.estimated < 0.03 ? 'como lo estimado' : `${diff > 0 ? '+' : '−'}${formatCOP(Math.abs(diff))} vs. estimado`}

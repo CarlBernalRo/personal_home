@@ -26,11 +26,11 @@ const ICONS: Record<ToastType, React.ReactNode> = {
 
 // Dark surface with a tinted border and a coloured stripe, so the kind of notice reads at a glance
 const BG: Record<ToastType, string> = {
-  success: 'border-brand-400/50 border-l-4 border-l-brand-400 bg-[#181c36]',
-  edit:    'border-violet-400/50 border-l-4 border-l-violet-400 bg-[#181c36]',
-  delete:  'border-orange-400/50 border-l-4 border-l-orange-400 bg-[#181c36]',
-  error:   'border-red-400/50 border-l-4 border-l-red-400 bg-[#181c36]',
-  info:    'border-sky-400/50 border-l-4 border-l-sky-400 bg-[#181c36]',
+  success: 'border-brand-400/50 border-l-4 border-l-brand-400 bg-s1',
+  edit:    'border-violet-400/50 border-l-4 border-l-violet-400 bg-s1',
+  delete:  'border-orange-400/50 border-l-4 border-l-orange-400 bg-s1',
+  error:   'border-red-400/50 border-l-4 border-l-red-400 bg-s1',
+  info:    'border-sky-400/50 border-l-4 border-l-sky-400 bg-s1',
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -60,8 +60,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             className={`fade-in flex items-center gap-3 px-4 py-3 rounded-2xl border shadow-lg pointer-events-auto ${BG[t.type]}`}
           >
             {ICONS[t.type]}
-            <p className="flex-1 text-sm font-medium text-[#f3f5f6]">{t.message}</p>
-            <button onClick={() => dismiss(t.id)} className="p-0.5 text-[#cfd9e0] hover:text-white transition">
+            <p className="flex-1 text-sm font-medium text-t1">{t.message}</p>
+            <button onClick={() => dismiss(t.id)} className="p-0.5 text-t2 hover:text-white transition">
               <X size={14} />
             </button>
           </div>

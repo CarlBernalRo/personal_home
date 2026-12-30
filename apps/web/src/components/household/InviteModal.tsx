@@ -22,7 +22,7 @@ const STATUS: Record<InviteStatus, { label: string; cls: string }> = {
   declined: { label: 'Rechazada', cls: 'text-red-300 bg-red-500/10 border-red-500/30' },
 }
 
-const TILE = 'group flex flex-col items-center gap-1.5 rounded-xl border border-white/10 bg-[#1f2445] px-2 py-3 text-[11px] font-semibold text-[#c7ccd1] transition hover:border-brand-400/50 hover:bg-[#282e57] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400'
+const TILE = 'group flex flex-col items-center gap-1.5 rounded-xl border border-white/10 bg-s2 px-2 py-3 text-[11px] font-semibold text-t3 transition hover:border-brand-400/50 hover:bg-s3 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400'
 
 /** One share option: a round coloured icon with its name underneath; a link, or a button when it only copies. */
 function Tile({ icon: Icon, label, color, href, onClick }: { icon: LucideIcon; label: string; color: string; href?: string; onClick?: () => void }) {
@@ -85,20 +85,20 @@ export function InviteModal({ open, onClose, householdId, householdName, inviteC
 
   return (
     <Modal open={open} onClose={onClose} title="Invitar a una persona">
-      <p className="text-xs text-[#d3dde3] leading-relaxed">
-        Envía el código de <span className="text-[#dcf1eb] font-semibold">{householdName}</span> por el medio que prefieras. La persona entra a la app, va a <span className="text-[#dcf1eb] font-semibold">Cuentas compartidas › Unirme a grupo</span> y lo escribe.
+      <p className="text-xs text-t2 leading-relaxed">
+        Envía el código de <span className="text-t1 font-semibold">{householdName}</span> por el medio que prefieras. La persona entra a la app, va a <span className="text-t1 font-semibold">Cuentas compartidas › Unirme a grupo</span> y lo escribe.
       </p>
 
       <div className="flex items-center justify-between gap-3 rounded-2xl border border-brand-400/30 bg-brand-500/5 px-4 py-3">
         <div>
-          <p className="text-[10px] uppercase tracking-wider text-[#cfd9e0]">Código del grupo</p>
-          <p className="font-mono text-2xl font-bold tracking-[0.3em] text-[#f3f5f6]">{inviteCode}</p>
+          <p className="text-[10px] uppercase tracking-wider text-t2">Código del grupo</p>
+          <p className="font-mono text-2xl font-bold tracking-[0.3em] text-t1">{inviteCode}</p>
         </div>
         <button
           type="button"
           onClick={() => copy(inviteCode, 'code')}
           aria-label="Copiar código del grupo"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#1f2445] px-3 py-2 text-xs font-semibold text-[#c7ccd1] transition hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-s2 px-3 py-2 text-xs font-semibold text-t3 transition hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400"
         >
           {copied === 'code' ? <Check size={14} /> : <Copy size={14} />} {copied === 'code' ? 'Copiado' : 'Copiar'}
         </button>
@@ -112,7 +112,7 @@ export function InviteModal({ open, onClose, householdId, householdName, inviteC
           <Tile icon={Mail} label="Correo" color="#fbbf24" href={`mailto:?subject=${encodeURIComponent(`Invitación al grupo "${householdName}"`)}&body=${encodeURIComponent(message)}`} />
           <Tile icon={copied === 'msg' ? Check : Copy} label={copied === 'msg' ? 'Copiado' : 'Mensaje'} color="#a78bfa" onClick={() => copy(message, 'msg')} />
         </div>
-        <p className="rounded-xl border border-white/10 bg-[#101325]/60 p-3 text-[11px] text-[#d3dde3] leading-relaxed select-all">{message}</p>
+        <p className="rounded-xl border border-white/10 bg-canvas/60 p-3 text-[11px] text-t2 leading-relaxed select-all">{message}</p>
       </section>
 
       {/* Invitations by e-mail sent before: kept only so they can still be cancelled */}
@@ -121,16 +121,16 @@ export function InviteModal({ open, onClose, householdId, householdName, inviteC
           <h3 className="font-pixel text-[9px] uppercase tracking-widest text-brand-400">Invitaciones anteriores</h3>
           <ul className="space-y-1.5">
             {invites.map((inv) => (
-              <li key={inv.id} className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#1f2445] px-3 py-2">
-                <UserPlus size={14} className="text-[#cfd9e0] flex-shrink-0" aria-hidden="true" />
-                <span className="flex-1 min-w-0 truncate text-xs text-[#e6ebef]" title={inv.email}>{inv.email}</span>
+              <li key={inv.id} className="flex items-center gap-2 rounded-xl border border-white/10 bg-s2 px-3 py-2">
+                <UserPlus size={14} className="text-t2 flex-shrink-0" aria-hidden="true" />
+                <span className="flex-1 min-w-0 truncate text-xs text-t1" title={inv.email}>{inv.email}</span>
                 <span className={clsx('text-[10px] font-semibold px-2 py-0.5 rounded-full border', STATUS[inv.status].cls)}>{STATUS[inv.status].label}</span>
                 <IconTip text={inv.status === 'pending' ? 'Cancelar invitación' : 'Quitar de la lista'} className="inline-flex flex-shrink-0">
                   <button
                     type="button"
                     onClick={() => cancel(inv)}
                     aria-label={`${inv.status === 'pending' ? 'Cancelar' : 'Quitar'} invitación de ${inv.email}`}
-                    className="p-1.5 rounded-lg text-[#cfd9e0] hover:text-red-300 hover:bg-red-500/10 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400"
+                    className="p-1.5 rounded-lg text-t2 hover:text-red-300 hover:bg-red-500/10 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400"
                   >
                     <Trash2 size={14} />
                   </button>

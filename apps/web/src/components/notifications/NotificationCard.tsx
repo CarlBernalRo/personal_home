@@ -42,7 +42,7 @@ export function NotificationCard({ n, compact = false, historical = false, onNav
   }
 
   async function discard() {
-    if (!(await ask(<>Dejará de aparecer entre las activas, pero queda en el Historial.<br /><strong className="text-[#f3f5f6]">«{n.title}»</strong></>, { title: 'Descartar notificación', confirmLabel: 'Descartar' }))) return
+    if (!(await ask(<>Dejará de aparecer entre las activas, pero queda en el Historial.<br /><strong className="text-t1">«{n.title}»</strong></>, { title: 'Descartar notificación', confirmLabel: 'Descartar' }))) return
     try {
       await remove(n)
       showToast('Notificación descartada', 'delete')
@@ -80,7 +80,7 @@ export function NotificationCard({ n, compact = false, historical = false, onNav
       aria-label={`${SEVERITY_LABEL[n.severity]}: ${n.title}`}
       className={clsx(
         'relative overflow-hidden rounded-2xl border transition-colors',
-        n.read ? 'border-white/[0.06] bg-[#181c36]/60 hover:border-white/15' : 'border-white/10 bg-[#1f2445] hover:border-white/20',
+        n.read ? 'border-white/[0.06] bg-s1/60 hover:border-white/15' : 'border-white/10 bg-s2 hover:border-white/20',
       )}
     >
       {/* the colour of the severity, dimmer once read */}
@@ -101,7 +101,7 @@ export function NotificationCard({ n, compact = false, historical = false, onNav
             aria-hidden="true"
           >
             <ZoneIcon size={compact ? 16 : 18} />
-            <span className="absolute -bottom-1 -right-1 rounded-full bg-[#181c36] p-px"><SevIcon size={12} /></span>
+            <span className="absolute -bottom-1 -right-1 rounded-full bg-s1 p-px"><SevIcon size={12} /></span>
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-2">
@@ -111,12 +111,12 @@ export function NotificationCard({ n, compact = false, historical = false, onNav
                   <span className="sr-only">No leída. </span>
                 </>
               )}
-              <span className={clsx('leading-snug text-[#f3f5f6]', compact ? 'text-sm' : 'text-base', n.read ? 'font-medium' : 'font-bold', compact && 'line-clamp-2')}>{n.title}</span>
+              <span className={clsx('leading-snug text-t1', compact ? 'text-sm' : 'text-base', n.read ? 'font-medium' : 'font-bold', compact && 'line-clamp-2')}>{n.title}</span>
             </span>
-            <span className={clsx('mt-1 block text-xs leading-relaxed text-[#aab3ba]', compact && 'line-clamp-2')}>{n.body}</span>
-            <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[11px] text-[#cfd9e0]">
+            <span className={clsx('mt-1 block text-xs leading-relaxed text-t3', compact && 'line-clamp-2')}>{n.body}</span>
+            <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[11px] text-t2">
               <KindChip color={color}>{SEVERITY_LABEL[n.severity]}</KindChip>
-              <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[10px] text-[#c7ccd1]">{ZONE_LABEL[n.zone]}</span>
+              <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[10px] text-t3">{ZONE_LABEL[n.zone]}</span>
               <time dateTime={n.createdAt.toISOString()}>{relativeTime(n.createdAt)}</time>
               {historical && n.archived && <span>· Descartada</span>}
             </span>
@@ -130,7 +130,7 @@ export function NotificationCard({ n, compact = false, historical = false, onNav
                 type="button"
                 onClick={() => (n.read ? markUnread(n) : markRead(n))}
                 aria-label={`${n.read ? 'Marcar como no leída' : 'Marcar como leída'}: ${n.title}`}
-                className="rounded-lg p-1.5 text-[#cfd9e0] transition hover:bg-brand-500/10 hover:text-brand-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400"
+                className="rounded-lg p-1.5 text-t2 transition hover:bg-brand-500/10 hover:text-brand-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400"
               >
                 {n.read ? <Mail size={14} /> : <MailOpen size={14} />}
               </button>
@@ -142,7 +142,7 @@ export function NotificationCard({ n, compact = false, historical = false, onNav
                   type="button"
                   onClick={discard}
                   aria-label={`Descartar: ${n.title}`}
-                  className="rounded-lg p-1.5 text-[#cfd9e0] transition hover:bg-red-500/10 hover:text-red-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400"
+                  className="rounded-lg p-1.5 text-t2 transition hover:bg-red-500/10 hover:text-red-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400"
                 >
                   <Trash2 size={14} />
                 </button>
@@ -166,7 +166,7 @@ export function NotificationCard({ n, compact = false, historical = false, onNav
       {receipt && (
         <div className={clsx('px-4 pb-4', indent)}>
           {receipt.cancelled ? (
-            <p className="text-xs font-semibold text-[#cfd9e0]">Este pago fue eliminado por quien lo registró</p>
+            <p className="text-xs font-semibold text-t2">Este pago fue eliminado por quien lo registró</p>
           ) : receipt.confirmed ? (
             <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300"><CheckCircle2 size={13} /> Recibido y registrado como ingreso</p>
           ) : (

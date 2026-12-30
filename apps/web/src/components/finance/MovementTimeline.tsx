@@ -79,7 +79,7 @@ export function MovementTimeline({ items, accounts, onDelete }: Props) {
   )
 
   return (
-    <div className="bg-[#181c36] border border-white/10 notch-sm p-3 sm:p-5">
+    <div className="bg-s1 border border-white/10 notch-sm p-3 sm:p-5">
       <ol className="relative space-y-3">
         {/* spine */}
         <span className="absolute left-[11px] top-2 bottom-2 w-px bg-white/15" aria-hidden />
@@ -95,11 +95,11 @@ export function MovementTimeline({ items, accounts, onDelete }: Props) {
             <Fragment key={day}>
               {markerBefore === day && marker}
               <li className="relative pl-9">
-                <span className="absolute left-0 top-1 w-6 h-6 rounded-full flex items-center justify-center border-2 bg-[#181c36]" style={{ borderColor: nodeColor }}>
+                <span className="absolute left-0 top-1 w-6 h-6 rounded-full flex items-center justify-center border-2 bg-s1" style={{ borderColor: nodeColor }}>
                   <span className="text-[10px] font-mono font-bold text-white">{date.getDate()}</span>
                 </span>
 
-                <p className="text-[11px] text-[#cfd9e0] capitalize mb-1.5">{format(date, "EEEE d 'de' MMMM yyyy", { locale: es })}</p>
+                <p className="text-[11px] text-t2 capitalize mb-1.5">{format(date, "EEEE d 'de' MMMM yyyy", { locale: es })}</p>
 
                 <div className="space-y-1.5">
                   {group.map((m) => {
@@ -109,20 +109,20 @@ export function MovementTimeline({ items, accounts, onDelete }: Props) {
                     return (
                       <div
                         key={m.id}
-                        className="w-full flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3 text-left px-3 py-2.5 rounded-lg border bg-[#1f2445] transition-colors"
+                        className="w-full flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3 text-left px-3 py-2.5 rounded-lg border bg-s2 transition-colors"
                         style={{ borderColor: zone.color + '66' }}
                       >
                         <span className="flex items-center gap-2.5 min-w-0">
                           <Icon size={16} className="flex-shrink-0" style={{ color: zone.color }} aria-hidden="true" />
                           <span className="min-w-0">
                             {/* on a phone the whole description is shown (it wraps); on a wide screen it is cut to keep rows even */}
-                            <span className="block text-sm font-semibold text-[#f0fae8] break-words sm:truncate">{m.concept}</span>
-                            <span className="block text-[10px] font-mono text-[#cfd9e0] sm:truncate">{m.sub}</span>
-                            {acc ? <AccountChip account={acc} /> : m.zone === 'household' ? <span className="block text-[10px] font-mono text-[#cfd9e0]">Sin cuenta asignada</span> : null}
+                            <span className="block text-sm font-semibold text-t1 break-words sm:truncate">{m.concept}</span>
+                            <span className="block text-[10px] font-mono text-t2 sm:truncate">{m.sub}</span>
+                            {acc ? <AccountChip account={acc} /> : m.zone === 'household' ? <span className="block text-[10px] font-mono text-t2">Sin cuenta asignada</span> : null}
                           </span>
                         </span>
                         <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:flex-nowrap sm:justify-end sm:flex-shrink-0">
-                          <span className={clsx('whitespace-nowrap sm:w-28 text-left sm:text-right text-base sm:text-sm font-mono tabular-nums font-semibold', m.neutral ? 'text-[#c7ccd1]' : m.amount >= 0 ? 'text-emerald-300' : 'text-rose-300')}>
+                          <span className={clsx('whitespace-nowrap sm:w-28 text-left sm:text-right text-base sm:text-sm font-mono tabular-nums font-semibold', m.neutral ? 'text-t3' : m.amount >= 0 ? 'text-emerald-300' : 'text-rose-300')}>
                             {m.neutral ? '' : m.amount >= 0 ? '+' : '−'}{formatCOP(Math.abs(m.amount))}
                           </span>
                           {/* fixed-width chip so the amounts and kinds line up from row to row; the attachment sits just left of it */}
@@ -139,7 +139,7 @@ export function MovementTimeline({ items, accounts, onDelete }: Props) {
                               <button
                                 type="button"
                                 onClick={() => onDelete(m)}
-                                className="p-1.5 rounded-lg text-[#cfd9e0] hover:text-red-400 hover:bg-red-500/10 transition flex-shrink-0"
+                                className="p-1.5 rounded-lg text-t2 hover:text-red-400 hover:bg-red-500/10 transition flex-shrink-0"
                                 title="Eliminar"
                                 aria-label={`Eliminar ${m.concept}`}
                               >
@@ -154,7 +154,7 @@ export function MovementTimeline({ items, accounts, onDelete }: Props) {
                 </div>
 
                 {group.filter((m) => !m.neutral).length > 1 && (
-                  <p className="max-lg:hidden text-[10px] font-mono text-[#cfd9e0] mt-1">
+                  <p className="max-lg:hidden text-[10px] font-mono text-t2 mt-1">
                     neto del día {net >= 0 ? '+' : '−'}{formatCOP(Math.abs(net))}
                   </p>
                 )}

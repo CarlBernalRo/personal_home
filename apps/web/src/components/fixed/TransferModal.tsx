@@ -74,10 +74,10 @@ export function TransferModal({ open, onClose, userId, accounts, onDone }: Props
           <p className="text-[11px] text-red-300">{from.name} tiene {formatCOP(from.balance)}: quedaría en negativo.</p>
         )}
         {from && to && value > 0 && from.id !== to.id && sameBank && (
-          <p className="text-[11px] text-[#cfd9e0]">El dinero sigue en el mismo banco: el saldo real no cambia, solo se reparte lo que se lleva en cada una.</p>
+          <p className="text-[11px] text-t2">El dinero sigue en el mismo banco: el saldo real no cambia, solo se reparte lo que se lleva en cada una.</p>
         )}
         {from && to && value > 0 && from.id !== to.id && !sameBank && (
-          <p className="text-[11px] text-[#cfd9e0]">
+          <p className="text-[11px] text-t2">
             {from.name} quedará con {formatCOP(from.balance - value)} y {to.name} con {formatCOP(to.balance + value)}.
           </p>
         )}

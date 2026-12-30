@@ -53,10 +53,10 @@ export function PausedNotesCard({ expenses, onManage }: Props) {
       icon={PauseCircle}
       title="Pausados y notas"
       summary={<span className="inline-flex items-center gap-2.5 text-xs">{count(PauseCircle, paused.length, 'pausados')}{count(NotebookText, noted.length, 'con anotaciones')}</span>}
-      summaryTone="text-[#d3dde3]"
+      summaryTone="text-t2"
     >
       {paused.length > 0 && noted.length > 0 && (
-        <div role="tablist" aria-label="Pausados o anotaciones" className="flex gap-1 rounded-full border border-white/10 bg-[#141830] p-0.5">
+        <div role="tablist" aria-label="Pausados o anotaciones" className="flex gap-1 rounded-full border border-white/10 bg-s1 p-0.5">
           {([['paused', 'Pausados', paused.length], ['notes', 'Anotaciones', noted.length]] as const).map(([id, label, n]) => (
             <button
               key={id}
@@ -64,7 +64,7 @@ export function PausedNotesCard({ expenses, onManage }: Props) {
               role="tab"
               aria-selected={shown === id}
               onClick={() => setTab(id)}
-              className={clsx('flex-1 rounded-full px-3 py-1 text-[11px] font-semibold transition', shown === id ? 'bg-sky-500 text-white' : 'text-[#d3dde3] hover:bg-white/5')}
+              className={clsx('flex-1 rounded-full px-3 py-1 text-[11px] font-semibold transition', shown === id ? 'bg-sky-500 text-on' : 'text-t2 hover:bg-white/5')}
             >
               {label} <span className="font-mono opacity-75">{n}</span>
             </button>
@@ -77,12 +77,12 @@ export function PausedNotesCard({ expenses, onManage }: Props) {
           {paused.map(({ e, range, now }) => (
             <li key={e.id}>
               <button type="button" onClick={onManage} title="Reactivarlo o cambiar las fechas, en la configuración" className="flex w-full items-center gap-2.5 py-2 text-left transition hover:bg-white/[0.03]">
-                <PauseCircle size={15} className={clsx('flex-shrink-0', now ? 'text-amber-300' : 'text-[#cfd9e0]')} aria-hidden="true" />
-                <span className="min-w-0 flex-1 truncate text-xs font-semibold text-[#f0fae8]">{e.concept}</span>
-                <span className={clsx('flex-shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold', now ? 'border-amber-300/30 bg-amber-400/10 text-amber-200' : 'border-white/15 text-[#d3dde3]')}>
+                <PauseCircle size={15} className={clsx('flex-shrink-0', now ? 'text-amber-300' : 'text-t2')} aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate text-xs font-semibold text-t1">{e.concept}</span>
+                <span className={clsx('flex-shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold', now ? 'border-amber-300/30 bg-amber-400/10 text-amber-200' : 'border-white/15 text-t2')}>
                   {now ? (range.until ? `hasta ${monthName(range.until)}` : 'sin fecha de fin') : `desde ${monthName(range.from)}`}
                 </span>
-                <ChevronRight size={14} className="flex-shrink-0 text-[#cfd9e0]" aria-hidden="true" />
+                <ChevronRight size={14} className="flex-shrink-0 text-t2" aria-hidden="true" />
               </button>
             </li>
           ))}
@@ -105,10 +105,10 @@ export function PausedNotesCard({ expenses, onManage }: Props) {
                 >
                   <NotebookText size={15} className="mt-0.5 flex-shrink-0 text-brand-400" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-xs font-semibold text-[#f0fae8]">{e.concept}</span>
-                    <span className={clsx('mt-0.5 block text-[11px] text-[#d3dde3]', open ? 'whitespace-pre-line break-words' : 'truncate')}>{open ? text : text.split('\n')[0]}</span>
+                    <span className="block truncate text-xs font-semibold text-t1">{e.concept}</span>
+                    <span className={clsx('mt-0.5 block text-[11px] text-t2', open ? 'whitespace-pre-line break-words' : 'truncate')}>{open ? text : text.split('\n')[0]}</span>
                   </span>
-                  {long && <ChevronRight size={14} className={clsx('mt-0.5 flex-shrink-0 text-[#cfd9e0] transition-transform', open && 'rotate-90')} aria-hidden="true" />}
+                  {long && <ChevronRight size={14} className={clsx('mt-0.5 flex-shrink-0 text-t2 transition-transform', open && 'rotate-90')} aria-hidden="true" />}
                 </button>
               </li>
             )

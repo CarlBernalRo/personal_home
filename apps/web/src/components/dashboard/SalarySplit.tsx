@@ -149,7 +149,7 @@ export function SalarySplit({ ledger, income, split }: Pick<DashboardData, 'ledg
           onMouseLeave={() => setActive(null)}
         >
           <svg viewBox="0 0 132 132" className="w-full h-full -rotate-90" role="img" aria-label="Gráfico circular de distribución del sueldo">
-            <circle cx="66" cy="66" r={R} fill="none" stroke="#23284d" strokeWidth="16" />
+            <circle cx="66" cy="66" r={R} fill="none" stroke="rgb(var(--s3))" strokeWidth="16" />
             {slices.map((s) => (
               <circle
                 key={s.key}

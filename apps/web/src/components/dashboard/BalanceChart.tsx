@@ -63,7 +63,7 @@ export function BalanceChart({ balanceCurve, outlook }: Pick<DashboardData, 'bal
         </EmptyNote>
       ) : (
         <>
-          <p className="text-[11px] text-[#cfd9e0]">Solo pagos fijos pendientes (sin reservas). Los puntos marcan los días con mayores pagos.</p>
+          <p className="text-[11px] text-t2">Solo pagos fijos pendientes (sin reservas). Los puntos marcan los días con mayores pagos.</p>
           {model.short && (
             <p className="sched-alert flex items-start gap-1.5 self-start rounded-lg bg-rose-500/10 px-3 py-2 text-xs font-semibold text-red-300" style={{ '--alert': 'rgba(244,63,94,0.55)' } as React.CSSProperties}>
               <TriangleAlert size={14} className="flex-shrink-0 mt-px" aria-hidden="true" />

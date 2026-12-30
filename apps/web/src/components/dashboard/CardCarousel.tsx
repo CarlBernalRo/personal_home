@@ -45,7 +45,7 @@ export function CardCarousel({ children, label, className }: { children: ReactNo
       aria-label={dir < 0 ? 'Ver los anteriores' : 'Ver los siguientes'}
       tabIndex={hidden ? -1 : 0}
       className={clsx(
-        'absolute top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-[#1f2445]/95 text-slate-200 shadow-lg transition hover:bg-sky-500/30 hover:text-white sm:flex',
+        'absolute top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-s2/95 text-slate-200 shadow-lg transition hover:bg-sky-500/30 hover:text-white sm:flex',
         dir < 0 ? '-left-3' : '-right-3',
         hidden && 'pointer-events-none opacity-0',
       )}
@@ -67,8 +67,8 @@ export function CardCarousel({ children, label, className }: { children: ReactNo
       </ul>
       {arrow(1, edges.end)}
       {/* a soft fade where more cards hide */}
-      <span aria-hidden="true" className={clsx('pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-[#181c36] to-transparent transition-opacity', edges.start && 'opacity-0')} />
-      <span aria-hidden="true" className={clsx('pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#181c36] to-transparent transition-opacity', edges.end && 'opacity-0')} />
+      <span aria-hidden="true" className={clsx('pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-s1 to-transparent transition-opacity', edges.start && 'opacity-0')} />
+      <span aria-hidden="true" className={clsx('pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-s1 to-transparent transition-opacity', edges.end && 'opacity-0')} />
     </div>
   )
 }

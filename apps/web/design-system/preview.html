@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Personal Home · Propuesta "Fiesta"</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  .theme-dark {
+    --bg:#140b24; --s1:#1e1236; --s2:#2a1a4a; --line:#3a2766;
+    --t1:#fbf7ff; --t2:#d9cdef; --t3:#b8a8d6;
+    --violet:#7c3aed; --magenta:#d61f69; --amber:#ffb020; --coral:#ff7a59; --ink:#2a1206;
+    --pos:#b6f36a; --warn:#ffc24d; --danger:#ff8a8a; --hot:#ff7ab6;
+    --glow: 0 18px 50px -18px;
+  }
+  .theme-light {
+    --bg:#f7f3ff; --s1:#ffffff; --s2:#efe8fd; --line:#e0d4fb;
+    --t1:#1d1033; --t2:#4b3a6b; --t3:#5f4d80;
+    --violet:#7c3aed; --magenta:#d61f69; --amber:#ffb020; --coral:#ff7a59; --ink:#2a1206;
+    --pos:#2f6b12; --warn:#8a4b00; --danger:#b42318; --hot:#be185d;
+    --glow: 0 16px 36px -20px;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Manrope, system-ui, sans-serif; background:#3b3350; }
+  h1.page { font: 700 20px/1.3 Unbounded; margin: 24px 28px 6px; color:#fff; }
+  p.note { margin: 0 28px 20px; color:#efeaf7; font-size:14px; max-width: 75ch; line-height:1.5; }
+  .stack { display:grid; gap: 28px; padding: 0 20px 36px; max-width: 1220px; }
+  .frame { background: var(--bg); color: var(--t1); border-radius: 26px; overflow:hidden; }
+  .tag { padding: 10px 20px; font-size: 13px; color: var(--t3); border-bottom:1px solid var(--line); }
+
+  /* top bar instead of a sidebar: sections as pills */
+  header { display:flex; align-items:center; gap: 18px; padding: 16px 22px; }
+  .logo { font: 800 16px Unbounded; display:flex; align-items:center; gap:10px; }
+  .logo i { width:28px; height:28px; border-radius:9px; background: conic-gradient(from 200deg, var(--violet), var(--magenta), var(--coral), var(--amber), var(--violet)); }
+  .tabs { display:flex; gap:6px; margin-left: 10px; flex-wrap: wrap; }
+  .tabs a { text-decoration:none; color: var(--t2); font-weight:700; font-size:14px; padding: 8px 14px; border-radius: 999px; }
+  .tabs a.on { background: var(--t1); color: var(--bg); }
+  .me { margin-left:auto; display:flex; align-items:center; gap:10px; }
+  .bell { position:relative; width:38px; height:38px; border-radius:12px; background: var(--s2); display:grid; place-items:center; }
+  .bell b { position:absolute; top:-5px; right:-5px; background: var(--magenta); color:#fff; font-size:11px; border-radius:999px; padding:1px 6px; }
+  .avatar { width:38px; height:38px; border-radius:50%; background: linear-gradient(135deg, var(--amber), var(--coral)); display:grid; place-items:center; font-weight:800; color: var(--ink); }
+
+  /* week strip */
+  .week { display:grid; grid-template-columns: repeat(7, 1fr); gap: 8px; padding: 4px 22px 18px; }
+  .day { background: var(--s1); border-radius: 16px; padding: 10px; text-align:center; }
+  .day small { display:block; color: var(--t3); font-size: 12px; font-weight:700; }
+  .day b { font: 700 20px Unbounded; }
+  .day .dots { display:flex; justify-content:center; gap:4px; margin-top:6px; min-height:8px; }
+  .day .dots i { width:8px; height:8px; border-radius:50%; }
+  .day.today { background: var(--t1); color: var(--bg); }
+  .day.today small { color: var(--bg); opacity:.75; }
+
+  /* bento */
+  .bento { display:grid; grid-template-columns: 1.25fr 1fr 1fr; grid-auto-rows: minmax(120px, auto); gap: 14px; padding: 0 22px 22px; }
+  .tile { border-radius: 22px; padding: 20px; position:relative; overflow:hidden; }
+  .free { grid-row: span 2; color:#fff; background: radial-gradient(120% 90% at 100% 0%, var(--magenta) 0%, transparent 55%), linear-gradient(160deg, var(--violet), #4c1d95); box-shadow: var(--glow) var(--violet); }
+  .free .k { font-weight:700; font-size:15px; opacity:.95; }
+  .free .big { font: 800 52px/1 Unbounded; letter-spacing:-.03em; margin: 12px 0 6px; font-variant-numeric: tabular-nums; }
+  .free .s { font-size: 14px; opacity:.92; }
+  .ring { display:flex; align-items:center; gap: 14px; margin-top: 22px; background: rgba(255,255,255,.14); border-radius: 16px; padding: 12px; }
+  .ring svg { flex:none; }
+  .split { margin-top: 18px; }
+  .split .bar { display:flex; gap:3px; height: 14px; border-radius: 999px; overflow:hidden; }
+  .split ul { list-style:none; padding:0; margin: 12px 0 0; display:grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; font-size: 14px; }
+  .split li { display:flex; align-items:center; gap:8px; }
+  .split li i { width:10px; height:10px; border-radius:3px; flex:none; }
+  .split li b { white-space:nowrap; margin-left:auto; font-variant-numeric: tabular-nums; }
+  .bell { color: var(--t1); }
+  .ring p { margin:0; font-size:14px; line-height:1.35; }
+  .ring b { font-weight:800; }
+
+  .due { grid-column: span 2; background: var(--s1); }
+  .due h2, .accts h2, .shared h2 { font: 700 16px Unbounded; margin: 0 0 14px; }
+  .tickets { display:grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .ticket { border-radius: 16px; padding: 12px 14px; color: var(--ink); position:relative; }
+  .ticket::after { content:''; position:absolute; right:-7px; top:50%; width:14px; height:14px; border-radius:50%; background: var(--s1); transform: translateY(-50%); }
+  .ticket .when { font-weight:800; font-size:12px; opacity:.85; }
+  .ticket .t { font-weight:800; font-size:14px; margin: 4px 0 8px; }
+  .ticket .m { font: 700 18px Unbounded; font-variant-numeric: tabular-nums; }
+  .t-amber { background: var(--amber); }
+  .t-coral { background: var(--coral); }
+  .t-pink { background: #ffb3d1; }
+
+  .accts { background: var(--s1); grid-column: span 1; }
+  .card { border-radius: 16px; padding: 12px 14px; color:#fff; margin-bottom: 10px; }
+  .card small { display:block; font-weight:700; font-size: 12px; opacity:.9; }
+  .card b { font: 700 18px Unbounded; font-variant-numeric: tabular-nums; }
+  .c-dav { background: linear-gradient(135deg, #e11d48, #9f1239); }
+  .c-neq { background: linear-gradient(135deg, #a21caf, #581c87); }
+
+  .shared { background: var(--s1); }
+  .pair { display:flex; align-items:center; margin-bottom: 10px; }
+  .pair .a { width:44px; height:44px; border-radius:50%; display:grid; place-items:center; font-weight:800; border: 3px solid var(--s1); }
+  .pair .a + .a { margin-left: -12px; }
+  .shared p { margin: 0; font-size:14px; color: var(--t2); }
+  .shared .amt { font: 700 22px Unbounded; color: var(--pos); display:block; margin-top: 4px; }
+
+  .kit { grid-column: 1 / -1; background: var(--s1); display:flex; flex-wrap:wrap; gap: 10px; align-items:center; }
+  .btn { font: 800 14px Manrope; border-radius: 14px; padding: 11px 16px; border:0; cursor:pointer; }
+  .btn-main { background: linear-gradient(135deg, var(--violet), var(--magenta)); color:#fff; box-shadow: var(--glow) var(--magenta); }
+  .btn-soft { background: var(--s2); color: var(--t1); }
+  .btn:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+  .chip { font-weight:700; font-size:13px; padding: 7px 12px; border-radius:999px; background: var(--s2); color: var(--t2); }
+  .chip.on { background: var(--t1); color: var(--bg); }
+  .st { white-space:nowrap; font-weight:800; font-size:12px; padding: 4px 10px; border-radius: 999px; }
+  .st-danger { color: var(--danger); background: color-mix(in srgb, var(--danger) 16%, transparent); }
+  .st-warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 18%, transparent); }
+  .st-pos { color: var(--pos); background: color-mix(in srgb, var(--pos) 16%, transparent); }
+  .field { display:flex; flex-direction:column; gap:5px; font-size:13px; font-weight:700; color: var(--t2); margin-left:auto; }
+  .field input { font: 700 15px Manrope; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); color: var(--t1); width: 190px; }
+  .field input:focus { outline:none; border-color: var(--violet); }
+  .bottom { display:none; }
+  .phone-row { display:flex; gap: 28px; flex-wrap: wrap; align-items:flex-start; }
+  .phone { width: 390px; flex:none; }
+  /* phone */
+  @container app (max-width: 520px) {
+    header { padding: 14px 16px; }
+    .tabs, .logo span { display:none; }
+    .week { display:flex; overflow-x:auto; padding: 0 16px 14px; scrollbar-width:none; }
+    .day { min-width: 58px; }
+    .bento { display:flex; flex-direction:column; padding: 0 16px 100px; }
+    .free .big { font-size: 42px; }
+    .split ul { grid-template-columns: 1fr; }
+    .tickets { display:flex; overflow-x:auto; scrollbar-width:none; margin-right:-16px; padding-right:16px; }
+    .ticket { min-width: 200px; }
+    .kit .field { margin-left:0; }
+    .bottom { display:flex; position:sticky; bottom: 0; justify-content:space-around; align-items:center; padding: 10px 8px 14px; background: color-mix(in srgb, var(--s1) 92%, transparent); backdrop-filter: blur(10px); border-top:1px solid var(--line); }
+    .bottom a { display:flex; flex-direction:column; align-items:center; gap:3px; color: var(--t3); text-decoration:none; font-size: 11px; font-weight:800; min-width:56px; }
+    .bottom a.on { color: var(--t1); }
+    .bottom a.plus { width:56px; height:56px; border-radius: 18px; justify-content:center; color:#fff; background: linear-gradient(135deg, var(--violet), var(--magenta)); box-shadow: var(--glow) var(--magenta); margin-top:-26px; }
+  }
+  .frame { container: app / inline-size; }
+</style>
+</head>
+<body>
+<h1 class="page">Propuesta "Fiesta": vibrante, sin azul ni verde de base</h1>
+<p class="note">Cada bloque del Inicio tiene su propio color y tamaño según su importancia: lo libre del período domina en violeta–magenta; los pagos que vienen son "tiquetes" ámbar y coral; las cuentas parecen tarjetas del banco; la semana va arriba como una tira de días con puntos de color donde hay pagos. Navegación en una barra superior con píldoras. Tipografía: Unbounded (títulos y cifras) y Manrope (texto).</p>
+<div class="stack">
+  <template id="app">
+    <div class="tag"></div>
+    <header>
+      <div class="logo"><i></i>Personal Home</div>
+      <nav class="tabs" aria-label="Secciones"><a class="on" href="#">Inicio</a><a href="#">Mi dinero</a><a href="#">Compartidas</a><a href="#">Finanzas</a><a href="#">Reportes</a></nav>
+      <div class="me"><div class="bell" aria-label="7 notificaciones"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg><b>7</b></div><div class="avatar">C</div></div>
+    </header>
+    <div class="week" aria-label="Esta semana">
+      <div class="day"><small>lun</small><b>28</b><div class="dots"><i style="background:var(--pos)"></i></div></div>
+      <div class="day"><small>mar</small><b>29</b><div class="dots"><i style="background:var(--violet)"></i></div></div>
+      <div class="day today"><small>hoy</small><b>30</b><div class="dots"><i style="background:var(--amber)"></i></div></div>
+      <div class="day"><small>jue</small><b>31</b><div class="dots"></div></div>
+      <div class="day"><small>vie</small><b>1</b><div class="dots"><i style="background:var(--coral)"></i><i style="background:var(--hot)"></i><i style="background:var(--amber)"></i></div></div>
+      <div class="day"><small>sáb</small><b>2</b><div class="dots"></div></div>
+      <div class="day"><small>dom</small><b>3</b><div class="dots"></div></div>
+    </div>
+    <div class="bento">
+      <div class="tile free">
+        <div class="k">Te queda libre hasta el 29 de enero</div>
+        <div class="big">$ 10.149</div>
+        <div class="s">de $ 3.118.798 que entraron este período</div>
+        <div class="ring">
+          <svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="22" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="7"/><circle cx="27" cy="27" r="22" fill="none" stroke="#ffb020" stroke-width="7" stroke-linecap="round" stroke-dasharray="138" stroke-dashoffset="129" transform="rotate(-90 27 27)"/></svg>
+          <p><b>Día 2 de 31.</b> Ya cubriste los fijos de enero; lo libre es para el día a día.</p>
+        </div>
+        <div class="split" aria-label="Cómo se reparte el período">
+          <div class="bar"><i style="flex:2808849;background:#ffb020"></i><i style="flex:219800;background:#ff7a59"></i><i style="flex:80000;background:#ffb3d1"></i><i style="flex:10149;background:#fff"></i></div>
+          <ul>
+            <li><i style="background:#ffb020"></i>Fijos<b>$ 2.808.849</b></li>
+            <li><i style="background:#ff7a59"></i>Adicionales<b>$ 219.800</b></li>
+            <li><i style="background:#ffb3d1"></i>Reservado<b>$ 80.000</b></li>
+            <li><i style="background:#fff"></i>Libre<b>$ 10.149</b></li>
+          </ul>
+        </div>
+      </div>
+      <div class="tile due">
+        <h2>Vienen estos pagos</h2>
+        <div class="tickets">
+          <div class="ticket t-amber"><div class="when">Hoy</div><div class="t">Agora Living · cuota</div><div class="m">$ 1.046.849</div></div>
+          <div class="ticket t-coral"><div class="when">Viernes 1</div><div class="t">Aporte apartamento</div><div class="m">$ 500.000</div></div>
+          <div class="ticket t-pink"><div class="when">Viernes 1</div><div class="t">Arriendo mamá</div><div class="m">$ 450.000</div></div>
+        </div>
+      </div>
+      <div class="tile accts">
+        <h2>Tus cuentas</h2>
+        <div class="card c-dav"><small>Cuenta Davivienda</small><b>$ 2.828.752</b></div>
+        <div class="card c-neq"><small>Nequi</small><b>$ 38.046</b></div>
+      </div>
+      <div class="tile shared">
+        <h2>Compartidas</h2>
+        <div class="pair"><span class="a" style="background:#ffb3d1;color:#2a1206">A</span><span class="a" style="background:var(--amber);color:#2a1206">C</span></div>
+        <p>Ale le debe a Carlos</p>
+        <span class="amt">$ 57.699</span>
+      </div>
+      <div class="tile kit">
+        <button class="btn btn-main">Registrar gasto</button>
+        <button class="btn btn-soft">Ver Mi dinero</button>
+        <span class="chip on">Pendientes</span><span class="chip">Vencidos</span><span class="chip">Pagados</span>
+        <span class="st st-danger">Vencido</span><span class="st st-warn">Vence hoy</span><span class="st st-pos">Pagado</span>
+        <label class="field">Monto (COP)<input value="$ 35.200" /></label>
+      </div>
+    </div>
+    <nav class="bottom" aria-label="Secciones"><a class="on" href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Inicio</span></a><a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 6h18v13H3zM3 10h18"/></svg><span>Dinero</span></a><a class="plus" href="#" aria-label="Registrar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a><a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3 3-5 6-5s6 2 6 5M17 11a2.5 2.5 0 1 0 0-5M15 15c3 0 6 1 6 5"/></svg><span>Compartidas</span></a><a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 19V9m6 10V5m6 14v-7m4 7H2"/></svg><span>Más</span></a></nav>
+  </template>
+  <div class="frame theme-dark" data-name="Tema oscuro"></div>
+  <div class="frame theme-light" data-name="Tema claro"></div>
+  <h1 class="page" style="margin:8px 0 0">En el celular (390 px)</h1>
+  <div class="phone-row">
+    <div class="frame phone theme-dark" data-name="Oscuro · celular"></div>
+    <div class="frame phone theme-light" data-name="Claro · celular"></div>
+  </div>
+</div>
+<script>
+  const tpl = document.getElementById('app');
+  document.querySelectorAll('.frame').forEach((f) => { f.appendChild(tpl.content.cloneNode(true)); f.querySelector('.tag').textContent = f.dataset.name; });
+</script>
+</body>
+</html>

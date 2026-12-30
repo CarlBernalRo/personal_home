@@ -13,12 +13,12 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       <button
         ref={ref}
         className={clsx(
-          'inline-flex items-center justify-center gap-2 font-medium transition-all focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed interactive-press rounded-xl',
+          'inline-flex items-center justify-center gap-2 font-medium transition-all focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed interactive-press rounded-full',
           {
-            'bg-sky-500 text-white font-semibold hover:bg-sky-400 hover:shadow-[0_0_20px_rgba(14,165,233,0.45)] border border-sky-300/40': variant === 'primary',
-            'bg-[#1f2445] text-[#f8fafc] border border-white/10 hover:bg-[#282e57] hover:border-sky-400/40 hover:text-white': variant === 'secondary',
-            'text-[#94a3b8] hover:bg-white/[0.08] hover:text-white border border-transparent hover:border-white/15': variant === 'ghost',
-            'bg-rose-500 text-white hover:bg-rose-400 hover:shadow-[0_0_18px_rgba(244,63,94,0.4)] border border-rose-300/40': variant === 'danger',
+            'bg-acc text-on font-semibold hover:brightness-110 shadow-[0_8px_20px_-10px_rgb(124_58_237/0.9)] border border-transparent': variant === 'primary',
+            'bg-s2 text-t1 border border-line hover:bg-s3 hover:border-acc/40': variant === 'secondary',
+            'text-t2 hover:bg-white/[0.07] hover:text-t1 border border-transparent': variant === 'ghost',
+            'bg-hot text-on font-semibold hover:brightness-110 border border-transparent': variant === 'danger',
           },
           {
             'px-3 py-1.5 text-sm': size === 'sm',

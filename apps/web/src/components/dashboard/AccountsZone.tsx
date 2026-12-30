@@ -29,11 +29,11 @@ export function AccountsZone({ accounts: all }: Props) {
         <div className="space-y-4">
           <div className="flex items-end justify-between gap-3">
             <p className="text-2xl font-bold font-mono text-sky-200 tracking-tight"><AnimatedNumber value={total} /></p>
-            <p className="text-[11px] text-[#8a929a] pb-1">en {accounts.length} {accounts.length === 1 ? 'cuenta' : 'cuentas'}</p>
+            <p className="text-[11px] text-t3 pb-1">en {accounts.length} {accounts.length === 1 ? 'cuenta' : 'cuentas'}</p>
           </div>
           {sorted[0] && sorted[0].balance > 0 && accounts.length > 1 && positive > 0 && (
-            <p className="text-xs text-[#d3dde3] -mt-2">
-              <span className="font-semibold text-[#f0fae8]">{sorted[0].name}</span> concentra el {shareLabel((sorted[0].balance / positive) * 100)} de tu dinero.
+            <p className="text-xs text-t2 -mt-2">
+              <span className="font-semibold text-t1">{sorted[0].name}</span> concentra el {shareLabel((sorted[0].balance / positive) * 100)} de tu dinero.
             </p>
           )}
 
@@ -44,14 +44,14 @@ export function AccountsZone({ accounts: all }: Props) {
               return (
                 <li key={a.id} className="min-w-0" title={`${a.name}: ${formatCOP(a.balance)}${pctText ? ` · ${pctText}` : ''}`}>
                   <div className="flex items-baseline justify-between gap-2 text-xs">
-                    <span className="flex items-center gap-1.5 min-w-0 text-[#c7ccd1]">
+                    <span className="flex items-center gap-1.5 min-w-0 text-t3">
                       <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: a.color ?? '#52b69a' }} aria-hidden="true" />
                       <span className="truncate">{a.name}</span>
-                      {a.type && <span className="hidden sm:inline text-[10px] text-[#cfd9e0] truncate">· {TYPE_LABEL[a.type] ?? a.type}</span>}
+                      {a.type && <span className="hidden sm:inline text-[10px] text-t2 truncate">· {TYPE_LABEL[a.type] ?? a.type}</span>}
                     </span>
-                    <span className="flex-shrink-0 font-mono font-semibold text-[#f3f5f6]">
+                    <span className="flex-shrink-0 font-mono font-semibold text-t1">
                       <span className={a.balance < 0 ? 'text-red-300' : undefined}>{formatCOP(a.balance)}</span>
-                      {pctText && <span className="font-normal text-[#cfd9e0]"> · {pctText}</span>}
+                      {pctText && <span className="font-normal text-t2"> · {pctText}</span>}
                     </span>
                   </div>
                   <div className="mt-1 h-1.5 w-full rounded-full bg-white/[0.06]" aria-hidden="true">

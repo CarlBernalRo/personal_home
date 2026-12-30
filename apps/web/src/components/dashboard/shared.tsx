@@ -18,16 +18,16 @@ export const SERIES = {
   negative: POLARITY.negative,
 } as const
 
-export const SURFACE = '#181c36'
+export const SURFACE = 'rgb(var(--s1))'
 /** Diverging poles for household balances (blue: they owe you, magenta: you owe). */
 export const POLE = { owedToMe: POLARITY.positive, owed: POLARITY.negative } as const
 
 /** Chrome tokens for recharts (axis text, hairline grid, baseline). */
 export const CHART = {
-  tick: { fill: '#cfd9e0', fontSize: 11 },
-  grid: 'rgba(255,255,255,0.07)',
-  axis: 'rgba(255,255,255,0.14)',
-  text: '#f3f5f6',
+  tick: { fill: 'rgb(var(--t2))', fontSize: 11 },
+  grid: 'rgb(var(--ink-overlay) / 0.08)',
+  axis: 'rgb(var(--ink-overlay) / 0.16)',
+  text: 'rgb(var(--t1))',
 }
 
 /** $1,2M / $850K style, for axes where the full amount would not fit. */
@@ -59,7 +59,7 @@ export function DashCard({ title, eyebrow, icon: Icon, tone = '#0ea5e9', to, lin
   return (
     <section
       className={clsx(
-        'h-full rounded-xl bg-[#181c36] border border-white/[0.08] hover:border-sky-400/30 transition-colors p-4 sm:p-5 min-w-0 flex flex-col gap-4 relative overflow-hidden',
+        'h-full rounded-xl bg-s1 border border-white/[0.08] hover:border-sky-400/30 transition-colors p-4 sm:p-5 min-w-0 flex flex-col gap-4 relative overflow-hidden',
         className,
       )}
     >
@@ -89,14 +89,14 @@ export function DashCard({ title, eyebrow, icon: Icon, tone = '#0ea5e9', to, lin
             <Link
               to={to}
               aria-label={`${linkLabel}: ${title}`}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#23284d] px-2.5 py-1 text-[11px] font-semibold text-sky-300 hover:bg-sky-500/20 hover:text-sky-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400 transition-colors"
+              className="inline-flex items-center gap-1 rounded-lg bg-s3 px-2.5 py-1 text-[11px] font-semibold text-sky-300 hover:bg-sky-500/20 hover:text-sky-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400 transition-colors"
             >
               {linkLabel} <ArrowRight size={12} />
             </Link>
           )}
           {!to && (
             <div
-              className="w-7 h-7 rounded-lg flex items-center justify-center bg-[#23284d]"
+              className="w-7 h-7 rounded-lg flex items-center justify-center bg-s3"
               style={{ color: tone }}
               aria-hidden="true"
             >
@@ -114,10 +114,10 @@ export function DashCard({ title, eyebrow, icon: Icon, tone = '#0ea5e9', to, lin
 export function EmptyNote({ children, icon: Icon, height }: { children: ReactNode; icon?: LucideIcon; height?: number }) {
   return (
     <div
-      className="flex flex-col items-center justify-center gap-2 text-center text-xs text-[#cfd9e0] border border-dashed border-white/10 rounded-xl px-4 py-6"
+      className="flex flex-col items-center justify-center gap-2 text-center text-xs text-t2 border border-dashed border-white/10 rounded-xl px-4 py-6"
       style={height ? { minHeight: height } : undefined}
     >
-      {Icon && <Icon size={18} className="text-[#cfd9e0]" aria-hidden="true" />}
+      {Icon && <Icon size={18} className="text-t2" aria-hidden="true" />}
       <p>{children}</p>
     </div>
   )
@@ -136,19 +136,19 @@ export interface TipRow {
 export function TooltipBox({ title, rows, footer }: { title?: string; rows: TipRow[]; footer?: ReactNode }) {
   return (
     <div className={`px-3.5 py-2.5 min-w-[150px] max-w-[260px] ${TIP_SURFACE}`}>
-      {title && <p className="text-[11px] font-semibold text-[#c7ccd1] mb-1.5 capitalize">{title}</p>}
+      {title && <p className="text-[11px] font-semibold text-t3 mb-1.5 capitalize">{title}</p>}
       <div className="space-y-1">
         {rows.map((r) => (
           <p key={r.name} className="flex items-center justify-between gap-3 text-xs">
-            <span className="flex items-center gap-1.5 min-w-0 text-[#d3dde3]">
+            <span className="flex items-center gap-1.5 min-w-0 text-t2">
               {r.color && <span className="w-3 h-0.5 rounded-full flex-shrink-0" style={{ backgroundColor: r.color }} aria-hidden="true" />}
               <span className="truncate">{r.name}</span>
             </span>
-            <span className={clsx('font-mono flex-shrink-0 text-[#f3f5f6]', r.strong ? 'font-bold' : 'font-semibold')}>{r.value}</span>
+            <span className={clsx('font-mono flex-shrink-0 text-t1', r.strong ? 'font-bold' : 'font-semibold')}>{r.value}</span>
           </p>
         ))}
       </div>
-      {footer && <div className="mt-1.5 pt-1.5 border-t border-white/10 text-[11px] text-[#d3dde3]">{footer}</div>}
+      {footer && <div className="mt-1.5 pt-1.5 border-t border-white/10 text-[11px] text-t2">{footer}</div>}
     </div>
   )
 }
@@ -165,7 +165,7 @@ export function Legend({ items, className }: { items: LegendItem[]; className?: 
   return (
     <ul className={clsx('flex flex-wrap gap-x-4 gap-y-1.5', className)} aria-label="Leyenda">
       {items.map((i) => (
-        <li key={i.label} className="flex items-center gap-1.5 text-[11px] text-[#c7ccd1]">
+        <li key={i.label} className="flex items-center gap-1.5 text-[11px] text-t3">
           {i.kind === 'line'
             ? <span className="w-3.5 h-0.5 rounded-full" style={{ backgroundColor: i.color }} aria-hidden="true" />
             : <span className="w-2.5 h-2.5 rounded-[3px]" style={{ backgroundColor: i.color }} aria-hidden="true" />}

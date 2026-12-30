@@ -246,11 +246,11 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
   // before them makes React see fewer hooks than in the previous render and takes the whole screen down.
   if (entries.length === 0 && items.length === 0) {
     return (
-      <div className="notch bg-[#181c36] border border-white/10 text-center py-12 px-6">
-        <p className="text-sm font-bold text-[#f0fae8]">
+      <div className="notch bg-s1 border border-white/10 text-center py-12 px-6">
+        <p className="text-sm font-bold text-t1">
           {filtering ? 'No hay movimientos que coincidan con los filtros en este período' : 'No hay movimientos en este período'}
         </p>
-        <p className="text-xs text-[#cfd9e0] mt-1">{filtering ? 'Prueba quitando algún filtro.' : 'Usa "Registrar" para anotar un gasto, un ingreso o programar un pago.'}</p>
+        <p className="text-xs text-t2 mt-1">{filtering ? 'Prueba quitando algún filtro.' : 'Usa "Registrar" para anotar un gasto, un ingreso o programar un pago.'}</p>
         {filtering && onClearFilter && (
           <button type="button" onClick={onClearFilter} className="mt-3 text-xs font-semibold text-brand-300 hover:text-brand-200 transition">Quitar los filtros</button>
         )}
@@ -268,13 +268,13 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
   )
 
   return (
-    <div className="bg-[#181c36] border border-white/10 notch-sm p-3 sm:p-5">
+    <div className="bg-s1 border border-white/10 notch-sm p-3 sm:p-5">
       <ol className="stagger relative space-y-3">
         <span className="absolute left-[11px] top-2 bottom-2 w-px bg-white/15" aria-hidden />
 
         {top && !filtering && (
           <li className="relative pl-9">
-            <span className="absolute left-0 top-1 w-6 h-6 rounded-full border-2 border-amber-400 bg-[#181c36]" />
+            <span className="absolute left-0 top-1 w-6 h-6 rounded-full border-2 border-amber-400 bg-s1" />
             {top}
           </li>
         )}
@@ -293,11 +293,11 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
             <Fragment key={day}>
               {markerBefore === day && marker}
               <li className="relative pl-9">
-                <span className={`absolute left-0 top-1 w-6 h-6 rounded-full flex items-center justify-center border-2 bg-[#181c36]${fixed.some((e) => ['arrears', 'overdue'].includes(entryStatusKey(e))) ? ' sched-alert' : ''}`} style={{ borderColor: nodeColor, '--alert': 'rgba(244,63,94,0.6)' } as React.CSSProperties}>
+                <span className={`absolute left-0 top-1 w-6 h-6 rounded-full flex items-center justify-center border-2 bg-s1${fixed.some((e) => ['arrears', 'overdue'].includes(entryStatusKey(e))) ? ' sched-alert' : ''}`} style={{ borderColor: nodeColor, '--alert': 'rgba(244,63,94,0.6)' } as React.CSSProperties}>
                   <span className="text-[10px] font-mono font-bold text-white">{date ? date.getDate() : '·'}</span>
                 </span>
 
-                <p className="text-[11px] text-[#cfd9e0] capitalize mb-1.5">
+                <p className="text-[11px] text-t2 capitalize mb-1.5">
                   {date ? format(date, "EEEE d 'de' MMMM", { locale: es }) : 'Sin día de pago definido'}
                 </p>
 
@@ -339,7 +339,7 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
                           // a family member's expense stands apart in white (its state still shows in the chip); mine keep the state colour
                           owner
                             ? 'interactive-icon family-row'
-                            : clsx(hasArrears ? 'bg-red-500/[0.08]' : 'bg-[#1f2445]', STATUS_META[sk].border, STATUS_META[sk].hover),
+                            : clsx(hasArrears ? 'bg-red-500/[0.08]' : 'bg-s2', STATUS_META[sk].border, STATUS_META[sk].hover),
                         )}
                       >
                         <span className="flex items-center gap-2.5 min-w-0">
@@ -347,7 +347,7 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
                             ? <span title={`Gasto de ${owner.name}`} className="family-ring flex-shrink-0"><Avatar name={owner.name} photoURL={owner.photo} size={20} className="!ring-0" /></span>
                             : <AppIcon name={cat?.icon} size={16} className="text-brand-300 flex-shrink-0" />}
                           <span className="min-w-0">
-                            <span className="block text-sm font-semibold text-[#f0fae8] break-words sm:truncate">
+                            <span className="block text-sm font-semibold text-t1 break-words sm:truncate">
                               {fe.concept}
                               <span className="ml-2 align-middle text-[9px] font-bold uppercase tracking-wider rounded px-1 py-0.5 border" style={{ color: SERIES.fixed, borderColor: SERIES.fixed + '66' }}>{fe.oneTime ? 'programado' : 'fijo'}</span>
                               {owner && <span className="family-tag ml-1.5 align-middle text-[9px] font-bold uppercase tracking-wider rounded px-1.5 py-0.5">de {owner.name}</span>}
@@ -379,7 +379,7 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
                             <span className={clsx('sm:w-[9.5rem] text-center whitespace-nowrap rounded-md px-2 py-1 text-[9px] font-bold uppercase tracking-wider border', STATUS_META[sk].chip)}>
                               {labelOf(entry)}
                             </span>
-                            {owner ? <ChevronRight size={14} className="hidden sm:block w-7 flex-shrink-0 text-[#76c893]" aria-hidden="true" /> : <span className="hidden sm:block w-7 flex-shrink-0" aria-hidden="true" />}
+                            {owner ? <ChevronRight size={14} className="hidden sm:block w-7 flex-shrink-0 text-acc-fg" aria-hidden="true" /> : <span className="hidden sm:block w-7 flex-shrink-0" aria-hidden="true" />}
                           </span>
                         </span>
                       </button>
@@ -390,7 +390,7 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
                 </div>
 
                 {moved > 1 && (
-                  <p className="max-lg:hidden text-[10px] font-mono text-[#cfd9e0] mt-1">
+                  <p className="max-lg:hidden text-[10px] font-mono text-t2 mt-1">
                     neto del día {net >= 0 ? '+' : '−'}{formatCOP(Math.abs(net))}
                   </p>
                 )}
@@ -432,7 +432,7 @@ function FlowRow({ item, accounts, onOpen, tags }: { item: FlowItem; accounts: A
       // same hover as a fixed expense's row: the border lights up and the icons glow (`interactive-icon`)
       className={clsx(
         'interactive-icon w-full cursor-pointer flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3 text-left px-3 py-2.5 rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400',
-        owner ? 'family-row' : 'border bg-[#1f2445] [border-color:var(--row-border)] hover:[border-color:var(--row-border-hover)]',
+        owner ? 'family-row' : 'border bg-s2 [border-color:var(--row-border)] hover:[border-color:var(--row-border-hover)]',
         isReminder && !owner && 'border-dashed',
         isReminder && item.done && 'opacity-70',
       )}
@@ -443,25 +443,25 @@ function FlowRow({ item, accounts, onOpen, tags }: { item: FlowItem; accounts: A
           ? <span title={`De ${owner.name}`} className="family-ring flex-shrink-0"><Avatar name={owner.name} photoURL={owner.photo} size={20} className="!ring-0" /></span>
           : <Icon size={16} className="flex-shrink-0" style={{ color }} aria-hidden="true" />}
         <span className="min-w-0">
-          <span className={clsx('block text-sm font-semibold text-[#f0fae8] break-words sm:truncate', isReminder && item.done && 'line-through decoration-white/40')}>
+          <span className={clsx('block text-sm font-semibold text-t1 break-words sm:truncate', isReminder && item.done && 'line-through decoration-white/40')}>
             {item.concept}
             {owner && <span className="family-tag ml-1.5 align-middle text-[9px] font-bold uppercase tracking-wider rounded px-1.5 py-0.5 no-underline inline-block">de {owner.name}</span>}
           </span>
-          {item.sub && <span className="block text-[10px] font-mono text-[#cfd9e0] sm:truncate">{item.sub}</span>}
+          {item.sub && <span className="block text-[10px] font-mono text-t2 sm:truncate">{item.sub}</span>}
           {!item.owner && <TagRow tags={tagsOf(item.tagIds, tags)} />}
-          {item.notes && <span className="block break-words text-[11px] italic text-[#d3dde3]">{item.notes}</span>}
+          {item.notes && <span className="block break-words text-[11px] italic text-t2">{item.notes}</span>}
           {isTransfer
-            ? <span className="block text-[10px] font-mono text-[#d3dde3]">{acc?.name ?? 'Cuenta'} → {to?.name ?? 'Cuenta'}</span>
-            : acc ? <AccountChip account={acc} /> : item.cash ? <span className="block text-[10px] font-mono text-[#d3dde3]">Efectivo · sin cuenta, no descuenta de tus cuentas</span> : null}
+            ? <span className="block text-[10px] font-mono text-t2">{acc?.name ?? 'Cuenta'} → {to?.name ?? 'Cuenta'}</span>
+            : acc ? <AccountChip account={acc} /> : item.cash ? <span className="block text-[10px] font-mono text-t2">Efectivo · sin cuenta, no descuenta de tus cuentas</span> : null}
         </span>
       </span>
       <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:flex-nowrap sm:justify-end sm:flex-shrink-0">
         {isReminder ? (
-          <span className={clsx('whitespace-nowrap sm:w-28 text-left sm:text-right text-xs font-semibold inline-flex sm:justify-end items-center gap-1', item.done ? 'text-brand-300' : 'text-[#cbd5e1]')}>
+          <span className={clsx('whitespace-nowrap sm:w-28 text-left sm:text-right text-xs font-semibold inline-flex sm:justify-end items-center gap-1', item.done ? 'text-brand-300' : 'text-t2')}>
             {item.done ? <><Check size={12} aria-hidden="true" /> Hecho</> : 'Pendiente'}
           </span>
         ) : (
-          <span className={clsx('whitespace-nowrap sm:w-28 text-left sm:text-right text-base sm:text-sm font-mono tabular-nums font-semibold', isTransfer || item.cash ? 'text-[#c7ccd1]' : item.amount >= 0 ? 'text-emerald-300' : 'text-rose-300')} title={item.cash ? 'En efectivo: no se suma ni se resta de tus cuentas' : undefined}>
+          <span className={clsx('whitespace-nowrap sm:w-28 text-left sm:text-right text-base sm:text-sm font-mono tabular-nums font-semibold', isTransfer || item.cash ? 'text-t3' : item.amount >= 0 ? 'text-emerald-300' : 'text-rose-300')} title={item.cash ? 'En efectivo: no se suma ni se resta de tus cuentas' : undefined}>
             {isTransfer ? '' : item.amount >= 0 ? '+' : '−'}{formatCOP(Math.abs(item.amount))}
           </span>
         )}
@@ -473,7 +473,7 @@ function FlowRow({ item, accounts, onOpen, tags }: { item: FlowItem; accounts: A
           >
             {item.history ? 'Anterior · no cuenta' : kind.single}
           </span>
-          <ChevronRight size={14} className="hidden sm:block w-7 flex-shrink-0 text-[#cfd9e0]" aria-hidden="true" />
+          <ChevronRight size={14} className="hidden sm:block w-7 flex-shrink-0 text-t2" aria-hidden="true" />
         </span>
       </span>
     </div>

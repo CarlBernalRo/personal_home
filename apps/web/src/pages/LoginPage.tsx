@@ -58,29 +58,29 @@ export default function LoginPage() {
   const activeError = localError || authError
 
   return (
-    <div className="min-h-screen bg-[#101325] flex items-center justify-center p-4 sm:p-6 text-[#f0fae8] relative overflow-hidden cyber-grid radial-glow">
+    <div className="min-h-screen bg-canvas flex items-center justify-center p-4 sm:p-6 text-t1 relative overflow-hidden cyber-grid radial-glow">
       {/* the same living background as inside the app */}
       <LivingBackground />
 
       <div className="w-full max-w-[420px] relative z-10 fade-in">
         {/* Main Card */}
-        <div className="bg-[#181c36] border border-brand-500/25 notch shadow-2xl p-7 sm:p-8 space-y-6">
+        <div className="bg-s1 border border-brand-500/25 notch shadow-2xl p-7 sm:p-8 space-y-6">
 
           {/* Header Brand */}
           <div className="text-center space-y-2">
             <AppLogo className="w-14 h-14 mx-auto" />
             <div>
-              <h1 className="text-xl font-bold tracking-tight text-[#f3f5f6]">
+              <h1 className="text-xl font-bold tracking-tight text-t1">
                 Gastos Hogar
               </h1>
-              <p className="text-xs text-[#cfd9e0] mt-0.5">
+              <p className="text-xs text-t2 mt-0.5">
                 Plataforma de finanzas personales y compartidas
               </p>
             </div>
           </div>
 
           {/* Interactive Mode Switcher (Sober Segmented Control) */}
-          <div className="bg-[#1f2445] p-1 rounded-xl flex border border-white/[0.06] text-xs">
+          <div className="bg-s2 p-1 rounded-xl flex border border-white/[0.06] text-xs">
             <button
               type="button"
               onClick={() => {
@@ -91,8 +91,8 @@ export default function LoginPage() {
               className={clsx(
                 'flex-1 py-2 px-3 rounded-lg font-medium transition-all flex items-center justify-center gap-2',
                 mode === 'user'
-                  ? 'bg-[#181c36] text-[#f3f5f6] shadow-sm font-semibold border border-white/10'
-                  : 'text-[#cfd9e0] hover:text-[#f3f5f6]',
+                  ? 'bg-s1 text-t1 shadow-sm font-semibold border border-white/10'
+                  : 'text-t2 hover:text-t1',
               )}
             >
               <User size={13} className={mode === 'user' ? 'text-brand-400' : ''} />
@@ -109,8 +109,8 @@ export default function LoginPage() {
               className={clsx(
                 'flex-1 py-2 px-3 rounded-lg font-medium transition-all flex items-center justify-center gap-2',
                 mode === 'admin'
-                  ? 'bg-[#181c36] text-[#f3f5f6] shadow-sm font-semibold border border-white/10'
-                  : 'text-[#cfd9e0] hover:text-[#f3f5f6]',
+                  ? 'bg-s1 text-t1 shadow-sm font-semibold border border-white/10'
+                  : 'text-t2 hover:text-t1',
               )}
             >
               <Shield size={13} className={mode === 'admin' ? 'text-purple-400' : ''} />
@@ -142,7 +142,7 @@ export default function LoginPage() {
           {/* ── MODE 1: INTEGRANTE (GOOGLE AUTH) ── */}
           {mode === 'user' && (
             <div className="space-y-4 fade-in">
-              <p className="text-xs text-[#cfd9e0] text-center leading-relaxed">
+              <p className="text-xs text-t2 text-center leading-relaxed">
                 Acceso para integrantes autorizados de la familia a través de cuenta Google.
               </p>
 
@@ -182,7 +182,7 @@ export default function LoginPage() {
             <form onSubmit={handleAdminLogin} className="space-y-4 fade-in">
               <div className="space-y-3">
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-[#cfd9e0] block">
+                  <label className="text-xs font-semibold text-t2 block">
                     Usuario
                   </label>
                   <input
@@ -192,12 +192,12 @@ export default function LoginPage() {
                     onChange={(e) => setAdminEmail(e.target.value)}
                     placeholder="admin"
                     required
-                    className="w-full bg-[#1f2445] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-[#f3f5f6] placeholder-[#cfd9e0] outline-none focus:border-purple-400 transition"
+                    className="w-full bg-s2 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-t1 placeholder-t2 outline-none focus:border-purple-400 transition"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-[#cfd9e0] block">
+                  <label className="text-xs font-semibold text-t2 block">
                     Contraseña
                   </label>
                   <div className="relative">
@@ -207,12 +207,12 @@ export default function LoginPage() {
                       onChange={(e) => setAdminPassword(e.target.value)}
                       placeholder="••••••••••••"
                       required
-                      className="w-full bg-[#1f2445] border border-white/10 rounded-xl pl-3.5 pr-10 py-2.5 text-sm text-[#f3f5f6] placeholder-[#cfd9e0] outline-none focus:border-purple-400 transition"
+                      className="w-full bg-s2 border border-white/10 rounded-xl pl-3.5 pr-10 py-2.5 text-sm text-t1 placeholder-t2 outline-none focus:border-purple-400 transition"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(v => !v)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#cfd9e0] hover:text-[#f3f5f6] transition p-1"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-t2 hover:text-t1 transition p-1"
                       title={showPassword ? 'Ocultar' : 'Mostrar'}
                     >
                       {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -224,7 +224,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full flex items-center justify-center gap-2 bg-purple-600 hover:bg-purple-500 text-white rounded-xl px-4 py-3 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
+                className="w-full flex items-center justify-center gap-2 bg-purple-600 hover:bg-purple-500 text-on rounded-xl px-4 py-3 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
               >
                 {loading ? (
                   <div className="w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin" />

@@ -582,17 +582,17 @@ export default function MoneyPage() {
         >
           <o.icon size={18} className="mt-0.5 flex-shrink-0" style={{ color: o.color }} aria-hidden="true" />
           <span>
-            <span className="block text-sm font-semibold text-[#f0fae8]">{o.label}</span>
-            <span className="block text-[11px] text-[#cfd9e0]">{o.hint}</span>
+            <span className="block text-sm font-semibold text-t1">{o.label}</span>
+            <span className="block text-[11px] text-t2">{o.hint}</span>
           </span>
         </button>
       ))}
-      <p className="px-2.5 pt-1.5 pb-1 text-[10px] text-[#cfd9e0] border-t border-white/[0.06] mt-1">El sueldo se confirma desde su tarjeta, y un gasto ocasional desde "Gastos ocasionales del período".</p>
+      <p className="px-2.5 pt-1.5 pb-1 text-[10px] text-t2 border-t border-white/[0.06] mt-1">El sueldo se confirma desde su tarjeta, y un gasto ocasional desde "Gastos ocasionales del período".</p>
     </>
   )
 
   return (
-    <div className="flex flex-col gap-5 fade-in text-[#f3f5f6] lg:flex-row lg:h-full lg:min-h-0">
+    <div className="flex flex-col gap-5 fade-in text-t1 lg:flex-row lg:h-full lg:min-h-0">
       <MobileSectionBar
         label="Secciones de Mi dinero"
         anchor={sections.anchor}
@@ -643,7 +643,7 @@ export default function MoneyPage() {
             summary={<>{net < 0 ? '−' : '+'}{formatCOP(Math.abs(net))}</>}
             summaryTone={net < 0 ? 'text-red-300' : 'text-brand-300'}
           >
-            {bounds && <p className="text-[10px] font-mono text-[#cfd9e0]">{format(bounds.start, 'd MMM', { locale: es })} – {format(new Date(bounds.end.getTime() - 86_400_000), 'd MMM', { locale: es })} · toca una línea para ver solo esos movimientos</p>}
+            {bounds && <p className="text-[10px] font-mono text-t2">{format(bounds.start, 'd MMM', { locale: es })} – {format(new Date(bounds.end.getTime() - 86_400_000), 'd MMM', { locale: es })} · toca una línea para ver solo esos movimientos</p>}
             <ul className="stagger space-y-0.5">
               {summaryRows.map((r) => {
                 const k = flowKind(r.kind)
@@ -657,24 +657,24 @@ export default function MoneyPage() {
                       title={on ? 'Ver todos los movimientos' : `Ver solo ${r.label.toLowerCase()}`}
                       className={clsx('w-full flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-xs transition', on ? 'bg-white/10' : 'hover:bg-white/5')}
                     >
-                      <span className="flex items-center gap-2 text-[#c7ccd1]">
+                      <span className="flex items-center gap-2 text-t3">
                         <span className="w-2 h-2 rounded-full" style={{ backgroundColor: k.color }} aria-hidden="true" />
                         {r.label}
                         {r.hint && <span className="text-[10px] text-amber-300/90">· {r.hint}</span>}
                       </span>
-                      <span className={clsx('font-mono font-semibold', r.sign === '+' ? 'text-emerald-300' : 'text-[#f0fae8]')}>{r.sign}{formatCOP(r.value)}</span>
+                      <span className={clsx('font-mono font-semibold', r.sign === '+' ? 'text-emerald-300' : 'text-t1')}>{r.sign}{formatCOP(r.value)}</span>
                     </button>
                   </li>
                 )
               })}
             </ul>
             <div className="flex items-center justify-between border-t border-white/10 pt-2 px-2 text-xs">
-              <span className="font-semibold text-[#f0fae8]">Neto del período</span>
+              <span className="font-semibold text-t1">Neto del período</span>
               <span className={clsx('font-mono text-base font-bold', net < 0 ? 'text-red-300' : 'text-brand-300')}>{net < 0 ? '−' : '+'}<AnimatedNumber value={Math.abs(net)} format={formatCOP} sensitive={false} fromZero duration={900} /></span>
             </div>
-            <p className="px-2 text-[10px] text-[#cfd9e0]">Lo que entró a tus cuentas menos lo que salió de ellas. Los traslados entre tus cuentas no cuentan.</p>
+            <p className="px-2 text-[10px] text-t2">Lo que entró a tus cuentas menos lo que salió de ellas. Los traslados entre tus cuentas no cuentan.</p>
             {(cashOut > 0 || cashIn > 0) && (
-              <p className="mx-2 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[11px] text-[#c7ccd1]">
+              <p className="mx-2 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[11px] text-t3">
                 En efectivo (sin cuenta): {cashOut > 0 && <>salieron <span className="font-mono font-semibold">{formatCOP(cashOut)}</span></>}
                 {cashOut > 0 && cashIn > 0 && ' · '}
                 {cashIn > 0 && <>entraron <span className="font-mono font-semibold">{formatCOP(cashIn)}</span></>}. Se listan, pero no se suman aquí ni descuentan de tus cuentas.
@@ -691,9 +691,9 @@ export default function MoneyPage() {
               summary={`${paidCount} / ${rows.length} pagados`}
               summaryTone="text-brand-300"
             >
-              <p className="text-xs text-[#d3dde3]">
+              <p className="text-xs text-t2">
                 Pagado <span className="font-mono font-bold text-brand-300">{formatCOP(fixedPaid)}</span>
-                {fixedOwed > 0 && <> · falta <span className="font-mono font-bold text-[#f0fae8]">{formatCOP(fixedOwed)}</span></>}
+                {fixedOwed > 0 && <> · falta <span className="font-mono font-bold text-t1">{formatCOP(fixedOwed)}</span></>}
               </p>
               <SegmentedBar label="Estado de los gastos fijos del período" parts={progressParts} total={progressTotal} activeKey={statusFilter.length === 1 ? statusFilter[0] : null} onSelect={(k) => { if (!statusFilter.includes(k as StatusKey)) sections.open('movimientos'); toggleStatus(k as StatusKey) }} />
               <ul className="stagger flex flex-wrap gap-x-2 gap-y-1.5">
@@ -706,8 +706,8 @@ export default function MoneyPage() {
                       className={clsx('flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] transition', statusFilter.includes(p.key) ? 'border-white/40 bg-white/10' : 'border-transparent hover:bg-white/5', p.count === 0 && !statusFilter.includes(p.key) && 'opacity-40')}
                     >
                       <span className="w-2.5 h-2.5 rounded-[3px] flex-shrink-0" style={{ backgroundColor: p.color }} aria-hidden="true" />
-                      <span className="text-[#c7ccd1]">{p.label}</span>
-                      <span className="font-mono text-[#d3dde3]">{p.count}</span>
+                      <span className="text-t3">{p.label}</span>
+                      <span className="font-mono text-t2">{p.count}</span>
                     </button>
                   </li>
                 ))}
@@ -718,8 +718,8 @@ export default function MoneyPage() {
 
         {catSummary.length > 0 && (
           <div className={sections.only('analisis')}>
-            <Disclosure id="money-categories" icon={PieChart} title="Gastos por categoría" summary={`${catSummary.length} ${catSummary.length === 1 ? 'categoría' : 'categorías'}`} summaryTone="text-[#d3dde3]" defaultOpen={typeof window !== 'undefined' && window.innerWidth < 1024}>
-              <p className="text-[10px] text-[#cfd9e0]">Adicionales y ocasionales. Toca una para ver solo esos gastos.</p>
+            <Disclosure id="money-categories" icon={PieChart} title="Gastos por categoría" summary={`${catSummary.length} ${catSummary.length === 1 ? 'categoría' : 'categorías'}`} summaryTone="text-t2" defaultOpen={typeof window !== 'undefined' && window.innerWidth < 1024}>
+              <p className="text-[10px] text-t2">Adicionales y ocasionales. Toca una para ver solo esos gastos.</p>
               <div className="stagger space-y-2">
                 {catSummary.map((c) => {
                   const pct = catBase > 0 ? Math.round((c.total / catBase) * 100) : 0
@@ -727,7 +727,7 @@ export default function MoneyPage() {
                   return (
                     <button key={c.id} type="button" onClick={() => { toggleCategory(c.id); if (!on) sections.open('movimientos') }} aria-pressed={on} className={clsx('w-full space-y-1.5 rounded-lg px-2 py-1.5 text-left transition', on ? 'bg-white/10' : 'hover:bg-white/5')}>
                       <span className="flex items-center justify-between text-xs">
-                        <span className="text-[#f0fae8] font-semibold flex items-center gap-2"><AppIcon name={c.icon} size={15} className="text-brand-300" />{c.label}</span>
+                        <span className="text-t1 font-semibold flex items-center gap-2"><AppIcon name={c.icon} size={15} className="text-brand-300" />{c.label}</span>
                         <span className="flex items-center gap-2">
                           <span className="font-bold font-mono">{formatCOP(c.total)}</span>
                           <span className="text-[10px] font-bold font-mono px-1.5 py-0.5 rounded-md bg-white/10 border border-white/15">{pct}%</span>
@@ -754,14 +754,14 @@ export default function MoneyPage() {
       {/* Right pane: view, period and actions on top; filters; then the timeline, the calendar or the configuration */}
       <div className={clsx('min-w-0 flex flex-col gap-4 lg:flex-1 lg:min-h-0', sections.only('movimientos'))}>
         <div className="flex flex-wrap items-center justify-center gap-3 flex-shrink-0 sm:grid sm:grid-cols-[1fr_auto_1fr]">
-          <div className="flex gap-1 p-1 basis-full justify-center sm:basis-auto sm:justify-self-start bg-[#1f2445] border border-white/[0.06] rounded-xl text-xs" role="group" aria-label="Vista">
+          <div className="flex gap-1 p-1 basis-full justify-center sm:basis-auto sm:justify-self-start bg-s2 border border-white/[0.06] rounded-xl text-xs" role="group" aria-label="Vista">
             {([['list', 'Lista', List], ['calendar', 'Calendario', CalendarDays], ['report', 'Reporte', BarChart3]] as const).map(([id, label, Icon]) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => setView(id)}
                 aria-pressed={view === id}
-                className={clsx('inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-2 rounded-lg font-medium transition', view === id ? 'bg-[#181c36] text-white font-semibold border border-white/10' : 'text-[#cfd9e0] hover:text-white')}
+                className={clsx('inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-2 rounded-lg font-medium transition', view === id ? 'bg-s1 text-white font-semibold border border-white/10' : 'text-t2 hover:text-white')}
               >
                 <Icon size={13} aria-hidden="true" /> {label}
               </button>
@@ -770,13 +770,13 @@ export default function MoneyPage() {
 
           {view !== 'config' ? (
             <div className="flex items-center justify-center gap-1.5">
-              <button onClick={() => setMonth(shiftMonth(month, -1))} className="p-2 rounded-lg bg-[#1f2445] border border-white/10 hover:bg-white/10 transition" aria-label="Período anterior">
+              <button onClick={() => setMonth(shiftMonth(month, -1))} className="p-2 rounded-lg bg-s2 border border-white/10 hover:bg-white/10 transition" aria-label="Período anterior">
                 <ChevronLeft size={16} />
               </button>
               <span className="min-w-[150px] text-center">
                 <span className="block text-sm font-semibold capitalize">{monthLabel}</span>
                 {(view === 'list' || view === 'report') && bounds.period && (
-                  <span className="block text-[10px] text-[#cfd9e0]">
+                  <span className="block text-[10px] text-t2">
                     {format(bounds.start, 'd MMM', { locale: es })} al {format(new Date(bounds.end.getTime() - 86_400_000), 'd MMM', { locale: es })}
                   </span>
                 )}
@@ -786,7 +786,7 @@ export default function MoneyPage() {
                   </button>
                 )}
               </span>
-              <button onClick={() => setMonth(shiftMonth(month, 1))} className="p-2 rounded-lg bg-[#1f2445] border border-white/10 hover:bg-white/10 transition" aria-label="Período siguiente">
+              <button onClick={() => setMonth(shiftMonth(month, 1))} className="p-2 rounded-lg bg-s2 border border-white/10 hover:bg-white/10 transition" aria-label="Período siguiente">
                 <ChevronRight size={16} />
               </button>
             </div>
@@ -801,16 +801,16 @@ export default function MoneyPage() {
                 <>
                   {/* wide screens: a menu under the button */}
                   <button type="button" className="hidden md:block fixed inset-0 z-30 cursor-default" aria-label="Cerrar menú" onClick={() => setMenuOpen(false)} />
-                  <div role="menu" className="hidden md:block absolute right-0 z-40 mt-2 w-64 rounded-xl border border-white/10 bg-[#1f2445] p-1.5 shadow-2xl">
+                  <div role="menu" className="hidden md:block absolute right-0 z-40 mt-2 w-64 rounded-xl border border-white/10 bg-s2 p-1.5 shadow-2xl">
                     {registerItems}
                   </div>
                   {/* phones: a bottom sheet (in a portal: the page's entrance animation would trap a fixed element) */}
                   {createPortal(
                     <div className="md:hidden fixed inset-0 z-[70] flex flex-col justify-end" role="dialog" aria-modal="true" aria-label="Registrar">
                       <button type="button" className="absolute inset-0 bg-black/60 backdrop-blur-[2px] fade-in" aria-label="Cerrar" onClick={() => setMenuOpen(false)} />
-                      <div role="menu" className="relative rounded-t-3xl border-t border-white/10 bg-[#1f2445] px-3 pt-2 shadow-2xl slide-up" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 0.75rem)' }}>
+                      <div role="menu" className="relative rounded-t-3xl border-t border-white/10 bg-s2 px-3 pt-2 shadow-2xl slide-up" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 0.75rem)' }}>
                         <span className="mx-auto mb-2 block h-1 w-10 rounded-full bg-white/20" aria-hidden="true" />
-                        <p className="px-2.5 pb-2 text-sm font-bold text-[#f0fae8]">¿Qué quieres registrar?</p>
+                        <p className="px-2.5 pb-2 text-sm font-bold text-t1">¿Qué quieres registrar?</p>
                         {registerItems}
                       </div>
                     </div>,
@@ -825,7 +825,7 @@ export default function MoneyPage() {
               title="Configurar gastos fijos, programados y ocasionales"
               aria-label="Configurar gastos fijos, programados y ocasionales"
               aria-pressed={view === 'config'}
-              className={clsx('p-2 rounded-lg border transition', view === 'config' ? 'bg-brand-500/20 border-brand-400/60 text-brand-200' : 'bg-[#1f2445] border-white/10 text-[#c7ccd1] hover:bg-white/10 hover:text-white')}
+              className={clsx('p-2 rounded-lg border transition', view === 'config' ? 'bg-brand-500/20 border-brand-400/60 text-brand-200' : 'bg-s2 border-white/10 text-t3 hover:bg-white/10 hover:text-white')}
             >
               <Settings size={16} />
             </button>

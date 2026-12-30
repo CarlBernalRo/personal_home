@@ -29,7 +29,7 @@ export function DashboardHeader({ salaryMonth, bounds, periodMode }: DashboardHe
       </div>
 
       <div>
-        <h1 className="text-3xl font-bold tracking-tight text-[#f0fae8] capitalize truncate">
+        <h1 className="text-3xl font-bold tracking-tight text-t1 capitalize truncate">
           {monthLabel} <span className="text-brand-400">{y}</span>
         </h1>
         <p className="mt-1.5 inline-flex items-center gap-2 notch-sm px-3 py-1.5 bg-brand-500/10 border border-brand-500/30 text-sm font-mono font-semibold text-brand-200">

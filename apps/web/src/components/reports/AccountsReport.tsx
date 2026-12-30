@@ -46,7 +46,7 @@ export function AccountsReport({ periods, names }: { periods: ReportPeriod[]; na
     if (!r) return null
     return (
       <TooltipBox title={r.range} rows={[{ color: FLOW.income, name: 'Entró', value: formatCOP(r.inflow) }, { color: FLOW.spent, name: 'Salió', value: formatCOP(r.outflow) }]}
-        footer={<span>Neto <b className="font-mono text-[#f3f5f6]">{r.inflow - r.outflow >= 0 ? '+' : '−'}{formatCOP(Math.abs(r.inflow - r.outflow))}</b>{!current && ' · toca para ver esta cuenta'}</span>} />
+        footer={<span>Neto <b className="font-mono text-t1">{r.inflow - r.outflow >= 0 ? '+' : '−'}{formatCOP(Math.abs(r.inflow - r.outflow))}</b>{!current && ' · toca para ver esta cuenta'}</span>} />
     )
   }
 
@@ -59,8 +59,8 @@ export function AccountsReport({ periods, names }: { periods: ReportPeriod[]; na
         tone={FLOW.income}
       >
         <nav aria-label="Ruta" className="flex flex-wrap items-center gap-1 text-xs -mt-1">
-          <button type="button" onClick={() => setPicked(null)} className={clsx('px-2 py-1 rounded-lg font-semibold', current ? 'text-brand-300 hover:bg-white/5' : 'text-[#f3f5f6] bg-white/[0.06]')}>Todas las cuentas</button>
-          {current && <><ChevronRight size={13} className="text-[#8b93a1]" aria-hidden="true" /><span className="px-2 py-1 rounded-lg font-semibold text-[#f3f5f6] bg-white/[0.06]">{current.label}</span></>}
+          <button type="button" onClick={() => setPicked(null)} className={clsx('px-2 py-1 rounded-lg font-semibold', current ? 'text-brand-300 hover:bg-white/5' : 'text-t1 bg-white/[0.06]')}>Todas las cuentas</button>
+          {current && <><ChevronRight size={13} className="text-t3" aria-hidden="true" /><span className="px-2 py-1 rounded-lg font-semibold text-t1 bg-white/[0.06]">{current.label}</span></>}
         </nav>
         <Legend items={[{ label: 'Entró', color: FLOW.income }, { label: 'Salió', color: FLOW.spent }]} />
         <div className="h-[260px] w-full min-w-0" role="img" aria-label={`Entradas y salidas. ${chartRows.map((r) => `${r.label}: entró ${formatCOP(r.inflow)}, salió ${formatCOP(r.outflow)}`).join('; ')}`}>
@@ -77,7 +77,7 @@ export function AccountsReport({ periods, names }: { periods: ReportPeriod[]; na
           </ResponsiveContainer>
         </div>
         <DataTable caption="Entradas y salidas" head={[current ? 'Período' : 'Cuenta', 'Entró', 'Salió', 'Neto']} rows={chartRows.map((r) => [r.label, r.inflow, r.outflow, r.inflow - r.outflow])} />
-        <p className="text-[11px] text-[#8b93a1]">Los traslados entre tus propias cuentas no se cuentan: ese dinero no sale de tus manos.</p>
+        <p className="text-[11px] text-t3">Los traslados entre tus propias cuentas no se cuentan: ese dinero no sale de tus manos.</p>
       </Card>
 
       {!current ? (
@@ -89,12 +89,12 @@ export function AccountsReport({ periods, names }: { periods: ReportPeriod[]; na
                 <li key={a.key}>
                   <button type="button" onClick={() => setPicked(a.key)} className="group w-full rounded-xl px-2.5 py-2 text-left hover:bg-white/[0.04] transition-colors flex items-center justify-between gap-3">
                     <span className="min-w-0">
-                      <span className="block truncate text-[13px] font-semibold text-[#f3f5f6]">{a.label}</span>
-                      <span className="block text-[11px] text-[#cfd9e0]">entró {money(a.inflow)} · salió {formatCOP(a.outflow)}</span>
+                      <span className="block truncate text-[13px] font-semibold text-t1">{a.label}</span>
+                      <span className="block text-[11px] text-t2">entró {money(a.inflow)} · salió {formatCOP(a.outflow)}</span>
                     </span>
                     <span className="flex items-center gap-2 flex-shrink-0">
-                      <span className="font-mono text-[13px] font-bold text-[#f3f5f6]">{net >= 0 ? '+' : '−'}{money(Math.abs(net))}</span>
-                      <ChevronRight size={14} className="text-[#8b93a1] group-hover:text-[#f3f5f6]" aria-hidden="true" />
+                      <span className="font-mono text-[13px] font-bold text-t1">{net >= 0 ? '+' : '−'}{money(Math.abs(net))}</span>
+                      <ChevronRight size={14} className="text-t3 group-hover:text-t1" aria-hidden="true" />
                     </span>
                   </button>
                 </li>
@@ -109,8 +109,8 @@ export function AccountsReport({ periods, names }: { periods: ReportPeriod[]; na
               {cats.map((c) => (
                 <li key={c.key}>
                   <div className="flex items-center justify-between gap-3 text-[13px]">
-                    <span className="truncate font-semibold text-[#f3f5f6]">{c.label}</span>
-                    <span className="flex-shrink-0"><span className="font-mono font-bold text-[#f3f5f6]">{formatCOP(c.total)}</span> <span className="text-[11px] text-[#cfd9e0]">{pct(c.total, catTotal)}%</span></span>
+                    <span className="truncate font-semibold text-t1">{c.label}</span>
+                    <span className="flex-shrink-0"><span className="font-mono font-bold text-t1">{formatCOP(c.total)}</span> <span className="text-[11px] text-t2">{pct(c.total, catTotal)}%</span></span>
                   </div>
                   <div className="mt-1 h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
                     <div className="h-full rounded-full grow-x" style={{ width: `${Math.max(2, pct(c.total, cats[0].total))}%`, backgroundColor: FLOW.spent }} />

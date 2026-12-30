@@ -33,7 +33,7 @@ export function RankBars({ items, label, onSelect }: { items: RankItem[]; label:
                 {formatCOP(i.value)} <span className="font-normal text-slate-400 text-[11px]">· {pct}%</span>
               </span>
             </div>
-            <div className="mt-1.5 h-2 w-full rounded-[2px] bg-[#23284d]" aria-hidden="true">
+            <div className="mt-1.5 h-2 w-full rounded-[2px] bg-s3" aria-hidden="true">
               <div
                 className="h-full rounded-[2px] transition-all duration-500 bar-fill-in"
                 style={{

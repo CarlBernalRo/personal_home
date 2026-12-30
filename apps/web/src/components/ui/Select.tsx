@@ -124,7 +124,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
         onClick={() => pick(o.value)}
         className={clsx(
           'flex items-center justify-between gap-3 px-3 py-2.5 sm:py-2 text-sm cursor-pointer rounded-lg',
-          i === active ? 'bg-brand-500/20 text-white' : 'text-[#dcf1eb]',
+          i === active ? 'bg-brand-500/20 text-white' : 'text-t1',
           o.value === current && 'font-semibold',
         )}
       >
@@ -160,7 +160,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             style={{ backgroundColor: '#1f2445', borderColor: error ? undefined : 'rgba(52,160,164,0.25)', color: '#f0fae8' }}
           >
             <span className="min-w-0 truncate">{selected?.label ?? ''}</span>
-            <ChevronDown size={16} className={clsx('flex-shrink-0 text-[#cfd9e0] transition-transform', open && 'rotate-180')} aria-hidden="true" />
+            <ChevronDown size={16} className={clsx('flex-shrink-0 text-t2 transition-transform', open && 'rotate-180')} aria-hidden="true" />
           </button>
 
           {/* Wide screens: a list that never leaves the screen */}
@@ -168,7 +168,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             <ul
               ref={list}
               role="listbox"
-              className="fixed z-[70] overflow-y-auto overscroll-contain rounded-xl border border-brand-500/25 bg-[#181c36] p-1 shadow-[0_20px_50px_rgba(5,16,24,0.9)] scale-in"
+              className="fixed z-[70] overflow-y-auto overscroll-contain rounded-xl border border-brand-500/25 bg-s1 p-1 shadow-[0_20px_50px_rgba(5,16,24,0.9)] scale-in"
               style={{ left: pos.left, width: pos.width, maxHeight: pos.maxH, ...(pos.up ? { bottom: window.innerHeight - pos.top } : { top: pos.top }) }}
             >
               {items}
