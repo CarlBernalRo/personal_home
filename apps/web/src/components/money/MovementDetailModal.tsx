@@ -60,7 +60,7 @@ export function MovementDetailModal({ item, onClose, accounts }: Props) {
           aside={<>
             {item.attachmentId && <AttachmentButton action attachmentId={item.attachmentId} />}
             {item.onEdit && <IconActionButton icon={Pencil} tone="edit" label="Editar: corregir descripción, monto, fecha, categoría o cuenta" onClick={run(item.onEdit)} />}
-            {item.onDelete && <IconActionButton icon={Trash2} tone="danger" label={incoming ? 'Eliminar este ingreso: la cuenta deja de contarlo' : 'Eliminar este gasto: la cuenta recupera el dinero'} onClick={run(item.onDelete)} />}
+            {item.onDelete && <IconActionButton icon={Trash2} tone="danger" label={item.kind === 'adjustment' ? 'Deshacer este descuadre: la cuenta vuelve al saldo que tenía antes' : incoming ? 'Eliminar este ingreso: la cuenta deja de contarlo' : 'Eliminar este gasto: la cuenta recupera el dinero'} onClick={run(item.onDelete)} />}
           </>}
           label={isTransfer ? 'Se trasladó' : incoming ? 'Entró' : 'Salió'}
           figure={`${isTransfer ? '' : incoming ? '+' : '−'}${formatCOP(Math.abs(item.amount))}`}

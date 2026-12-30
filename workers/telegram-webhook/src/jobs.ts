@@ -50,6 +50,8 @@ export interface SalaryContext {
   currentPeriod: ReturnType<typeof periodAt>
   schedule: any
   usable: boolean
+  /** Pay dates already paid ahead of time (a salary that arrived early). */
+  covered: Date[]
 }
 
 /**
@@ -68,6 +70,7 @@ async function salaryContext(d: JobDeps, u: Doc, today: Date, fixed: Awaited<Ret
   let rawExpenses: any[] = []
   let periods: SalaryContext['periods'] = []
   let currentPeriod: SalaryContext['currentPeriod']
+  let covered: Date[] = []
   try {
     const [incomes, expenses] = await Promise.all([
       d.db.query('incomes', [{ field: 'userId', op: 'EQUAL', value: u.id }]).catch(() => []),
@@ -75,7 +78,8 @@ async function salaryContext(d: JobDeps, u: Doc, today: Date, fixed: Awaited<Ret
     ])
     rawExpenses = expenses
     const toBogota = (v: unknown) => (v instanceof Date ? new Date(v.getTime() - BOGOTA_MS) : new Date(v as any))
-    const salaries = incomes.filter((i) => i.kind === 'salary').map((i) => ({ id: i.id, date: toBogota(i.date), amount: i.amount }))
+    const salaries = incomes.filter((i) => i.kind === 'salary').map((i) => ({ id: i.id, date: toBogota(i.date), amount: i.amount, payDate: i.payDate ? toBogota(i.payDate) : undefined }))
+    covered = salaries.map((s) => s.payDate).filter((x): x is Date => !!x)
     const extras = incomes.filter((i) => i.kind !== 'salary').map((i) => ({ id: i.id, date: toBogota(i.date), amount: i.amount, concept: i.concept ?? 'Ingreso' }))
     spends = expenses.filter((e) => e.variableBudgetId || e.tracked)
       .map((e) => ({ id: e.id, budgetId: e.variableBudgetId ?? '', date: toBogota(e.date), amount: e.amount, concept: e.description ?? '' }))
@@ -85,13 +89,13 @@ async function salaryContext(d: JobDeps, u: Doc, today: Date, fixed: Awaited<Ret
     if (currentPeriod) period = { start: currentPeriod.start, end: currentPeriod.end }
 
     const latest = usable ? latestPayDate(schedule, today) : null
-    pendingPay = latest && !salaries.some((s) => sameFrameDay(s.date, latest.date)) ? latest : null
+    pendingPay = latest && !salaries.some((s) => sameFrameDay(s.payDate ?? s.date, latest.date)) ? latest : null
 
     if (currentPeriod) {
       ledger = salaryLedgers(periods, fixed.expenses, fixed.index, today, extras, { budgets, spends, householdLines, householdNames }).get(currentPeriod.id) ?? null
     }
   } catch (e: any) { console.error(`salary ${u.id.slice(0, 6)}…: ${e?.message}`) }
-  return { period, pendingPay, ledger, budgets, spends, rawExpenses, periods, currentPeriod, schedule, usable }
+  return { period, pendingPay, ledger, budgets, spends, rawExpenses, periods, currentPeriod, schedule, usable, covered }
 }
 
 /**
@@ -490,7 +494,7 @@ export async function sendWeeklyClose(d: JobDeps & { tg: Telegram; appUrl: strin
       }
 
       if (sc.usable) {
-        const next = nextPayDate(sc.schedule, today)
+        const next = nextPayDate(sc.schedule, today, sc.covered)
         if (next) {
           const days = Math.round((next.date.getTime() - today.getTime()) / (24 * HOUR))
           lines.push(`\n📅 Faltan <b>${days}</b> día${days === 1 ? '' : 's'} para tu próximo pago (${dayShort(next.date)}).`)
@@ -537,7 +541,8 @@ export async function sendPaydayReminders(d: JobDeps & { tg: Telegram; appUrl: s
       if (daysSince < 0 || daysSince >= PAYDAY_DAYS) continue
       // already registered (only the salaries: two equality filters, no index)
       const salaries = await d.db.query('incomes', [{ field: 'userId', op: 'EQUAL', value: u.id }, { field: 'kind', op: 'EQUAL', value: 'salary' }])
-      if (salaries.some((i) => i.date instanceof Date && sameFrameDay(new Date(i.date.getTime() - BOGOTA_HOURS * HOUR), latest.date))) { out.skipped++; continue }
+      // a salary paid ahead of time stands for its pay day (`payDate`)
+      if (salaries.some((i) => { const at = i.payDate instanceof Date ? i.payDate : i.date; return at instanceof Date && sameFrameDay(new Date(at.getTime() - BOGOTA_HOURS * HOUR), latest.date) })) { out.skipped++; continue }
       // or confirmed from Telegram and waiting in Pendientes
       const waiting = await d.db.query('pendingMovements', [{ field: 'userId', op: 'EQUAL', value: u.id }, { field: 'status', op: 'EQUAL', value: 'pending' }])
       if (waiting.some((p) => p.isSalary && p.date instanceof Date && sameFrameDay(new Date(p.date.getTime() - BOGOTA_HOURS * HOUR), latest.date))) { out.skipped++; continue }

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  buildSalaryPeriods, buildCalendarPeriods, periodModeOf, monthBounds, periodEntries, lastBusinessDay, latestPayDate, nextPayDate, payDatesBetween, periodAt, periodLedger, salaryLedgers, cashOnHand,
+  buildSalaryPeriods, buildCalendarPeriods, periodModeOf, monthBounds, periodEntries, lastBusinessDay, latestPayDate, nextPayDate, payDatesBetween, periodAt, periodLedger, salaryLedgers, cashOnHand, coveredPayDates, salaryCovers,
 } from './paySchedule';
 import type { PaySchedule } from '../types/paySchedule';
 
@@ -52,6 +52,37 @@ describe('pay dates', () => {
     expect(ymd(latestPayDate(lastBiz, d(2026, 11, 10))?.date)).toBe('2026-10-30');
     expect(ymd(latestPayDate(lastBiz, d(2026, 10, 30))?.date)).toBe('2026-10-30'); // pay day itself
     expect(ymd(nextPayDate(lastBiz, d(2026, 10, 30))?.date)).toBe('2026-11-30');
+  });
+});
+
+describe('salary paid ahead of time', () => {
+  // 31 Dec 2026 pay day, money arrived on the 29th
+  const early = { date: d(2026, 12, 29), payDate: d(2026, 12, 31), amount: 5_000_000 };
+
+  it('counts for the pay day it stands for, not the day it arrived', () => {
+    expect(salaryCovers(early, d(2026, 12, 31))).toBe(true);
+    expect(salaryCovers(early, d(2026, 12, 29))).toBe(false);
+    expect(salaryCovers({ date: d(2026, 11, 30) }, d(2026, 11, 30))).toBe(true);
+  });
+
+  it('skips the covered pay day when looking for the next one', () => {
+    expect(ymd(nextPayDate(lastBiz, d(2026, 12, 30))?.date)).toBe('2026-12-31');
+    expect(ymd(nextPayDate(lastBiz, d(2026, 12, 30), coveredPayDates([early]))?.date)).toBe('2027-1-29');
+  });
+
+  it('runs the period it opens until the pay day after the covered one', () => {
+    const periods = buildSalaryPeriods([{ id: 'a', date: d(2026, 11, 30), amount: 5_000_000 }, { id: 'b', ...early }], lastBiz);
+    const last = periods[periods.length - 1];
+    expect(ymd(last.start)).toBe('2026-12-29');
+    expect(ymd(last.end)).toBe('2027-1-29');
+  });
+
+  it('leaves no day out when the next salary is late', () => {
+    // December paid early on the 29th, January late on the 30th instead of the 29th
+    const periods = buildSalaryPeriods([{ id: 'b', ...early }, { id: 'c', date: d(2027, 1, 30), amount: 5_000_000 }], lastBiz);
+    expect(ymd(periods[0].end)).toBe('2027-1-30');
+    expect(periodAt(periods, d(2027, 1, 29))?.id).toBe('b');
+    expect(periodAt(periods, d(2027, 1, 30))?.id).toBe('c');
   });
 });
 

@@ -174,6 +174,12 @@ service cloud.firestore {
       allow create:       if isAuth() && isOwner(request.resource.data.userId);
     }
 
+    // Descuadres: an account matched to the bank (the difference and its cause are kept)
+    match /accountAdjustments/{id} {
+      allow read, delete: if isAuth() && isOwner(resource.data.userId);
+      allow create:       if isAuth() && isOwner(request.resource.data.userId);
+    }
+
     // Incomes
     match /incomes/{id} {
       allow read, delete: if isAuth() && isOwner(resource.data.userId);

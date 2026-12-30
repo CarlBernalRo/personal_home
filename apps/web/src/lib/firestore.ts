@@ -5,7 +5,7 @@ import { addDoc, updateDoc, deleteDoc, setDoc, writeBatch, runTransaction } from
 import { db, auth } from './firebase'
 import { listenSynced, listenSyncedDoc, readSynced, readSyncedDoc } from './sync'
 import type {
-  NewExpense, NewAccount, NewAccountTransfer, NewSavingsGoal,
+  NewExpense, NewAccount, NewAccountTransfer, NewAccountAdjustment, NewSavingsGoal,
   NewFixedExpense, NewFixedExpensePayment,
   NewIncome, NewHouseholdDebt, NewHouseholdExpense, ExpenseShareRecord, ExpenseContribution, ExpenseContributionEdge,
   CrossingAllocation, NewStoredNotification, NewHouseholdInvite, PendingMovement,
@@ -409,6 +409,36 @@ export async function ensureDefaultAccount(userId: string, balance: number) {
 export async function getAccountTransfers(userId: string) {
   const snap = await getDocs(query(collection(db, 'accountTransfers'), where('userId', '==', userId)))
   return snap.docs.map(d => mapDoc<Record<string, unknown>>(d))
+}
+
+/**
+ * A descuadre: matches an account to what the bank says. The difference is written down (with its cause, to study later)
+ * and applied to the balance in the same write, so the balance never changes without a record saying why.
+ */
+export async function addAccountAdjustment(a: NewAccountAdjustment) {
+  const difference = Math.round(a.bankBalance - a.appBalance)
+  const ref = doc(collection(db, 'accountAdjustments'))
+  const batch = writeBatch(db)
+  batch.set(ref, { ...a, note: a.note.trim(), difference, date: Timestamp.fromDate(a.date), createdAt: serverTimestamp() })
+  if (difference !== 0) batch.update(doc(db, 'accounts', a.accountId), { balance: increment(difference) })
+  await batch.commit()
+  return { id: ref.id, difference }
+}
+
+/** Undoes a descuadre: the record goes and its difference comes back out of the balance (when the account still exists). */
+export async function deleteAccountAdjustment(id: string) {
+  const snap = await getDoc(doc(db, 'accountAdjustments', id))
+  if (!snap.exists()) return
+  const { accountId, difference } = snap.data() as { accountId: string; difference: number }
+  const batch = writeBatch(db)
+  batch.delete(snap.ref)
+  if (difference && (await getDoc(doc(db, 'accounts', accountId))).exists()) batch.update(doc(db, 'accounts', accountId), { balance: increment(-difference) })
+  await batch.commit()
+}
+
+export async function getAccountAdjustments(userId: string) {
+  const snap = await getDocs(query(collection(db, 'accountAdjustments'), where('userId', '==', userId)))
+  return snap.docs.map((d) => mapDoc<Record<string, unknown>>(d))
 }
 
 /** Moves money between two accounts of the user: both balances and the record of the move change together. */
@@ -1041,6 +1071,14 @@ export async function createHouseholdExpense(
   await batch.commit()
   const pendingFor = contributions.filter((c) => c.status === 'pending').map((c) => c.memberId)
   return { id: expenseRef.id, shares, pendingFor }
+}
+
+/** The account my own "Aporte a …" for this group expense came out of ('' when none): an edit starts from it. */
+export async function myContributionAccount(expenseId: string): Promise<string> {
+  const uid = auth.currentUser?.uid
+  if (!uid) return ''
+  const snap = await getDocs(query(collection(db, 'expenses'), where('userId', '==', uid), where('householdExpenseId', '==', expenseId)))
+  return (snap.docs.map((d) => d.data().accountId as string | undefined).find(Boolean)) ?? ''
 }
 
 /**

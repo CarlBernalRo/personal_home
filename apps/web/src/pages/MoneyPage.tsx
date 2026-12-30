@@ -6,7 +6,7 @@ import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { clsx } from 'clsx'
 import {
-  ArrowLeftRight, Banknote, BarChart3, Bell, CalendarDays, Heart, CalendarPlus, ChevronLeft, ChevronRight, LayoutGrid, List, PieChart, Plus, RotateCcw, Settings, ShoppingBag, Wallet, X,
+  ArrowLeftRight, Banknote, Scale, BarChart3, Bell, CalendarDays, Heart, CalendarPlus, ChevronLeft, ChevronRight, LayoutGrid, List, PieChart, Plus, RotateCcw, Settings, ShoppingBag, Wallet, X,
   CalendarClock,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
@@ -30,10 +30,10 @@ import { FIXED_DATA_CHANGED } from '@/hooks/useAutoDebits'
 import { useLayoutStore } from '@/store/layout'
 import { usePeriodStore } from '@/store/period'
 import {
-  getAccountTransfers, getAllFixedExpensePayments, getFixedExpenses, materializeAutoPayments, updateFixedExpense,
+  deleteAccountAdjustment, getAccountAdjustments, getAccountTransfers, getAllFixedExpensePayments, getFixedExpenses, materializeAutoPayments, updateFixedExpense,
 } from '@/lib/firestore'
 import {
-  PERSONAL_CATEGORIES, formatCOP, reminderDates, moveReminderDate, moveReminderSeries, moveSeriesDay, type Reminder, indexPayments, monthBounds, monthKey, periodEntries, planAutoPayments, settingsFor, shiftMonth, withAutoPayments,
+  ADJUSTMENT_CAUSES, PERSONAL_CATEGORIES, formatCOP, reminderDates, moveReminderDate, moveReminderSeries, moveSeriesDay, type Reminder, indexPayments, monthBounds, monthKey, periodEntries, planAutoPayments, settingsFor, shiftMonth, withAutoPayments,
   type DueOverride, type MonthEntry,
 } from '@/shared'
 import { SalaryPanel } from '@/components/salary/SalaryPanel'
@@ -46,6 +46,7 @@ import { FixedCalendar } from '@/components/fixed/FixedCalendar'
 import { FixedPaymentModal } from '@/components/fixed/FixedPaymentModal'
 import { ProgramExpenseModal } from '@/components/fixed/ProgramExpenseModal'
 import { TransferModal } from '@/components/fixed/TransferModal'
+import { AdjustmentModal } from '@/components/money/AdjustmentModal'
 import { STATUS_META, PROGRESS_STATES, entryAccountId, entryStatusKey, statusGroup, type StatusKey } from '@/components/fixed/status'
 import { buildExpenseRows } from '@/components/expenses/rows'
 import { ExpenseFormModal, type EditableSpend } from '@/components/money/ExpenseFormModal'
@@ -150,7 +151,11 @@ export default function MoneyPage() {
   // ── Transfers between accounts ──────────────────────────────────────────────
   const [transfers, setTransfers] = useState<any[]>([])
   const loadTransfers = () => { if (user) getAccountTransfers(user.uid).then((t) => setTransfers(t as any[])).catch(() => setTransfers([])) }
+  const [adjustments, setAdjustments] = useState<any[]>([])
+  const loadAdjustments = () => { if (user) getAccountAdjustments(user.uid).then((a) => setAdjustments(a as any[])).catch(() => setAdjustments([])) }
+  const [adjustOpen, setAdjustOpen] = useState(false)
   useEffect(loadTransfers, [user]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(loadAdjustments, [user]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Period ──────────────────────────────────────────────────────────────────
   const today = new Date()
@@ -258,6 +263,11 @@ export default function MoneyPage() {
   const progressTotal = progressParts.reduce((s, p) => s + p.value, 0)
 
   // ── Everything else that moved in the period ────────────────────────────────
+  async function undoAdjustment(id: string, difference: number) {
+    const what = difference === 0 ? 'Solo se quita el registro: el saldo no cambia.' : `La cuenta vuelve a ${difference < 0 ? 'sumar' : 'restar'} ${formatCOP(Math.abs(difference))}, como estaba antes de cuadrarla.`
+    if (!(await ask(`¿Deshacer este descuadre? ${what}`, { title: 'Deshacer descuadre' }))) return
+    try { await deleteAccountAdjustment(id); loadAdjustments(); salary.reloadAccounts(); showToast('Descuadre deshecho', 'delete') } catch { showToast('No se pudo deshacer el descuadre', 'error') }
+  }
   async function deleteIncome(id: string, concept: string) {
     if (!(await ask(`¿Eliminar el ingreso "${concept}"? La cuenta a la que llegó deja de contarlo.`, { title: 'Eliminar ingreso' }))) return
     try { await salary.removeExtra(id); showToast('Ingreso eliminado', 'delete') } catch { showToast('No se pudo eliminar el ingreso', 'error') }
@@ -318,6 +328,16 @@ export default function MoneyPage() {
       if (!inBounds(date)) continue
       out.push({ id: `tr|${t.id}`, kind: 'transfer', date, concept: t.note || 'Traslado entre cuentas', sub: 'Traslado entre cuentas', amount: t.amount, accountId: t.fromId, toAccountId: t.toId })
     }
+    for (const j of adjustments) {
+      const date = asDate(j.date)
+      if (!inBounds(date)) continue
+      const cause = ADJUSTMENT_CAUSES.find((c) => c.id === j.cause)?.label ?? 'Descuadre'
+      out.push({
+        id: `aj|${j.id}`, kind: 'adjustment', date, concept: 'Descuadre', sub: `${cause} · banco ${formatCOP(j.bankBalance)}, app ${formatCOP(j.appBalance)}`,
+        amount: j.difference, accountId: j.accountId, notes: j.note || undefined,
+        onDelete: () => undoAdjustment(j.id, j.difference),
+      })
+    }
     // each date of a reminder that falls in the period (a shared one carries its owner's face)
     for (const r of reminders) {
       const owner = user && r.userId !== user.uid ? { uid: r.userId, name: r.ownerName || 'Familiar', photo: r.ownerPhoto } : undefined
@@ -331,7 +351,7 @@ export default function MoneyPage() {
     }
     return out
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reminders, salary.salaries, salary.allExtras, salary.movesMoney, salary.personal, salary.budgets, household.abonos, householdList, transfers, bounds])
+  }, [reminders, salary.salaries, salary.allExtras, salary.movesMoney, salary.personal, salary.budgets, household.abonos, householdList, transfers, adjustments, bounds])
 
   const cashSpends = useMemo(
     () => salary.personal.flatMap((e) => {
@@ -546,6 +566,7 @@ export default function MoneyPage() {
     { label: 'Programar un pago', hint: 'Un pago único en una fecha', icon: CalendarPlus, color: flowKind('fixed').color, onClick: () => setProgramming({ editing: null }) },
     { label: 'Recordatorio', hint: 'Algo que hacer en una fecha, sin dinero', icon: Bell, color: '#cbd5e1', onClick: () => setReminderForm({ editing: null }) },
     ...(family && family.members.length > 1 ? [{ label: 'Transferir a un familiar', hint: 'Le llega para confirmarla como ingreso', icon: Heart, color: '#fb7185', onClick: () => setFamilyTransferOpen(true) }] : []),
+    ...(salary.accounts.length > 0 ? [{ label: 'Descuadre', hint: 'Cuadrar una cuenta con lo que dice el banco', icon: Scale, color: flowKind('adjustment').color, onClick: () => setAdjustOpen(true) }] : []),
     ...(salary.accounts.length > 1 ? [{ label: 'Traslado entre cuentas', hint: 'Mover dinero de una cuenta a otra', icon: ArrowLeftRight, color: flowKind('transfer').color, onClick: () => setTransferOpen(true) }] : []),
   ]
 
@@ -933,6 +954,7 @@ export default function MoneyPage() {
         onDelete={() => detailSpend && deleteSpend(detailSpend.id, !!detailSpend.variableBudgetId, detailSpend.familyTransfer)} />
       <IncomeFormModal open={incomeOpen} onClose={() => setIncomeOpen(false)} salary={salary} />
       {family && <FamilyTransferModal open={familyTransferOpen} onClose={() => setFamilyTransferOpen(false)} family={family} salary={salary} />}
+      <AdjustmentModal open={adjustOpen} onClose={() => setAdjustOpen(false)} userId={user?.uid ?? ''} accounts={salary.accounts} onDone={() => { loadAdjustments(); salary.reloadAccounts() }} />
       <TransferModal open={transferOpen} onClose={() => setTransferOpen(false)} userId={user?.uid ?? ''} accounts={salary.accounts} onDone={() => { loadTransfers(); salary.reloadAccounts() }} />
     </div>
   )

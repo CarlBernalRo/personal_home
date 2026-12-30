@@ -183,7 +183,8 @@ export async function pendingSummary(d: FormatDeps, user: Doc, ctx = new Ctx(d, 
       const salaries = (await c.d.db.query('incomes', [{ field: 'userId', op: 'EQUAL', value: c.user.id }])).filter((i) => i.kind === 'salary')
       const same = (a: Date, b: Date) => a.getUTCFullYear() === b.getFullYear() && a.getUTCMonth() === b.getMonth() && a.getUTCDate() === b.getDate()
       // incomes are stored at Colombia midnight (05:00Z): shift them into the same calendar frame as `latest`
-      if (!salaries.some((s) => same(new Date(s.date.getTime() - 5 * 3600_000), latest.date))) {
+      // a salary paid ahead of time stands for its pay day (`payDate`)
+      if (!salaries.some((s) => same(new Date((s.payDate ?? s.date).getTime() - 5 * 3600_000), latest.date))) {
         salaryLine = `• Sueldo de <b>${cop(latest.amount)}</b> del ${dayShort(latest.date)}: aún no lo has confirmado`
       }
     }

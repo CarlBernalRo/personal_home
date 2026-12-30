@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { SalaryState } from '@/hooks/useSalary'
-import { cashOnHand, projectToNextPay, salaryLedgers, topAccounts, type PayProjection } from '@/shared'
+import { cashOnHand, coveredPayDates, projectToNextPay, salaryLedgers, topAccounts, type PayProjection } from '@/shared'
 
 type PaymentIndex = Map<string, { paidAmount: number; paymentDate?: Date | string }>
 
@@ -20,7 +20,7 @@ export function usePayProjection(salary: SalaryState, expenses: any[], paymentIn
     if (computedCash === null) return null
     const cash = accounts.length > 0 ? topAccounts(accounts as any[]).reduce((sum: number, a: any) => sum + (a.balance as number), 0) : computedCash
     const ledger = currentPeriod ? salaryLedgers(periods, expenses, paymentIndex, today, extras, variable).get(currentPeriod.id) : undefined
-    const projection: PayProjection | null = projectToNextPay(cash, schedule, expenses, paymentIndex, today, ledger?.variableReserved ?? 0)
+    const projection: PayProjection | null = projectToNextPay(cash, schedule, expenses, paymentIndex, today, ledger?.variableReserved ?? 0, coveredPayDates(salaries))
     return projection ? { cash, computedCash, projection } : null
   }, [schedule, salaries, extras, spends, periods, currentPeriod, variable, expenses, paymentIndex, accounts])
 }

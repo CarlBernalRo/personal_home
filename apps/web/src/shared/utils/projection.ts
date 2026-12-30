@@ -45,8 +45,10 @@ export function projectToNextPay<E extends Parameters<typeof monthEntries>[0][nu
   payments: Map<string, { paidAmount: number }>,
   today: Date,
   reserved = 0,
+  /** Pay dates already paid ahead of time: the projection runs to the pay day after them. */
+  covered: Date[] = [],
 ): PayProjection | null {
-  const nextPay = nextPayDate(schedule, today);
+  const nextPay = nextPayDate(schedule, today, covered);
   if (!nextPay) return null;
 
   const day = startOfDay(today);

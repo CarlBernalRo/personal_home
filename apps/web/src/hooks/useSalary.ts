@@ -6,19 +6,23 @@ import { useAuthStore } from '@/store/auth'
 import { useHouseholdOwed } from '@/hooks/useHouseholdOwed'
 import { useMyHouseholds } from '@/hooks/useMyHouseholds'
 import {
-  buildCalendarPeriods, buildSalaryPeriods, isScheduleUsable, latestPayDate, monthKey, periodAt, periodModeOf,
+  buildCalendarPeriods, buildSalaryPeriods, coveredPayDates, isScheduleUsable, latestPayDate, monthKey, nextPayDate, periodAt, periodModeOf, salaryCovers,
   type ExtraIncome, type PayDate, type PaySchedule, type VariableBudget, type VariableSpend,
 } from '@/shared'
 
 interface Salary {
   id: string
   date: Date
+  /** Paid ahead of time: the pay day it stands for. */
+  payDate?: Date
   amount: number
   accountId?: string
   attachmentId?: string
 }
 
 const NO_BUDGETS: VariableBudget[] = []
+
+const asDate = (v: any): Date | undefined => (!v ? undefined : v instanceof Date ? v : typeof v.toDate === 'function' ? v.toDate() : new Date(v))
 
 const sameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
@@ -80,7 +84,7 @@ export function useSalary() {
       setSalaries(
         (incomes as any[])
           .filter((i) => i.kind === 'salary')
-          .map((i) => ({ id: i.id, date: i.date instanceof Date ? i.date : new Date(i.date), amount: i.amount, accountId: i.accountId as string | undefined, attachmentId: i.attachmentId as string | undefined })),
+          .map((i) => ({ id: i.id, date: i.date instanceof Date ? i.date : new Date(i.date), payDate: asDate(i.payDate), amount: i.amount, accountId: i.accountId as string | undefined, attachmentId: i.attachmentId as string | undefined })),
       )
       // Any other income (older ones included) is money that came in on its date
       setExtras(
@@ -123,7 +127,9 @@ export function useSalary() {
 
   // The most recent pay day that has arrived and hasn't been confirmed yet
   const latest = usable ? latestPayDate(schedule!, today) : null
-  const pending: PayDate | null = latest && !salaries.some((s) => sameDay(s.date, latest.date)) ? latest : null
+  const pending: PayDate | null = latest && !salaries.some((s) => salaryCovers(s, latest.date)) ? latest : null
+  /** The next pay day not paid yet: what a salary that arrives early stands for. */
+  const upcoming: PayDate | null = usable ? nextPayDate(schedule!, today, coveredPayDates(salaries)) : null
 
   // Where income lands unless the user says otherwise: the account chosen in their profile, else the default one
   const defaultAccount = accounts.find((a) => a.isDefault)
@@ -143,15 +149,19 @@ export function useSalary() {
     try { localStorage.setItem(`pay-account-${user?.uid}`, id) } catch { /* private mode */ }
   }
 
-  async function confirm(payDate: PayDate, amount: number, accountId: string = depositAccountId, attachmentId?: string) {
+  /** `arrived`: the day the money came in when it was paid ahead of its pay day (the period starts then). */
+  async function confirm(payDate: PayDate, amount: number, accountId: string = depositAccountId, attachmentId?: string, arrived?: Date) {
     if (!user) return
     const account = validAccount(accountId)
+    // only ahead of time changes anything: a salary confirmed on or after its pay day keeps the pay day as its date
+    const early = !!arrived && !sameDay(arrived, payDate.date) && arrived.getTime() < payDate.date.getTime()
     await addIncome({
       userId:  user.uid,
       concept: 'Sueldo',
       amount,
       month:   monthKey(payDate.date),
-      date:    payDate.date,
+      date:    early ? arrived! : payDate.date,
+      ...(early ? { payDate: payDate.date } : {}),
       kind:    'salary',
       ...(account ? { accountId: account } : {}),
       ...(attachmentId ? { attachmentId } : {}),
@@ -302,7 +312,7 @@ export function useSalary() {
     await load()
   }
 
-  return { periodMode, boundsSchedule, accounts, accountsLoaded, reloadAccounts, depositAccountId, pickAccount, rememberAccount, schedule: usable ? schedule : null, salaries, extras: countedExtras, allExtras: extras, movesMoney, budgets, spends: allSpends, variable, addBudget, updateBudget, removeBudget, removeBudgets, archiveBudgets, unarchiveBudget, registerSpend, removeSpend, personal, addPersonalExpense, editPersonalExpense, moveSpend, addExtra, removeExtra, periods, currentPeriod, pending, confirm, loading, reload: load }
+  return { upcoming, periodMode, boundsSchedule, accounts, accountsLoaded, reloadAccounts, depositAccountId, pickAccount, rememberAccount, schedule: usable ? schedule : null, salaries, extras: countedExtras, allExtras: extras, movesMoney, budgets, spends: allSpends, variable, addBudget, updateBudget, removeBudget, removeBudgets, archiveBudgets, unarchiveBudget, registerSpend, removeSpend, personal, addPersonalExpense, editPersonalExpense, moveSpend, addExtra, removeExtra, periods, currentPeriod, pending, confirm, loading, reload: load }
 }
 
 export type SalaryState = ReturnType<typeof useSalary>

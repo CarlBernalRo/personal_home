@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef } from 'react'
 import { format, startOfDay } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { clsx } from 'clsx'
-import { ArrowLeftRight, Banknote, Bell, CalendarCheck, CalendarClock, Check, ChevronRight, Home, Receipt, ShoppingBag } from 'lucide-react'
+import { ArrowLeftRight, Banknote, Bell, CalendarCheck, CalendarClock, Check, ChevronRight, Home, Receipt, Scale, ShoppingBag } from 'lucide-react'
 import {
   FIXED_EXPENSE_CATEGORIES, amountFor, entryKey, householdDebtDays, isAutoDebit, isPaused, monthKey, monthRange, periodAt, salaryLedgers, formatCOP,
   type ExtraIncome, type HouseholdDebtRow, type MonthEntry, type PeriodLedger, type SalaryPeriod, type VariableBudget, type VariableData,
@@ -19,7 +19,7 @@ import { ownPaidAmount, tagsOf, type Tag } from '@/shared'
 import { SERIES } from '@/components/dashboard/shared'
 
 /** Every kind of money movement the personal view mixes. */
-export type FlowKind = 'income' | 'fixed' | 'occasional' | 'additional' | 'household' | 'transfer' | 'reminder'
+export type FlowKind = 'income' | 'fixed' | 'occasional' | 'additional' | 'household' | 'transfer' | 'adjustment' | 'reminder'
 
 export const FLOW_KINDS: { id: FlowKind; label: string; single: string; color: string; icon: typeof Receipt }[] = [
   { id: 'income',     label: 'Ingresos',    single: 'Ingreso',    color: SERIES.income,     icon: Banknote },
@@ -28,6 +28,7 @@ export const FLOW_KINDS: { id: FlowKind; label: string; single: string; color: s
   { id: 'additional', label: 'Adicionales', single: 'Adicional', color: SERIES.additional, icon: ShoppingBag },
   { id: 'household',  label: 'Cuentas compartidas',       single: 'Abono grupo',       color: SERIES.household,  icon: Home },
   { id: 'transfer',   label: 'Traslados',   single: 'Traslado',   color: '#84cc16',         icon: ArrowLeftRight },
+  { id: 'adjustment', label: 'Descuadres',  single: 'Descuadre',  color: '#f472b6',         icon: Scale },
   { id: 'reminder',   label: 'Recordatorios', single: 'Recordatorio', color: '#cbd5e1',       icon: Bell },
 ]
 export const flowKind = (id: FlowKind) => FLOW_KINDS.find((k) => k.id === id)!
@@ -98,7 +99,7 @@ const shortMonth = (m: string) => {
 
 /** Day key of the fixed expenses that have no date: they go last. */
 const NO_DAY = Number.MAX_SAFE_INTEGER
-const ORDER: FlowItem['kind'][] = ['reminder', 'income', 'occasional', 'additional', 'household', 'transfer']
+const ORDER: FlowItem['kind'][] = ['reminder', 'income', 'occasional', 'additional', 'household', 'transfer', 'adjustment']
 
 /**
  * The whole pay period in one vertical timeline, newest first: incomes, fixed expenses (with their payment

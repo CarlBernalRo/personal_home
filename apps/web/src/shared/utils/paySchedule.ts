@@ -58,11 +58,23 @@ export function latestPayDate(schedule: PaySchedule, today: Date): PayDate | nul
   return found[found.length - 1] ?? null;
 }
 
-/** First scheduled pay date strictly after `after`. */
-export function nextPayDate(schedule: PaySchedule, after: Date): PayDate | null {
+/**
+ * First scheduled pay date strictly after `after`. `covered` are pay dates already paid ahead of time (a salary that
+ * arrived early): they are skipped, so the next one is the pay day after them.
+ */
+export function nextPayDate(schedule: PaySchedule, after: Date, covered: Date[] = []): PayDate | null {
   const from = new Date(startOfDay(after).getTime() + DAY_MS);
-  return payDatesBetween(schedule, from, new Date(from.getTime() + 70 * DAY_MS))[0] ?? null;
+  const done = new Set(covered.map((d) => startOfDay(d).getTime()));
+  return payDatesBetween(schedule, from, new Date(from.getTime() + 100 * DAY_MS)).find((p) => !done.has(startOfDay(p.date).getTime())) ?? null;
 }
+
+/** The pay dates that salaries paid ahead of time stand for. */
+export const coveredPayDates = (salaries: { payDate?: Date | null }[]): Date[] =>
+  salaries.map((s) => s.payDate).filter((d): d is Date => d instanceof Date && !isNaN(d.getTime()));
+
+/** Whether a confirmed salary stands for this pay day: paid on it, or paid ahead of time for it. */
+export const salaryCovers = (s: { date: Date; payDate?: Date | null }, payDay: Date): boolean =>
+  startOfDay(s.payDate ?? s.date).getTime() === startOfDay(payDay).getTime();
 
 export function isScheduleUsable(schedule: PaySchedule | null | undefined): schedule is PaySchedule {
   return !!schedule && schedule.rules.length > 0;
@@ -80,16 +92,19 @@ export interface SalaryPeriod {
 }
 
 export function buildSalaryPeriods(
-  salaries: { id: string; date: Date; amount: number }[],
+  salaries: { id: string; date: Date; amount: number; payDate?: Date | null }[],
   schedule: PaySchedule,
 ): SalaryPeriod[] {
   const sorted = [...salaries].sort((a, b) => a.date.getTime() - b.date.getTime());
   return sorted.map((s, i) => {
+    // a salary paid early starts its period the day it arrived, and runs to the pay day after the one it stands for
     const start = startOfDay(s.date);
-    const scheduled = nextPayDate(schedule, start)?.date;
+    const scheduled = nextPayDate(schedule, s.payDate ?? start)?.date;
     const nextConfirmed = sorted[i + 1] ? startOfDay(sorted[i + 1].date) : undefined;
-    const end = [scheduled, nextConfirmed].filter((d): d is Date => !!d)
-      .sort((a, b) => a.getTime() - b.getTime())[0] ?? new Date(start.getTime() + 31 * DAY_MS);
+    // periods never leave a gap: one runs until the next salary actually arrives (early or late), so a day between the
+    // scheduled pay day and a late payment still belongs to the period living on the previous salary. Only the last one
+    // ends on the schedule, since what comes next isn't known yet.
+    const end = nextConfirmed ?? scheduled ?? new Date(start.getTime() + 31 * DAY_MS);
     return { id: s.id, start, end, amount: s.amount };
   });
 }

@@ -13,7 +13,7 @@ import { AccountSelect } from '@/components/ui/AccountSelect'
 import { AttachmentPicker } from '@/components/pending/AttachmentPicker'
 import { Button } from '@/components/ui/Button'
 import { useToast } from '@/components/ui/Toast'
-import { createHouseholdExpense, deleteHouseholdExpense, notifyHouseholdMembers } from '@/lib/firestore'
+import { createHouseholdExpense, deleteHouseholdExpense, myContributionAccount, notifyHouseholdMembers } from '@/lib/firestore'
 import { toDate } from './ledger'
 import { saveAttachment } from '@/lib/attachments'
 import { formatCOP, resolveExpenseShares, settleExpenseContributions, SplitValidationError, HOUSEHOLD_DEBT_CATEGORIES } from '@/shared'
@@ -145,6 +145,11 @@ export function HouseholdExpenseModal({ open, onClose, householdId, members, gue
       mode === 'percentage' ? String(total > 0 ? Math.round((s.amount / total) * 10000) / 100 : 0) : mode === 'fixed' ? String(s.amount) : '',
     ])))
     setStep(1)
+    // the account my part came out of, so correcting the expense keeps it (or lets me set it) instead of starting blank
+    let live = true
+    setPayerAccountId('')
+    if (editing.id) myContributionAccount(editing.id as string).then((id) => { if (live) setPayerAccountId(id) }).catch(() => {})
+    return () => { live = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, editing])
 
