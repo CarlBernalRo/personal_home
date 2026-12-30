@@ -290,7 +290,7 @@ export default function FinancesPage() {
                 {mains.map((a: any) => (
                   <li key={a.id} className="flex items-center gap-1.5">
                     <span className="h-2.5 w-2.5 rounded-full ring-1 ring-on/50" style={{ backgroundColor: a.color ?? '#ffb020' }} aria-hidden="true" />
-                    {a.name} · {(() => { const v = positive > 0 ? (Math.max(0, a.balance) / positive) * 100 : 0; return v > 0 && v < 1 ? '<1' : Math.round(v) })()}%
+                    {a.name} · {sharePct(positive > 0 ? (Math.max(0, a.balance) / positive) * 100 : 0)}
                   </li>
                 ))}
               </ul>
@@ -603,4 +603,17 @@ export default function FinancesPage() {
       </Modal>
     </div>
   )
+}
+
+/**
+ * A share of the total for the legend. Whole numbers when that is honest; one decimal when rounding would lie
+ * (99,5 % shown as 100 % beside another account, or 0,5 % shown as 0 %), so the shares never read as more than 100 %.
+ */
+function sharePct(v: number): string {
+  if (v <= 0) return '0 %'
+  const r = Math.round(v)
+  const exact = Math.abs(v - r) < 0.05
+  const tight = v < 10 || v > 90
+  const t = !exact && (tight || r === 0 || r === 100) ? (Math.round(v * 10) / 10).toLocaleString('es-CO', { maximumFractionDigits: 1 }) : String(r)
+  return `${t === '0' ? '<0,1' : t} %`
 }
