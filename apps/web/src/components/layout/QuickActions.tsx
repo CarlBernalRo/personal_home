@@ -119,12 +119,11 @@ export function RegisterButton() {
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-keyshortcuts="N"
-        title="Registrar (N)"
+        title="Registrar (atajo de teclado: N)"
         className="inline-flex h-10 flex-shrink-0 items-center gap-2 rounded-full bg-[image:var(--grad-hero)] pl-3 pr-4 text-sm font-bold text-on shadow-[0_8px_22px_-8px_rgb(214_31_105/0.7)] transition hover:brightness-110 active:scale-[0.97]"
       >
         <Plus size={18} strokeWidth={2.6} aria-hidden="true" />
         Registrar
-        <kbd className="ml-0.5 hidden rounded-md bg-black/20 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-on xl:inline">N</kbd>
       </button>
       {open && <RegisterSheet onClose={() => setOpen(false)} />}
     </>

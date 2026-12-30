@@ -259,22 +259,20 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
   }
 
   const marker = (
-    <li ref={todayRef} className="relative scroll-mt-24 pl-9 py-1 lg:scroll-mt-2">
-      <span className="absolute left-[7px] top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-brand-400 ring-4 ring-brand-400/20" />
-      <span className="text-[11px] font-bold text-brand-300">
+    <li ref={todayRef} className="relative flex scroll-mt-24 items-center gap-3 py-1 lg:scroll-mt-2">
+      <span className="whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold text-on" style={{ background: 'var(--grad-hero)' }}>
         Hoy · {format(today, "d 'de' MMMM", { locale: es })}
       </span>
+      <span className="h-0.5 flex-1 rounded-full opacity-70" style={{ background: 'var(--grad-hero)' }} aria-hidden="true" />
     </li>
   )
 
   return (
-    <div className="bg-s1 border border-white/10 notch-sm p-3 sm:p-5">
-      <ol className="stagger relative space-y-3">
-        <span className="absolute left-[11px] top-2 bottom-2 w-px bg-white/15" aria-hidden />
+    <div className="p-1 sm:p-2">
+      <ol className="stagger relative space-y-5">
 
         {top && !filtering && (
-          <li className="relative pl-9">
-            <span className="absolute left-0 top-1 w-6 h-6 rounded-full border-2 border-amber-400 bg-s1" />
+          <li className="relative">
             {top}
           </li>
         )}
@@ -292,16 +290,39 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
           return (
             <Fragment key={day}>
               {markerBefore === day && marker}
-              <li className="relative pl-9">
-                <span className={`absolute left-0 top-1 w-6 h-6 rounded-full flex items-center justify-center border-2 bg-s1${fixed.some((e) => ['arrears', 'overdue'].includes(entryStatusKey(e))) ? ' sched-alert' : ''}`} style={{ borderColor: nodeColor, '--alert': 'rgba(244,63,94,0.6)' } as React.CSSProperties}>
-                  <span className="text-[10px] font-mono font-bold text-white">{date ? date.getDate() : '·'}</span>
-                </span>
+              <li className="relative grid grid-cols-[3.5rem_1fr] gap-3 sm:grid-cols-[4.25rem_1fr] sm:gap-4">
+                {/* the day as a tile: today in the brand gradient, days to come dashed, the top band in the colour of its most urgent item */}
+                {(() => {
+                  const isToday = !!date && date.toDateString() === today.toDateString()
+                  const ahead = !!date && date > today && !isToday
+                  return (
+                    <div
+                      className={clsx('sticky top-2 flex h-fit flex-col items-center overflow-hidden rounded-2xl pb-2 text-center',
+                        isToday ? 'text-on shadow-card' : ahead ? 'border-2 border-dashed border-line text-t2' : 'border border-line bg-s1 text-t1',
+                        fixed.some((e) => ['arrears', 'overdue'].includes(entryStatusKey(e))) && 'sched-alert')}
+                      style={{ ...(isToday ? { background: 'var(--grad-hero)' } : {}), '--alert': 'rgba(244,63,94,0.6)' } as React.CSSProperties}
+                    >
+                      <span className="h-1.5 w-full" style={{ backgroundColor: isToday ? 'transparent' : nodeColor }} aria-hidden="true" />
+                      <span className="mt-1 text-[11px] font-semibold first-letter:uppercase">{date ? format(date, 'EEE', { locale: es }).replace('.', '') : 'Sin'}</span>
+                      <span className="font-display text-2xl font-bold leading-none">{date ? date.getDate() : '·'}</span>
+                      <span className="text-[11px] font-semibold">{date ? format(date, 'MMM', { locale: es }).replace('.', '') : 'día'}</span>
+                    </div>
+                  )
+                })()}
 
-                <p className="text-[11px] text-t2 first-letter:uppercase mb-1.5">
-                  {date ? format(date, "EEEE d 'de' MMMM", { locale: es }) : 'Sin día de pago definido'}
-                </p>
+                <div className="min-w-0">
+                <div className="mb-2 flex items-baseline justify-between gap-3">
+                  <p className="text-xs font-semibold text-t2 first-letter:uppercase">
+                    {date ? format(date, "EEEE d 'de' MMMM", { locale: es }) : 'Sin día de pago definido'}
+                  </p>
+                  {moved > 0 && (
+                    <p className="whitespace-nowrap text-xs text-t3">
+                      {moved} {moved === 1 ? 'movimiento' : 'movimientos'} · <span className={clsx('font-display font-bold', net >= 0 ? 'text-pos' : 'text-t1')}>{net >= 0 ? '+' : '−'}{formatCOP(Math.abs(net))}</span>
+                    </p>
+                  )}
+                </div>
 
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   {(linkedDays.get(day) ?? []).map(({ b, rows }) => (
                     <HouseholdDebtCard
                       key={b.id}
@@ -386,11 +407,7 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
                   {flows.filter((f) => f.kind !== 'income' && f.kind !== 'reminder').map((f) => <FlowRow key={f.id} item={f} accounts={accounts} onOpen={() => onOpenItem(f)} tags={tags} />)}
                 </div>
 
-                {moved > 1 && (
-                  <p className="max-lg:hidden text-[10px] font-mono text-t2 mt-1">
-                    neto del día {net >= 0 ? '+' : '−'}{formatCOP(Math.abs(net))}
-                  </p>
-                )}
+                </div>
               </li>
             </Fragment>
           )

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mi dinero · tres propuestas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg:#140b24; --s1:#1e1236; --s2:#2a1a4a; --s3:#36235c; --line:#3a2766;
+    --t1:#fbf7ff; --t2:#d9cdef; --t3:#b8a8d6;
+    --acc:#7c3aed; --accfg:#c4a8ff; --hot:#d61f69; --hotfg:#ff7ab6; --sun:#ffb020; --coral:#ff7a59;
+    --pos:#b6f36a; --danger:#ff8a8a; --info:#7cc7ff;
+    --hero: linear-gradient(120deg,#7c3aed,#b4239a 55%,#d61f69);
+    --warm: linear-gradient(120deg,#ffb020,#ff7a59);
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Manrope,system-ui,sans-serif; background:#0d0718; color:var(--t1); }
+  h1,h2,h3,.d { font-family:Unbounded,sans-serif; margin:0; }
+  .wrap { max-width:1280px; margin:0 auto; padding:40px 24px 80px; }
+  .intro { color:var(--t2); max-width:70ch; line-height:1.55; }
+  .opt { margin-top:56px; }
+  .tag { display:inline-block; padding:4px 12px; border-radius:999px; background:var(--s2); color:var(--accfg); font-weight:800; font-size:12px; }
+  .opt > h2 { font-size:26px; margin:10px 0 4px; }
+  .opt > p { color:var(--t2); margin:0 0 18px; max-width:80ch; line-height:1.5; }
+  .frame { background:var(--bg); border:1px solid var(--line); border-radius:28px; padding:24px; overflow:hidden; position:relative; }
+  .frame::before { content:""; position:absolute; inset:-30% 40% auto -10%; height:480px; background:radial-gradient(closest-side,#7c3aed44,transparent); pointer-events:none; }
+  .row { display:flex; gap:16px; }
+  .card { background:var(--s1); border:1px solid var(--line); border-radius:22px; padding:18px; position:relative; }
+  .muted { color:var(--t2); } .faint { color:var(--t3); }
+  .num { font-family:Unbounded,sans-serif; font-weight:700; font-variant-numeric:tabular-nums; }
+  .pill { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; font-size:11px; font-weight:800; }
+  .top { display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:18px; position:relative; }
+  .nav { display:flex; gap:8px; align-items:center; }
+  .btn { background:var(--s2); border:1px solid var(--line); color:var(--t1); border-radius:999px; padding:8px 14px; font-weight:700; font-size:13px; }
+  .btn.p { background:var(--hero); border:0; }
+  /* A */
+  .river { position:relative; background:var(--s1); border:1px solid var(--line); border-radius:26px; padding:20px 20px 8px; }
+  .river .big { font-size:44px; }
+  .bubble { position:absolute; transform:translate(-50%,-100%); background:var(--s2); border:1px solid var(--line); border-radius:12px; padding:6px 10px; font-size:11px; white-space:nowrap; }
+  .bubble b { display:block; font-family:Unbounded; font-size:13px; }
+  .days { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:16px; }
+  .day h4 { margin:0 0 8px; font-size:13px; color:var(--t2); font-weight:800; }
+  .mv { display:flex; align-items:center; gap:10px; padding:10px; border-radius:14px; background:var(--s2); margin-bottom:8px; }
+  .ic { width:34px; height:34px; border-radius:10px; display:grid; place-items:center; font-weight:800; flex-shrink:0; }
+  .mv .n { flex:1; min-width:0; } .mv .n b { display:block; font-size:13px; } .mv .n span { font-size:11px; color:var(--t3); }
+  .mv .a { font-family:Unbounded; font-weight:700; font-size:13px; }
+  /* B */
+  .cal { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+  .cal .h { font-size:11px; color:var(--t3); text-align:center; font-weight:800; }
+  .cell { aspect-ratio:1.15; border-radius:14px; padding:7px; font-size:11px; display:flex; flex-direction:column; justify-content:space-between; border:1px solid transparent; }
+  .cell .dn { font-weight:800; font-size:12px; }
+  .cell .v { font-family:Unbounded; font-weight:700; font-size:10.5px; }
+  .cell.sel { outline:3px solid #fff; outline-offset:-3px; }
+  .dots { display:flex; gap:3px; } .dots i { width:6px; height:6px; border-radius:50%; background:var(--sun); display:block; }
+  /* C */
+  .env { border-radius:24px; padding:18px; position:relative; overflow:hidden; min-height:230px; display:flex; flex-direction:column; justify-content:space-between; }
+  .env .flap { position:absolute; inset:0 0 auto 0; height:64px; clip-path:polygon(0 0,100% 0,50% 100%); opacity:.35; }
+  .fill { position:absolute; left:0; right:0; bottom:0; opacity:.22; }
+  .env > * { position:relative; }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--t2); }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:-1px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 style="font-size:34px">Mi dinero · tres propuestas</h1>
+  <p class="intro">Las tres usan tus datos del período 29 dic – 28 ene. Cada una cambia la idea central de la pantalla, no solo su aspecto. Elige una (o mezcla partes) y la construyo en la app.</p>
+
+  <!-- ───────────── A ───────────── -->
+  <section class="opt">
+    <span class="tag">Propuesta A</span>
+    <h2>El río del mes</h2>
+    <p>La pantalla abre con <b>tu saldo dibujado día a día</b>: lo que ya pasó en línea sólida y lo que viene (los fijos programados) en línea punteada, hasta el próximo sueldo. Cada caída tiene su nombre. Debajo, los movimientos en columnas por día. Responde «¿cómo se mueve mi plata y dónde se cae?».</p>
+    <div class="frame">
+      <div class="top">
+        <div><h3 style="font-size:24px">Mi dinero</h3><span class="muted" style="font-size:13px">29 dic – 28 ene · día 2 de 31</span></div>
+        <div class="nav"><span class="btn">‹</span><span class="btn">Enero 2027</span><span class="btn">›</span><span class="btn p">+ Registrar</span></div>
+      </div>
+      <div class="river">
+        <div class="row" style="justify-content:space-between;align-items:flex-start">
+          <div><span class="muted" style="font-size:13px;font-weight:700">Hoy tienes</span><div class="num big">$2.824.185</div><span class="faint" style="font-size:12px">Llegarías al 29 ene con <b style="color:var(--danger)">−$64.664</b></span></div>
+          <div class="legend"><span><i style="background:#c4a8ff"></i>Saldo real</span><span><i style="background:#ffb020"></i>Proyección con fijos</span><span><i style="background:#ff7a59"></i>Hoy</span></div>
+        </div>
+        <div style="position:relative;height:250px;margin-top:34px">
+          <svg viewBox="0 0 1000 250" preserveAspectRatio="none" style="width:100%;height:100%">
+            <defs><linearGradient id="ga" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c4a8ff" stop-opacity=".55"/><stop offset="1" stop-color="#c4a8ff" stop-opacity="0"/></linearGradient>
+            <linearGradient id="gb" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffb020" stop-opacity=".28"/><stop offset="1" stop-color="#ffb020" stop-opacity="0"/></linearGradient></defs>
+            <line x1="0" x2="1000" y1="232" y2="232" stroke="#3a2766"/>
+            <path d="M0,214 L22,214 L22,40 L45,40 L45,72 L48,74 L60,74 L60,74 Z" fill="none"/>
+            <path d="M0,214 L22,214 L22,30 L50,30 L50,98 L64,98 L64,98 L64,232 L0,232 Z" fill="url(#ga)"/>
+            <path d="M0,214 L22,214 L22,30 L50,30 L50,98 L64,98" fill="none" stroke="#c4a8ff" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M64,98 L96,98 L96,196 L130,196 L130,200 L300,200 L300,206 L520,206 L520,214 L1000,226" fill="none" stroke="#ffb020" stroke-width="3" stroke-dasharray="8 7"/>
+            <path d="M64,98 L96,98 L96,196 L130,196 L130,200 L300,200 L300,206 L520,206 L520,214 L1000,226 L1000,232 L64,232 Z" fill="url(#gb)"/>
+            <line x1="64" x2="64" y1="10" y2="232" stroke="#ff7a59" stroke-width="2"/>
+            <circle cx="22" cy="30" r="7" fill="#b6f36a"/><circle cx="50" cy="98" r="7" fill="#ff7ab6"/><circle cx="96" cy="196" r="8" fill="#ffb020"/><circle cx="1000" cy="226" r="7" fill="#ff8a8a"/>
+          </svg>
+          <div class="bubble" style="left:4%;top:18%;transform:translate(0,-100%)"><b style="color:var(--pos)">+$2.812.136</b>Sueldo · 29 dic</div>
+          <div class="bubble" style="left:11%;top:44%;transform:translate(0,-100%)"><b style="color:var(--hotfg)">−$1.046.849</b>Agora Living · hoy</div>
+          <div class="bubble" style="left:16%;top:74%;transform:translate(0,-100%)"><b style="color:var(--sun)">−$1.441.000</b>1 ene · 5 fijos</div>
+          <div class="bubble" style="left:93%;top:86%"><b style="color:var(--danger)">−$64.664</b>29 ene</div>
+        </div>
+        <div class="row faint" style="justify-content:space-between;font-size:11px;padding:4px 0 8px"><span>29 dic</span><span>5 ene</span><span>12 ene</span><span>19 ene</span><span>28 ene</span></div>
+      </div>
+      <div class="days">
+        <div class="day"><h4>Hoy · miércoles 30</h4>
+          <div class="mv"><span class="ic" style="background:#7cc7ff22;color:var(--info)">▤</span><span class="n"><b>Agora Living · cuota</b><span>Fijo · por vencer</span></span><span class="a">−$1.046.849</span></div>
+          <div class="mv"><span class="ic" style="background:#ff7ab622;color:var(--hotfg)">⚖</span><span class="n"><b>Descuadre</b><span>No sé por qué</span></span><span class="a">−$17.613</span></div>
+        </div>
+        <div class="day"><h4>Martes 29</h4>
+          <div class="mv"><span class="ic" style="background:#b6f36a22;color:var(--pos)">$</span><span class="n"><b>Sueldo</b><span>Ingreso</span></span><span class="a" style="color:var(--pos)">+$2.812.136</span></div>
+          <div class="mv"><span class="ic" style="background:#ff7a5922;color:var(--coral)">◧</span><span class="n"><b>BOSI Paseo Villa del Río</b><span>Adicional</span></span><span class="a">−$199.900</span></div>
+          <div class="mv"><span class="ic" style="background:#ff7a5922;color:var(--coral)">◧</span><span class="n"><b>Puppis El Paseo</b><span>Adicional</span></span><span class="a">−$19.900</span></div>
+        </div>
+        <div class="day"><h4>Viene · jueves 1 ene</h4>
+          <div class="mv" style="border:1px dashed var(--sun);background:transparent"><span class="ic" style="background:#ffb02022;color:var(--sun)">5</span><span class="n"><b>5 fijos programados</b><span>Aporte apto, arriendo mamá, moto…</span></span><span class="a">−$1.441.000</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────── B ───────────── -->
+  <section class="opt">
+    <span class="tag">Propuesta B</span>
+    <h2>El mes de un vistazo</h2>
+    <p>Un <b>calendario de calor</b> ocupa la pantalla: cada día muestra cuánto entró o salió, con más color donde más se movió, y puntos ámbar donde vence un fijo. Tocas un día y a la derecha aparece su detalle. Responde «¿qué días se me va la plata?».</p>
+    <div class="frame">
+      <div class="top">
+        <div><h3 style="font-size:24px">Mi dinero</h3><span class="muted" style="font-size:13px">29 dic – 28 ene</span></div>
+        <div class="nav"><span class="btn">‹</span><span class="btn">Enero 2027</span><span class="btn">›</span><span class="btn p">+ Registrar</span></div>
+      </div>
+      <div class="row" style="align-items:stretch">
+        <div class="card" style="flex:1.6">
+          <div class="row" style="gap:28px;margin-bottom:14px">
+            <div><span class="muted" style="font-size:12px">Entró</span><div class="num" style="font-size:22px;color:var(--pos)">+$2.812.136</div></div>
+            <div><span class="muted" style="font-size:12px">Salió</span><div class="num" style="font-size:22px">−$1.284.262</div></div>
+            <div><span class="muted" style="font-size:12px">Falta por pagar</span><div class="num" style="font-size:22px;color:var(--sun)">$1.761.849</div></div>
+          </div>
+          <div class="cal">
+            <div class="h">L</div><div class="h">M</div><div class="h">M</div><div class="h">J</div><div class="h">V</div><div class="h">S</div><div class="h">D</div>
+            <div class="cell" style="background:var(--s2);opacity:.35"><span class="dn">28</span></div>
+            <div class="cell" style="background:linear-gradient(135deg,#4d7c0f,#65a30d)"><span class="dn">29</span><span class="v">+2,6M</span></div>
+            <div class="cell sel" style="background:linear-gradient(135deg,#be185d,#d61f69)"><span class="dn">30 · hoy</span><span class="v">−1,06M</span></div>
+            <div class="cell" style="background:var(--s2)"><span class="dn">31</span></div>
+            <div class="cell" style="background:var(--s2);border-color:var(--sun)"><span class="dn">1</span><div class="dots"><i></i><i></i><i></i><i></i><i></i></div></div>
+            <div class="cell" style="background:var(--s2);border-color:var(--sun)"><span class="dn">2</span><div class="dots"><i></i></div></div>
+            <div class="cell" style="background:var(--s2)"><span class="dn">3</span></div>
+            <div class="cell" style="background:var(--s2)"><span class="dn">4</span></div><div class="cell" style="background:var(--s2)"><span class="dn">5</span></div><div class="cell" style="background:var(--s2);border-color:var(--sun)"><span class="dn">6</span><div class="dots"><i></i></div></div><div class="cell" style="background:var(--s2)"><span class="dn">7</span></div><div class="cell" style="background:var(--s2)"><span class="dn">8</span></div><div class="cell" style="background:var(--s2)"><span class="dn">9</span></div><div class="cell" style="background:var(--s2)"><span class="dn">10</span></div>
+            <div class="cell" style="background:var(--s2)"><span class="dn">11</span></div><div class="cell" style="background:var(--s2)"><span class="dn">12</span></div><div class="cell" style="background:var(--s2)"><span class="dn">13</span></div><div class="cell" style="background:var(--s2);border-color:var(--sun)"><span class="dn">14</span><div class="dots"><i></i><i></i></div></div><div class="cell" style="background:var(--s2)"><span class="dn">15</span></div><div class="cell" style="background:var(--s2)"><span class="dn">16</span></div><div class="cell" style="background:var(--s2)"><span class="dn">17</span></div>
+          </div>
+          <p class="faint" style="font-size:11px;margin:10px 0 0">Verde: entró más de lo que salió · Rosa: salió más · Borde ámbar: vence un fijo</p>
+        </div>
+        <div class="card" style="flex:1">
+          <span class="pill" style="background:#d61f6933;color:var(--hotfg)">Miércoles 30 · hoy</span>
+          <div class="num" style="font-size:30px;margin:10px 0 2px">−$1.064.462</div>
+          <span class="muted" style="font-size:12px">2 movimientos</span>
+          <div style="margin-top:14px">
+            <div class="mv"><span class="ic" style="background:#7cc7ff22;color:var(--info)">▤</span><span class="n"><b>Agora Living · cuota</b><span>Fijo · por vencer</span></span><span class="a">−$1.046.849</span></div>
+            <div class="mv"><span class="ic" style="background:#ff7ab622;color:var(--hotfg)">⚖</span><span class="n"><b>Descuadre</b><span>No sé por qué</span></span><span class="a">−$17.613</span></div>
+            <div class="mv" style="opacity:.6"><span class="ic" style="background:var(--s3)">🔔</span><span class="n"><b>Cita endocrinología</b><span>Recordatorio · hecho</span></span></div>
+          </div>
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><span class="muted" style="font-size:12px">Mañana: nada · <b style="color:var(--sun)">Jueves 1: 5 fijos, $1.441.000</b></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────── C ───────────── -->
+  <section class="opt">
+    <span class="tag">Propuesta C</span>
+    <h2>Los sobres del sueldo</h2>
+    <p>El sueldo se reparte en <b>sobres</b> que se van vaciando: Fijos, Adicionales, Ocasionales y Libre. Cada sobre dice cuánto tenía, cuánto queda y se llena de color según lo gastado; tocarlo abre sus movimientos. Responde «¿cuánto me queda para cada cosa?».</p>
+    <div class="frame">
+      <div class="top">
+        <div><h3 style="font-size:24px">Mi dinero</h3><span class="muted" style="font-size:13px">Sueldo de $3.106.929 (con arrastre) · 29 dic – 28 ene</span></div>
+        <div class="nav"><span class="btn">‹</span><span class="btn">Enero 2027</span><span class="btn">›</span><span class="btn p">+ Registrar</span></div>
+      </div>
+      <div class="row" style="align-items:stretch">
+        <div class="env" style="flex:1.4;background:linear-gradient(160deg,#1e3a8a,#312e81)">
+          <span class="flap" style="background:#7cc7ff"></span><span class="fill" style="height:2%;background:#7cc7ff"></span>
+          <div style="margin-top:40px"><span class="pill" style="background:#7cc7ff33;color:var(--info)">0 de 10 pagados</span><h3 style="font-size:18px;margin-top:8px">Fijos</h3></div>
+          <div><div class="num" style="font-size:30px">$2.808.849</div><span class="muted" style="font-size:12px">por pagar · el más próximo: Agora Living, hoy</span></div>
+        </div>
+        <div class="env" style="flex:1;background:linear-gradient(160deg,#9a3412,#7c2d12)">
+          <span class="flap" style="background:#ff7a59"></span><span class="fill" style="height:100%;background:#ff7a59"></span>
+          <div style="margin-top:40px"><span class="pill" style="background:#ff7a5944;color:#ffd0c2">sin presupuesto</span><h3 style="font-size:18px;margin-top:8px">Adicionales</h3></div>
+          <div><div class="num" style="font-size:30px">−$219.800</div><span class="muted" style="font-size:12px">2 compras · BOSI, Puppis</span></div>
+        </div>
+        <div class="env" style="flex:1;background:linear-gradient(160deg,#6b21a8,#581c87);border:2px dashed #e9d5ff66">
+          <span class="flap" style="background:#e9d5ff"></span><span class="fill" style="height:0%;background:#e9d5ff"></span>
+          <div style="margin-top:40px"><span class="pill" style="background:#e9d5ff33;color:#f3e8ff">reservado</span><h3 style="font-size:18px;margin-top:8px">Ocasionales</h3></div>
+          <div><div class="num" style="font-size:30px">$80.000</div><span class="muted" style="font-size:12px">Gasolina · sin usar</span></div>
+        </div>
+        <div class="env" style="flex:1;background:var(--hero)">
+          <span class="flap" style="background:#fff"></span>
+          <div style="margin-top:40px"><span class="pill" style="background:#ffffff33">te falta</span><h3 style="font-size:18px;margin-top:8px">Libre</h3></div>
+          <div><div class="num" style="font-size:30px">−$1.720</div><span style="font-size:12px;color:#ffffffcc">para cerrar el período</span></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px"><b>Movimientos del sobre <span style="color:var(--coral)">Adicionales</span></b><span class="faint" style="font-size:12px">Toca otro sobre para cambiar</span></div>
+        <div class="row">
+          <div class="mv" style="flex:1"><span class="ic" style="background:#ff7a5922;color:var(--coral)">◧</span><span class="n"><b>BOSI Paseo Villa del Río (Guantes)</b><span>29 dic · Cuenta Davivienda</span></span><span class="a">−$199.900</span></div>
+          <div class="mv" style="flex:1"><span class="ic" style="background:#ff7a5922;color:var(--coral)">◧</span><span class="n"><b>Puppis El Paseo</b><span>29 dic · Cuenta Davivienda</span></span><span class="a">−$19.900</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

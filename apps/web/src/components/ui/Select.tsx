@@ -135,7 +135,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
 
     return (
       <div className="flex flex-col gap-1">
-        {label && <label className="text-sm font-medium text-gray-700">{label}</label>}
+        {label && <label className="text-sm font-medium text-t1">{label}</label>}
         <div className="relative">
           <select ref={setRefs} className="sr-only" tabIndex={-1} aria-hidden="true" {...props}>
             {options.map((o) => (
@@ -152,12 +152,11 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             aria-expanded={open}
             aria-label={label}
             className={clsx(
-              'w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-left outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100 bg-white',
+              'w-full rounded-xl border border-line bg-s2 px-3 py-2.5 text-sm text-left text-t1 outline-none transition focus:border-acc focus:ring-2 focus:ring-acc/30',
               'flex items-center justify-between gap-2 disabled:opacity-60',
               error && 'border-red-400',
               className,
             )}
-            style={{ backgroundColor: '#1f2445', borderColor: error ? undefined : 'rgba(52,160,164,0.25)', color: '#f0fae8' }}
           >
             <span className="min-w-0 truncate">{selected?.label ?? ''}</span>
             <ChevronDown size={16} className={clsx('flex-shrink-0 text-t2 transition-transform', open && 'rotate-180')} aria-hidden="true" />
