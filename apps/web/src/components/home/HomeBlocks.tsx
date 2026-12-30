@@ -129,9 +129,9 @@ export function FreeHero({ data }: { data: DashboardData }) {
     { k: 'Hoy en tus cuentas', v: outlook.cash, sign: '' },
     { k: 'Fijos por pagar', v: proj.pendingTotal, sign: '−', sub: `${proj.outflows.length} ${proj.outflows.length === 1 ? 'pago' : 'pagos'}${shared.length ? ` · ${shared.length} compartido${shared.length === 1 ? '' : 's'}` : ''}` },
     ...(proj.reserved > 0 ? [{ k: 'Reservado', v: proj.reserved, sign: '−' as const, sub: 'ocasionales y deudas en grupos' }] : []),
-    ...(proj.debtsTotal > 0 ? [{ k: 'Debes en tus grupos', v: proj.debtsTotal, sign: '−' as const, sub: 'sin reservar' }] : []),
-    ...(proj.returnsTotal > 0 ? [{ k: 'Te devuelven de fijos compartidos', v: proj.returnsTotal, sign: '+' as const, sub: shared.map((o) => o.concept).join(', ') }] : []),
-    ...(proj.receivablesTotal > 0 ? [{ k: 'Te deben en tus grupos', v: proj.receivablesTotal, sign: '+' as const, sub: proj.inflows.filter((i) => i.kind === 'receivable').map((i) => i.concept).join(', ') }] : []),
+    ...(proj.debtsTotal > 0 ? [{ k: 'Lo que debes en tus grupos', v: proj.debtsTotal, sign: '−' as const, sub: 'aún sin reservar' }] : []),
+    ...(proj.returnsTotal > 0 ? [{ k: 'Te devuelven su parte de los fijos compartidos', v: proj.returnsTotal, sign: '+' as const, sub: `pagas tú todo y te devuelven el resto: ${shared.map((o) => o.concept).join(', ')}` }] : []),
+    ...(proj.receivablesTotal > 0 ? [{ k: 'Lo que ya te deben en tus grupos', v: proj.receivablesTotal, sign: '+' as const, sub: proj.inflows.filter((i) => i.kind === 'receivable').map((i) => i.concept).join(', ') }] : []),
   ] : []
   const expected = proj ? proj.returnsTotal + proj.receivablesTotal : 0
   const perDay = daysToPay ? end / daysToPay : 0
@@ -147,7 +147,7 @@ export function FreeHero({ data }: { data: DashboardData }) {
       </p>
       {proj && expected > 0 && (
         <p className="mt-2 text-sm text-on/85">
-          Sin contar lo que te deben: <b className="tabular-nums text-on">{proj.endBalanceAlone < 0 && '−'}{money(Math.abs(proj.endBalanceAlone))}</b>
+          Si nadie te paga lo que te debe, llegarías con <b className="tabular-nums text-on">{proj.endBalanceAlone < 0 && '−'}{money(Math.abs(proj.endBalanceAlone))}</b>
         </p>
       )}
       </div>
@@ -173,7 +173,7 @@ export function FreeHero({ data }: { data: DashboardData }) {
           {proj?.shortfallOn && (
             <p className="mt-2.5 flex items-start gap-2 rounded-xl bg-black/20 px-2.5 py-2 text-xs">
               <TriangleAlert size={14} className="mt-px flex-shrink-0 text-sun" aria-hidden="true" />
-              <span>Si nada de lo que te deben llega antes, te quedarías sin fondos el <b>{format(proj.shortfallOn, "d 'de' MMMM", { locale: es })}</b>.</span>
+              <span>Ojo con el orden de las fechas: el <b>{format(proj.shortfallOn, "d 'de' MMMM", { locale: es })}</b> ya habrías pagado más de lo que tienes hoy en tus cuentas. Para cubrirlo, lo que te deben tiene que llegarte antes de ese día.</span>
             </p>
           )}
           {daysToPay && (
