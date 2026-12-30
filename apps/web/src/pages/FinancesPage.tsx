@@ -243,8 +243,11 @@ export default function FinancesPage() {
     themeColor: 'brand' as const,
   }
 
+  const mains = ordered.filter((a: any) => !a.parentId)
+  const positive = mains.reduce((t: number, a: any) => t + Math.max(0, a.balance as number), 0)
+
   return (
-    <div className="flex flex-col gap-5 fade-in text-t1 lg:flex-row lg:h-full lg:min-h-0">
+    <div className="flex flex-col gap-5 fade-in text-t1 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1">
       <MobileSectionBar
         label="Secciones de Finanzas"
         anchor={sections.anchor}
@@ -256,116 +259,111 @@ export default function FinancesPage() {
         ]}
       />
 
-      {/* Left pane: the accounts and what each one holds. Picking one narrows the movements on the right. */}
-      <CurvedScrollContainer
-        className={clsx('lg:w-[32%] lg:min-w-[340px] lg:max-w-[560px] lg:flex-shrink-0 lg:min-h-0 app-pane rounded-3xl border border-white/[0.14] glass-panel', leftCollapsed && 'lg:hidden', sections.only('cuentas'))}
-        corners="both"
-        {...paneProps}
-      >
-        <div className="max-lg:hidden">
-          <h1 className="text-2xl text-t1">Finanzas</h1>
-          <p className="mt-1 text-sm text-t2">Dónde está tu dinero: cuentas, traslados entre ellas y metas.</p>
-        </div>
-
-        <div className="rounded-2xl border border-white/10 bg-s1 p-4 sm:p-5 flex items-center justify-between gap-3 shadow-xl">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-400/40 flex items-center justify-center text-sky-300 flex-shrink-0">
-              <AppIcon name="bank" size={20} />
-            </span>
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-t2">Dinero en tus cuentas</p>
-              {loadingAcc ? <Skeleton className="mt-1 h-2.5 w-24" /> : <p className="text-[10px] text-t2">Total de {mainAccounts.length} {mainAccounts.length === 1 ? 'cuenta' : 'cuentas'}</p>}
-            </div>
+      {/* Where the money is: one band with the total, split by account in the same colours as the cards below */}
+      <div className={clsx('space-y-5', sections.only('cuentas'))}>
+        <header className="flex flex-wrap items-end justify-between gap-3">
+          <div className="max-lg:hidden">
+            <h1 className="text-2xl text-t1">Finanzas</h1>
+            <p className="mt-1 text-sm text-t2">Dónde está tu dinero: cuentas, traslados entre ellas y metas.</p>
           </div>
-          {loadingAcc ? <Skeleton className="h-7 w-32 flex-shrink-0" /> : (
-            <p className={clsx('text-xl sm:text-2xl font-bold font-mono tabular-nums flex-shrink-0', totalBalance < 0 ? 'text-red-400' : 'text-sky-200')}>
+          <div className="flex items-center gap-2">
+            <Button onClick={openCreateAcc} size="sm"><Plus size={15} /> Nueva cuenta</Button>
+            {accounts.length > 1 && <Button onClick={() => setMoving(true)} size="sm" variant="secondary"><ArrowLeftRight size={15} /> Mover saldo</Button>}
+          </div>
+        </header>
+
+        <section aria-label="Dinero en tus cuentas" className="relative overflow-hidden rounded-3xl p-5 text-on shadow-card sm:p-6" style={{ background: 'var(--grad-hero)' }}>
+          <span className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-on/10" aria-hidden="true" />
+          <p className="relative text-sm font-semibold text-on/85">Dinero en tus cuentas</p>
+          {loadingAcc ? <Skeleton className="relative mt-2 h-10 w-56" /> : (
+            <p className="relative font-display text-4xl font-bold tabular-nums sm:text-5xl">
               <AnimatedNumber value={totalBalance} format={cop} sensitive={false} fromZero duration={900} />
             </p>
           )}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button onClick={openCreateAcc} size="sm" notched className="flex-1">
-            <Plus size={15} /> Nueva cuenta
-          </Button>
-          {accounts.length > 1 && (
-            <Button onClick={() => setMoving(true)} size="sm" variant="secondary" className="flex-1">
-              <ArrowLeftRight size={15} /> Mover saldo
-            </Button>
+          <p className="relative mt-1 text-xs text-on/80">Repartido en {mainAccounts.length} {mainAccounts.length === 1 ? 'cuenta' : 'cuentas'}</p>
+          {!loadingAcc && positive > 0 && (
+            <>
+              <div className="relative mt-4 flex h-3 overflow-hidden rounded-full bg-on/20" aria-hidden="true">
+                {mains.filter((a: any) => a.balance > 0).map((a: any) => (
+                  <span key={a.id} className="h-full border-r-2 border-[#00000033] last:border-r-0" style={{ width: `${(a.balance / positive) * 100}%`, backgroundColor: a.color ?? '#ffb020' }} />
+                ))}
+              </div>
+              <ul className="relative mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-on/90">
+                {mains.map((a: any) => (
+                  <li key={a.id} className="flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full ring-1 ring-on/50" style={{ backgroundColor: a.color ?? '#ffb020' }} aria-hidden="true" />
+                    {a.name} · {(() => { const v = positive > 0 ? (Math.max(0, a.balance) / positive) * 100 : 0; return v > 0 && v < 1 ? '<1' : Math.round(v) })()}%
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
-        </div>
+        </section>
 
-        {loadingAcc ? (
-          <SkeletonList count={3} />
-        ) : accounts.length === 0 ? (
-          <div className="notch bg-s1 border border-white/10 text-center py-10 px-6">
-            <EmptyMark name="debt" />
-            <p className="text-sm font-bold text-t1">Sin cuentas bancarias registradas</p>
-            <p className="text-xs text-t2 mt-1">Agrega tus cuentas para llevar el control de tus saldos.</p>
-          </div>
-        ) : (
-          <div className="stagger space-y-2.5">
-            {ordered.map((acc: any) => {
-              const typeInfo = ACCOUNT_TYPES.find((t) => t.value === acc.type)
-              const selected = false
-              const pocket = !!acc.parentId
-              const parentName = pocket ? (accounts.find((a: any) => a.id === acc.parentId)?.name as string | undefined) : undefined
-              const kids = accounts.filter((k: any) => k.parentId === acc.id)
-              return (
-                <div
-                  key={acc.id as string}
-                  className={clsx('notch-sm p-3.5 bg-s1 border transition-all flex items-center justify-between gap-3', selected ? 'bg-white/[0.06]' : 'hover:border-white/25', pocket && 'ml-5 border-dashed')}
-                  style={{ borderColor: selected ? (acc.color as string) : (acc.color as string) + '35' }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/dinero?cuenta=${acc.id}`)}
-                    title={`Ver los movimientos de ${acc.name} en Mi dinero`}
-                    className="flex items-center gap-3 min-w-0 flex-1 text-left"
-                  >
-                    <span
-                      className="w-10 h-10 notch-sm flex items-center justify-center flex-shrink-0"
-                      style={{ backgroundColor: (acc.color as string) + '25', border: `1px solid ${(acc.color as string)}40` }}
+        {/* The wallet: each account as a card; tapping one opens its movements in Mi dinero */}
+        <section aria-labelledby="fin-cuentas">
+          <h2 id="fin-cuentas" className="mb-3 text-base font-display text-t1">Tus cuentas</h2>
+          {loadingAcc ? (
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-[136px] rounded-2xl" />)}</div>
+          ) : accounts.length === 0 ? (
+            <div className="rounded-3xl border border-line bg-s1 text-center py-10 px-6">
+              <EmptyMark name="debt" />
+              <p className="text-sm font-bold text-t1">Sin cuentas registradas</p>
+              <p className="text-xs text-t2 mt-1">Agrega tus cuentas para llevar el control de tus saldos.</p>
+            </div>
+          ) : (
+            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {ordered.map((acc: any) => {
+                const typeInfo = ACCOUNT_TYPES.find((t) => t.value === acc.type)
+                const pocket = !!acc.parentId
+                const parentName = pocket ? (accounts.find((a: any) => a.id === acc.parentId)?.name as string | undefined) : undefined
+                const kids = accounts.filter((k: any) => k.parentId === acc.id)
+                const base = (acc.color as string) ?? '#7c3aed'
+                return (
+                  <li key={acc.id as string} className="relative">
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/dinero?cuenta=${acc.id}`)}
+                      title={`Ver los movimientos de ${acc.name} en Mi dinero`}
+                      className={clsx('relative flex h-[136px] w-full flex-col justify-between overflow-hidden rounded-2xl p-4 text-left transition hover:-translate-y-0.5',
+                        pocket ? 'border-2 border-dashed bg-s1 text-t1' : 'text-on shadow-card [text-shadow:0_1px_2px_rgb(0_0_0/0.45)]')}
+                      style={pocket ? { borderColor: base } : { background: `linear-gradient(135deg, color-mix(in srgb, ${base} 50%, #140b24), color-mix(in srgb, ${base} 30%, #140b24))` }}
                     >
-                      <AppIcon name={typeInfo?.icon ?? 'debt'} size={18} />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block font-bold text-sm text-t1 truncate">{acc.name as string}</span>
-                      <span className="block text-[11px] text-t2">{pocket ? `Cuenta hija${parentName ? ` de ${parentName}` : ''}` : (typeInfo?.label ?? acc.type)}{acc.isDefault ? ' · por defecto' : ''}</span>
-                      {pocket ? (
-                        <span className="block mt-0.5">
-                          <span className="block text-sm font-bold font-mono" style={{ color: acc.color }}>
-                            {acc.balance < 0 ? `Te deben ${cop(-(acc.balance as number))}` : acc.balance > 0 ? `Tienes ${cop(acc.balance as number)} de otros` : 'En cero'}
-                          </span>
-                          <span className="block text-[10px] text-t2">El dinero está en {parentName ?? 'la cuenta madre'}; aquí solo se lleva por aparte.</span>
+                      {!pocket && <span className="absolute -right-8 -top-10 h-28 w-28 rounded-full bg-on/15" aria-hidden="true" />}
+                      <span className="relative flex items-center gap-2 pr-16">
+                        <AppIcon name={typeInfo?.icon ?? 'debt'} size={16} />
+                        <span className="truncate text-sm font-bold">{acc.name as string}</span>
+                      </span>
+                      <span className="relative">
+                        <span className={clsx('block text-[11px] font-semibold', pocket ? 'text-t2' : 'text-on/80')}>
+                          {pocket ? `Cuenta hija${parentName ? ` de ${parentName}` : ''}` : (typeInfo?.label ?? acc.type)}{acc.isDefault ? ' · por defecto' : ''}
                         </span>
-                      ) : (
-                        <span className="block mt-0.5">
-                          <span className="block text-sm font-bold font-mono" style={{ color: acc.color }}>{cop(acc.balance as number)}</span>
-                          {kids.length > 0 && <span className="block text-[10px] text-t2">Saldo real del banco · incluye {kids.length === 1 ? 'su cuenta hija' : `sus ${kids.length} cuentas hijas`}</span>}
+                        <span className="block font-display text-2xl font-bold tabular-nums">
+                          {pocket ? (acc.balance < 0 ? `Te deben ${cop(-(acc.balance as number))}` : acc.balance > 0 ? cop(acc.balance as number) : 'En cero') : cop(acc.balance as number)}
                         </span>
-                      )}
-                    </span>
-                  </button>
-                  <div className="flex gap-1 flex-shrink-0">
-                    <button onClick={() => openEditAcc(acc)} className="p-1.5 rounded-lg text-t2 hover:text-brand-400 hover:bg-white/5 transition" title="Editar cuenta" aria-label={`Editar ${acc.name}`}>
-                      <Edit2 size={13} />
+                        {kids.length > 0 && <span className="block text-[11px] text-on/80">Incluye {kids.length === 1 ? 'su cuenta hija' : `sus ${kids.length} cuentas hijas`}</span>}
+                      </span>
                     </button>
-                    <button onClick={() => handleDeleteAcc(acc.id as string)} className="p-1.5 rounded-lg text-t2 hover:text-red-400 hover:bg-red-500/10 transition" title="Eliminar cuenta" aria-label={`Eliminar ${acc.name}`}>
-                      <Trash2 size={13} />
-                    </button>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        )}
-      </CurvedScrollContainer>
+                    <div className="absolute right-2 top-2 flex gap-1">
+                      <button onClick={() => openEditAcc(acc)} className={clsx('rounded-full p-2 transition', pocket ? 'text-t2 hover:bg-s2' : 'bg-on/15 text-on hover:bg-on/25')} title="Editar cuenta" aria-label={`Editar ${acc.name}`}>
+                        <Edit2 size={13} />
+                      </button>
+                      <button onClick={() => handleDeleteAcc(acc.id as string)} className={clsx('rounded-full p-2 transition', pocket ? 'text-t2 hover:bg-s2' : 'bg-on/15 text-on hover:bg-on/25')} title="Eliminar cuenta" aria-label={`Eliminar ${acc.name}`}>
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </section>
+      </div>
 
-      {/* Right pane: the view tabs stay on top and only the content below scrolls (the same frame as Gastos Fijos) */}
-      <div className={clsx('min-w-0 flex flex-col gap-5 lg:flex-1 lg:min-h-0', sections.only('ahorros'))}>
+      {/* Goals, and the moves between accounts with every descuadre and its cause */}
+      <section className={clsx('space-y-4', sections.only('ahorros'))}>
         {/* a single tab: on phones the section bar already names it */}
-        <div className={clsx('flex justify-center sm:justify-start flex-shrink-0', TABS.length === 1 && 'max-lg:hidden')}>
+        <div className={clsx('flex justify-center sm:justify-start flex-shrink-0', false)}>
           <div role="tablist" aria-label="Qué ver en Finanzas" className="flex gap-1 p-1 bg-s1 border border-line rounded-full text-xs overflow-x-auto scrollbar-none max-w-full">
             {TABS.map(({ key, label }) => (
               <button
@@ -384,7 +382,7 @@ export default function FinancesPage() {
           </div>
         </div>
 
-        <CurvedScrollContainer className="lg:flex-1 lg:min-h-0 app-pane rounded-3xl border border-white/[0.14] glass-panel" corners="bottom-right" {...paneProps}>
+        <div className="rounded-3xl border border-line bg-s1/60 p-4 sm:p-5">
       {activeTab === 'historial' && user && (
         <div className="slide-up"><BalanceHistory userId={user.uid} accounts={accounts} reloadKey={accounts} /></div>
       )}
@@ -484,8 +482,8 @@ export default function FinancesPage() {
         </div>
       )}
 
-        </CurvedScrollContainer>
-      </div>
+        </div>
+      </section>
 
       {/* ── MODALS ── */}
 
