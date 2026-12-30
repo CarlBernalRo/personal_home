@@ -143,7 +143,7 @@ export default function ProfilePage() {
       {/* Every setting as a tile with what it is set to now; the chosen one opens below */}
       <section aria-labelledby="perfil-ajustes">
         <h2 id="perfil-ajustes" className="mb-3 text-base font-display text-t1">Tu configuración</h2>
-        <div role="tablist" aria-label="Ajustes del perfil" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        <div role="tablist" aria-label="Ajustes del perfil" className="stagger grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
           {TABS.map((t) => {
             const { icon: Icon, value } = TILE[t.id]
             const on = tab === t.id
@@ -154,7 +154,7 @@ export default function ProfilePage() {
                 role="tab"
                 aria-selected={on}
                 onClick={() => setTab(t.id)}
-                className={clsx('flex flex-col items-start gap-3 rounded-2xl border p-4 text-left shadow-card transition', on ? 'border-transparent bg-acc text-on' : 'border-line bg-s1 hover:border-acc/50')}
+                className={clsx('lift flex flex-col items-start gap-3 rounded-2xl border p-4 text-left shadow-card', on ? 'border-transparent bg-acc text-on' : 'border-line bg-s1 hover:border-acc/50')}
               >
                 <span className={clsx('flex h-9 w-9 items-center justify-center rounded-xl', on ? 'bg-on/20' : 'bg-acc/15 text-acc-fg')}><Icon size={17} aria-hidden="true" /></span>
                 <span className="min-w-0 w-full">
@@ -168,7 +168,7 @@ export default function ProfilePage() {
       </section>
 
       <section aria-label={TABS.find((t) => t.id === tab)?.label} className="rounded-3xl border border-line bg-s1/60 p-4 sm:p-5">
-          <div key={tab} className="fade-in space-y-5">
+          <div key={tab} className="swap-in space-y-5">
           {tab === 'datos' && (
             <div className="space-y-4">
               <h2 className="text-base font-display text-t1">Tus datos</h2>

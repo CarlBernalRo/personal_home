@@ -94,7 +94,7 @@ export default function ReportsPage() {
       </header>
 
       {/* the reports */}
-      <div role="tablist" aria-label="Reportes" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <div role="tablist" aria-label="Reportes" className="stagger grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         {TABS.map((t) => {
           const Icon = t.icon
           const active = t.id === tab
@@ -106,7 +106,7 @@ export default function ReportsPage() {
               aria-selected={active}
               onClick={() => setTab(t.id)}
               className={clsx(
-                'flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-left transition-colors',
+                'lift flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-left',
                 active ? 'border-transparent bg-acc text-on shadow-[0_10px_22px_-12px_rgb(124_58_237/0.9)]' : 'border-line bg-s1 hover:bg-s2',
               )}
             >
@@ -120,7 +120,7 @@ export default function ReportsPage() {
         })}
       </div>
 
-      <div role="tabpanel" aria-label={TABS.find((t) => t.id === tab)?.label} key={tab} className="slide-up">
+      <div role="tabpanel" aria-label={TABS.find((t) => t.id === tab)?.label} key={tab} className="swap-in">
         {tab === 'periodo' ? (
           <PeriodReport />
         ) : loading ? (

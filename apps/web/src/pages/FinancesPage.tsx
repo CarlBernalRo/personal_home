@@ -310,7 +310,7 @@ export default function FinancesPage() {
               <p className="text-xs text-t2 mt-1">Agrega tus cuentas para llevar el control de tus saldos.</p>
             </div>
           ) : (
-            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <ul className="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {ordered.map((acc: any) => {
                 const typeInfo = ACCOUNT_TYPES.find((t) => t.value === acc.type)
                 const pocket = !!acc.parentId
@@ -323,7 +323,7 @@ export default function FinancesPage() {
                       type="button"
                       onClick={() => navigate(`/dinero?cuenta=${acc.id}`)}
                       title={`Ver los movimientos de ${acc.name} en Mi dinero`}
-                      className={clsx('relative flex h-[136px] w-full flex-col justify-between overflow-hidden rounded-2xl p-4 text-left transition hover:-translate-y-0.5',
+                      className={clsx('lift relative flex h-[136px] w-full flex-col justify-between overflow-hidden rounded-2xl p-4 text-left',
                         pocket ? 'border-2 border-dashed bg-s1 text-t1' : 'text-on shadow-card [text-shadow:0_1px_2px_rgb(0_0_0/0.45)]')}
                       style={pocket ? { borderColor: base } : { background: `linear-gradient(135deg, color-mix(in srgb, ${base} 50%, #140b24), color-mix(in srgb, ${base} 30%, #140b24))` }}
                     >

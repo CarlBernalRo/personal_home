@@ -407,7 +407,7 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
                         key={`${fe.id}|${entry.hostMonth}`}
                         onClick={() => onSelect(entry)}
                         className={clsx(
-                          'w-full flex items-center justify-between gap-3 text-left px-3 py-3 rounded-2xl border transition-colors',
+                          'w-full flex items-center justify-between gap-3 text-left px-3 py-3 rounded-2xl border lift',
                           // a family member's expense stands apart in white (its state still shows in the chip); mine keep the state colour
                           owner
                             ? 'interactive-icon family-row'
@@ -498,7 +498,7 @@ function FlowRow({ item, accounts, onOpen, tags }: { item: FlowItem; accounts: A
       aria-label={`Ver el detalle de ${item.concept}`}
       // same hover as a fixed expense's row: the border lights up and the icons glow (`interactive-icon`)
       className={clsx(
-        'interactive-icon w-full cursor-pointer flex items-center justify-between gap-3 text-left px-3 py-3 rounded-2xl transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-acc',
+        'interactive-icon w-full cursor-pointer flex items-center justify-between gap-3 text-left px-3 py-3 rounded-2xl lift focus-visible:outline focus-visible:outline-2 focus-visible:outline-acc',
         owner ? 'family-row' : 'border border-line bg-s1 hover:[border-color:var(--row-border-hover)]',
         isReminder && !owner && 'border-dashed',
         isReminder && item.done && 'opacity-70',

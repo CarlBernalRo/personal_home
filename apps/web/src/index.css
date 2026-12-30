@@ -924,3 +924,35 @@ textarea:focus {
   background-color: rgb(var(--acc) / 0.06);
   box-shadow: 0 0 0 5px rgb(var(--acc) / 0.06), 0 0 30px -4px rgb(var(--acc) / 0.45);
 }
+
+/* ── Motion system ───────────────────────────────────────────────────────────────────────────────
+   Each animation answers something the person did or points at what changed; nothing loops for show.
+   route-in   a whole screen arriving          swap-in   a tab's content replacing another
+   expand-in  a detail that opens below        lift      a card that can be opened or acted on
+   pop-in     a badge / state that just appears check-draw  a confirmation tick drawing itself
+   nudge      an arrow that leans toward where the link goes
+   The top bar's active pill slides between sections (Layout). */
+:root { --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes routeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes swapIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes expandIn { from { opacity: 0; transform: translateY(-4px); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: none; clip-path: inset(0 0 0 0); } }
+@keyframes popIn { 0% { opacity: 0; transform: scale(0.6); } 100% { opacity: 1; transform: none; } }
+@keyframes checkDraw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+.route-in { animation: routeIn 0.32s var(--ease-out) both; }
+.swap-in { animation: swapIn 0.22s var(--ease-out) both; }
+.expand-in { animation: expandIn 0.26s var(--ease-out) both; }
+.pop-in { animation: popIn 0.36s var(--ease-spring) both; }
+.check-draw path, .check-draw polyline { stroke-dasharray: 24; animation: checkDraw 0.5s 0.15s var(--ease-out) both; }
+.lift { transition: transform 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out), border-color 0.18s ease, background-color 0.18s ease; }
+@media (hover: hover) {
+  .lift:hover { transform: translateY(-2px); box-shadow: var(--shadow-card), 0 10px 24px -14px rgb(var(--acc) / 0.45); }
+  .group:hover .nudge, .nudge:hover { transform: translateX(3px); }
+}
+.lift:active { transform: translateY(0) scale(0.99); }
+.nudge { transition: transform 0.2s var(--ease-out); }
+.nav-indicator { transition: transform 0.38s var(--ease-out), width 0.38s var(--ease-out), opacity 0.2s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .route-in, .swap-in, .expand-in, .pop-in, .check-draw path, .check-draw polyline { animation: none !important; }
+  .lift, .nudge, .nav-indicator { transition: none !important; }
+  .lift:hover, .lift:active { transform: none !important; }
+}

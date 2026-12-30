@@ -225,8 +225,8 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
     const parts = [spent && `${spent} ${spent === 1 ? 'gasto o deuda' : 'gastos y deudas'}`, paid && `${paid} ${paid === 1 ? 'pago' : 'pagos'}`, crossed && `${crossed} ${crossed === 1 ? 'cruce' : 'cruces'}`].filter(Boolean)
     return (
       <div className="flex flex-col gap-4 rounded-2xl border border-pos/30 bg-pos/[0.07] p-4 sm:flex-row sm:items-center sm:p-5">
-        <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-pos/15 text-pos" aria-hidden="true">
-          <Check size={24} strokeWidth={2.5} />
+        <span className="pop-in flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-pos/15 text-pos" aria-hidden="true">
+          <Check size={24} strokeWidth={2.5} className="check-draw" data-static />
         </span>
         <div className="min-w-0 flex-1 space-y-1">
           <p className="font-display text-base font-bold text-t1">Todo saldado, nada pendiente</p>
@@ -572,10 +572,10 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
           ))}
         </div>
 
-        {view === 'pendiente' && pendingView()}
+        {view === 'pendiente' && <div key="pend" className="swap-in">{pendingView()}</div>}
 
         {view === 'cronologia' && (
-          <>
+          <div key="crono" className="swap-in space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap gap-1" role="group" aria-label="Qué mostrar">
                 {([['all', 'Todo'], ['expense', 'Gastos y deudas'], ['payment', 'Pagos'], ['cross', 'Cruces']] as const).map(([k, label]) => (
@@ -707,7 +707,7 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
             })()}
           </ol>
         )}
-          </>
+          </div>
         )}
       </section>
 

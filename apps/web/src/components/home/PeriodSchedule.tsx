@@ -152,7 +152,7 @@ export function PeriodSchedule({ data }: { data: DashboardData }) {
                 </button>
 
                 {expanded && (
-                  <ul className="mb-2 ml-[68px] mr-1 space-y-1.5 rounded-2xl border border-line bg-s1 p-2.5">
+                  <ul className="expand-in mb-2 ml-[68px] mr-1 space-y-1.5 rounded-2xl border border-line bg-s1 p-2.5">
                     {TRACKS.flatMap((t) => d[t.track].map((i) => ({ t, i }))).map(({ t, i }) => (
                       <li key={i.id} className="flex items-start gap-2 text-xs">
                         <span className="mt-1 h-2 w-2 flex-shrink-0 rounded-full" style={{ background: i.color || t.color }} aria-hidden="true" />

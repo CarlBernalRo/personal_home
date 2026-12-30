@@ -20,8 +20,8 @@ export function Tile({ title, link, className, children }: { title: string; link
       <div className="mb-3 flex items-baseline justify-between gap-3">
         <h2 className="font-display text-[15px] font-semibold text-t1">{title}</h2>
         {link && (
-          <Link to={link.to} className="inline-flex flex-shrink-0 items-center gap-1 text-xs font-semibold text-acc-fg hover:underline">
-            {link.label} <ArrowRight size={13} aria-hidden="true" />
+          <Link to={link.to} className="group inline-flex flex-shrink-0 items-center gap-1 text-xs font-semibold text-acc-fg hover:underline">
+            {link.label} <ArrowRight size={13} className="nudge" aria-hidden="true" />
           </Link>
         )}
       </div>
@@ -65,7 +65,7 @@ export function WeekStrip({ items }: { items: Due[] }) {
   const late = items.filter((t) => t.overdue).length
   return (
     <section aria-label="Esta semana" className="min-w-0">
-      <ol className="no-scrollbar -mx-3 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:grid sm:grid-cols-7 sm:px-0">
+      <ol className="stagger no-scrollbar -mx-3 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:grid sm:grid-cols-7 sm:px-0">
         {days.map((d, i) => {
           const due = items.filter((t) => t.date && !t.overdue && isSameDay(t.date, d))
           const isToday = i === 0
@@ -241,7 +241,7 @@ export function UpcomingTickets({ items, fill = false }: { items: Due[]; fill?: 
       ) : (
         <>
           <p className="-mt-1 mb-3 text-xs text-t3">{soon.length} {soon.length === 1 ? 'pago' : 'pagos'} · <b className="tabular-nums text-t2">{money(total)}</b></p>
-          <ul className={clsx('space-y-2', fill && 'lg:-mr-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-2')}>
+          <ul className={clsx('stagger space-y-2 pt-1', fill && 'lg:-mr-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-2')}>
             {shown.map((t) => {
               const d = t.date ? differenceInCalendarDays(t.date, today) : 99
               const tone = t.overdue ? 'hot' : d <= 2 ? 'warm' : 'calm'
@@ -250,7 +250,7 @@ export function UpcomingTickets({ items, fill = false }: { items: Due[]; fill?: 
                   <Link
                     to={t.to}
                     className={clsx(
-                      'relative flex items-center gap-3 overflow-hidden rounded-2xl border bg-s2 py-2.5 pl-4 pr-3.5 text-t1 transition hover:bg-s3',
+                      'lift relative flex items-center gap-3 overflow-hidden rounded-2xl border bg-s2 py-2.5 pl-4 pr-3.5 text-t1 hover:bg-s3',
                       tone === 'hot' ? 'border-danger/40' : tone === 'warm' ? 'border-warn/40' : 'border-line',
                     )}
                   >
@@ -300,13 +300,13 @@ export function AccountCards({ data }: { data: DashboardData }) {
   return (
     <Tile title="Tus cuentas" link={{ to: '/finanzas', label: 'Finanzas' }}>
       <p className="-mt-1 mb-3 text-xs text-t3">En total <b className="font-display text-sm tabular-nums text-t1">{money(total)}</b></p>
-      <ul className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1 sm:-mx-5 sm:px-5">
+      <ul className="stagger no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1 pt-1 sm:-mx-5 sm:px-5">
         {accounts.map((a) => {
           const base = a.color ?? '#7c3aed'
           return (
             <li
               key={a.id}
-              className="relative flex h-[118px] min-w-[160px] flex-1 flex-col justify-between overflow-hidden rounded-2xl p-3.5 text-on shadow-[0_14px_28px_-16px_rgb(0_0_0/0.6)] [text-shadow:0_1px_2px_rgb(0_0_0/0.45)]"
+              className="lift relative flex h-[118px] min-w-[160px] flex-1 flex-col justify-between overflow-hidden rounded-2xl p-3.5 text-on shadow-[0_14px_28px_-16px_rgb(0_0_0/0.6)] [text-shadow:0_1px_2px_rgb(0_0_0/0.45)]"
               style={{ background: `linear-gradient(135deg, color-mix(in srgb, ${base} 50%, #140b24), color-mix(in srgb, ${base} 30%, #140b24))` } as CSSProperties}
             >
               <span className="absolute -right-6 -top-8 h-24 w-24 rounded-full bg-on/15" aria-hidden="true" />
@@ -342,17 +342,17 @@ export function SharedSummary({ data }: { data: DashboardData }) {
       {people.length === 0 ? (
         <p className="flex items-center gap-2 rounded-2xl bg-s2 px-3 py-3 text-sm font-semibold text-pos"><CircleCheck size={17} aria-hidden="true" /> Estás al día con todos.</p>
       ) : (
-        <ul className="space-y-2">
+        <ul className="stagger space-y-2">
           {people.map((p) => (
             <li key={p.key}>
-              <Link to={`/hogar?id=${p.householdId}`} className="flex items-center gap-3 rounded-2xl bg-s2 px-3 py-2.5 transition hover:bg-s3">
+              <Link to={`/hogar?id=${p.householdId}`} className="lift group flex items-center gap-3 rounded-2xl bg-s2 px-3 py-2.5 hover:bg-s3">
                 <Avatar name={p.name} photoURL={p.photo} color={p.color} size={38} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-bold text-t1">{p.name}</span>
                   {p.owesMe > 0 && <span className="block text-xs font-semibold text-info">te debe <b className="tabular-nums">{money(p.owesMe)}</b></span>}
                   {p.iOwe > 0 && <span className="block text-xs font-semibold text-hot-fg">le debes <b className="tabular-nums">{money(p.iOwe)}</b></span>}
                 </span>
-                <ArrowRight size={16} className="flex-shrink-0 text-t3" aria-hidden="true" />
+                <ArrowRight size={16} className="nudge flex-shrink-0 text-t3" aria-hidden="true" />
               </Link>
             </li>
           ))}

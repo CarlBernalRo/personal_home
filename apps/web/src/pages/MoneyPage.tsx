@@ -715,7 +715,7 @@ export default function MoneyPage() {
             <div className="col-span-2 h-[88px] rounded-2xl opacity-60 max-sm:order-first sm:col-span-1" style={{ background: 'var(--grad-hero)' }} />
           </div>
         ) : (
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <ul className="stagger grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             {summaryRows.map((r) => {
               const k = flowKind(r.kind)
               const on = kinds.length === 1 && kinds[0] === r.kind
@@ -726,7 +726,7 @@ export default function MoneyPage() {
                     onClick={() => { setKinds(on ? [] : [r.kind]); if (!on) sections.open('movimientos') }}
                     aria-pressed={on}
                     title={on ? 'Ver todos los movimientos' : `Ver solo ${r.label.toLowerCase()}`}
-                    className={clsx('relative flex h-full w-full flex-col justify-between gap-2 overflow-hidden rounded-2xl border bg-s1 px-4 pb-3 pt-4 text-left shadow-card transition', on ? 'border-acc ring-2 ring-acc/40' : 'border-line hover:border-acc/50')}
+                    className={clsx('lift relative flex h-full w-full flex-col justify-between gap-2 overflow-hidden rounded-2xl border bg-s1 px-4 pb-3 pt-4 text-left shadow-card', on ? 'border-acc ring-2 ring-acc/40' : 'border-line hover:border-acc/50')}
                   >
                     <span className="absolute inset-x-0 top-0 h-1" style={{ backgroundColor: k.color }} aria-hidden="true" />
                     <span className="flex items-center gap-2 text-xs font-semibold text-t2">
@@ -863,7 +863,7 @@ export default function MoneyPage() {
               </div>
               <CurvedScrollContainer className="lg:flex-1 lg:min-h-0" {...scrollProps} corners="both">
                 {loading ? <SkeletonDays count={3} /> : tabNow === 'occasional' ? (
-                  <div className="space-y-3">
+                  <div key="occ" className="swap-in space-y-3">
                     <p className="flex items-center gap-2 rounded-xl border border-dashed border-warn/50 bg-warn/10 px-3 py-2 text-xs text-t1">
                       <PlusCircle size={15} className="flex-shrink-0 text-warn" aria-hidden="true" />
                       Cuando pagues uno de estos, tócale <b className="text-warn">Registrar</b>: entra a la lista con su fecha y descuenta de lo reservado.
@@ -919,15 +919,15 @@ export default function MoneyPage() {
               )}
               <CurvedScrollContainer className="lg:flex-1 lg:min-h-0" {...scrollProps} corners="both">
                 {loading ? <SkeletonCalendar /> : mode === 'period' ? (
-                  <PeriodCalendar
+                  <div key="period" className="swap-in"><PeriodCalendar
                     bounds={bounds}
                     entries={entries}
                     items={items}
                     activeDay={visibleDay}
                     onPickDay={(day) => { setListTab('days'); pickedAt.current = Date.now(); setVisibleDay(day); setFocusDay((f) => ({ day, n: (f?.n ?? 0) + 1 })); if (!wide) setView('list') }}
-                  />
+                  /></div>
                 ) : (
-                  <FixedCalendar month={month} expenses={wantPerson('me') ? expenses : []} paymentIndex={paymentIndex} onSelect={setPayEntry} onMove={handleMove} variable={wantPerson('me') ? salary.variable : undefined} cashSpends={wantPerson('me') ? cashSpends : undefined} additional={wantPerson('me') ? calendarAdditional : undefined} onOpenSpend={setSpendDetail} onMoveSpend={handleSpendMove} shared={sharedGroups} onSelectShared={openShared} reminders={calendarReminders} periods={salary.periods} />
+                  <div key="month" className="swap-in"><FixedCalendar month={month} expenses={wantPerson('me') ? expenses : []} paymentIndex={paymentIndex} onSelect={setPayEntry} onMove={handleMove} variable={wantPerson('me') ? salary.variable : undefined} cashSpends={wantPerson('me') ? cashSpends : undefined} additional={wantPerson('me') ? calendarAdditional : undefined} onOpenSpend={setSpendDetail} onMoveSpend={handleSpendMove} shared={sharedGroups} onSelectShared={openShared} reminders={calendarReminders} periods={salary.periods} /></div>
                 )}
               </CurvedScrollContainer>
             </div>

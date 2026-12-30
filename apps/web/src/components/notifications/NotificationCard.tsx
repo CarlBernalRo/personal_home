@@ -89,7 +89,7 @@ export function NotificationCard({ n, compact = false, historical = false, onNav
     <article
       aria-label={`${SEVERITY_LABEL[n.severity]}: ${n.title}`}
       className={clsx(
-        'relative overflow-hidden rounded-2xl border transition-colors',
+        'lift relative overflow-hidden rounded-2xl border',
         n.read ? 'border-white/[0.06] bg-s1/60 hover:border-white/15' : 'border-white/10 bg-s2 hover:border-white/20',
       )}
     >

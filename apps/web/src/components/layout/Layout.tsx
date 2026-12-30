@@ -4,7 +4,7 @@ import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { UserPhoto } from '@/components/ui/UserPhoto'
 import { LayoutDashboard, CircleDollarSign, UsersRound, Wallet, User, LogOut, ShieldCheck, ChartPie, Palette, type LucideIcon } from 'lucide-react'
 import { clsx } from 'clsx'
-import { Fragment, useRef, useState, useEffect } from 'react'
+import { Fragment, useRef, useState, useEffect, useLayoutEffect } from 'react'
 import { useAuth } from '@/hooks/useAuth'
 import { SESSION_DURATION, useSession } from '@/hooks/useSession'
 import { useDisplayName } from '@/hooks/useDisplayName'
@@ -162,6 +162,21 @@ export default function Layout() {
   const wideScreen = ['/', '/dinero', '/hogar', '/notificaciones', '/pendientes', '/perfil', '/finanzas', '/reportes'].includes(pathname)
   const here = BASE_NAV.find((i) => i.to === pathname)
   const title = here?.shortLabel ?? here?.label ?? TITLES[pathname] ?? 'Gastos Hogar'
+  // where the sliding pill sits: measured from the active link, again when the bar changes size
+  const navRef = useRef<HTMLElement>(null)
+  const [pill, setPill] = useState({ x: 0, w: 0 })
+  useLayoutEffect(() => {
+    const nav = navRef.current
+    if (!nav) return
+    const place = () => {
+      const a = nav.querySelector<HTMLElement>('a[aria-current="page"]')
+      setPill(a ? { x: a.offsetLeft, w: a.offsetWidth } : { x: 0, w: 0 })
+    }
+    place()
+    const ro = new ResizeObserver(place)
+    ro.observe(nav)
+    return () => ro.disconnect()
+  }, [pathname])
 
   return (
     <ToastProvider>
@@ -176,7 +191,10 @@ export default function Layout() {
             <AppLogo className="h-9 w-9" />
             <span className="hidden font-display text-[15px] font-bold tracking-tight text-t1 xl:block">Gastos Hogar</span>
           </NavLink>
-          <nav aria-label="Secciones" className="flex min-w-0 items-center gap-1 rounded-full border border-line/70 bg-s1/70 p-1">
+          <nav ref={navRef} aria-label="Secciones" className="relative flex min-w-0 items-center gap-1 rounded-full border border-line/70 bg-s1/70 p-1">
+            {/* the active pill, sliding from the section you left to the one you opened */}
+            <span aria-hidden="true" className="nav-indicator pointer-events-none absolute left-0 top-1 bottom-1 rounded-full bg-acc shadow-[0_6px_16px_-6px_rgb(124_58_237/0.8)]"
+              style={{ transform: `translateX(${pill.x}px)`, width: pill.w, opacity: pill.w ? 1 : 0 }} />
             {[...BASE_NAV, ...(isAdmin ? [ADMIN_NAV] : [])].map(({ to, label, shortLabel, icon: Icon, end }) => (
               <NavLink
                 key={to}
@@ -184,8 +202,8 @@ export default function Layout() {
                 end={end}
                 title={label}
                 className={({ isActive }) => clsx(
-                  'flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold transition',
-                  isActive ? 'bg-acc text-on shadow-[0_6px_16px_-6px_rgb(124_58_237/0.8)]' : 'text-t2 hover:bg-white/[0.06] hover:text-t1',
+                  'relative z-10 flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold transition-colors duration-300',
+                  isActive ? 'text-on' : 'text-t2 hover:bg-white/[0.06] hover:text-t1',
                 )}
               >
                 <Icon size={17} aria-hidden="true" />
@@ -223,8 +241,8 @@ export default function Layout() {
 
           {/* Main content viewport */}
           <main className="relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            <div className={clsx(
-              'min-h-full lg:h-full w-full mx-auto px-3 py-3 pb-28 md:px-4 md:py-5 md:pb-6 slide-up',
+            <div key={pathname} className={clsx(
+              'route-in min-h-full lg:h-full w-full mx-auto px-3 py-3 pb-28 md:px-4 md:py-5 md:pb-6',
               // the screens with two panes use the full width
               wideScreen ? 'max-w-none' : 'max-w-[1400px]',
             )}>
