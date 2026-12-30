@@ -8,6 +8,7 @@ import { clsx } from 'clsx'
 import {
   ArrowLeftRight, Banknote, Scale, Bell, CalendarDays, Heart, CalendarPlus, ChevronLeft, ChevronRight, LayoutGrid, List, Plus, RotateCcw, Settings, ShoppingBag, Wallet, X,
   CalendarClock,
+  PlusCircle,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Skeleton, SkeletonBlock, SkeletonList } from '@/components/ui/Skeleton'
@@ -176,12 +177,15 @@ export default function MoneyPage() {
     setParams(next, { replace: true })
   }
   const wide = useIsWide()
-  const [calMode, setCalModeState] = useState<'period' | 'month' | 'occasional'>('period')
+  const [calMode, setCalMode] = useState<'period' | 'month'>('period')
+  // the list side has two tabs: the days, and the occasionals (no date nor fixed amount: registered when they happen)
+  const [listTab, setListTab] = useState<'days' | 'occasional'>('days')
+  const [occSeen, setOccSeen] = useState(false)
   // the occasionals have no date nor a fixed amount: they get a tab of their own next to the calendar (current period only)
   const occCount = (salary.variable?.budgets ?? []).filter((b) => b.active && !isPaused(b, month)).length
   const occTab = month === salaryMonth && occCount > 0
-  const mode = calMode === 'occasional' && !occTab ? 'period' : calMode
-  const setCalMode = setCalModeState
+  const mode = calMode
+  const tabNow = listTab === 'occasional' && occTab ? 'occasional' : 'days'
   const [focusDay, setFocusDay] = useState<{ day: number; n: number } | null>(null)
   const [visibleDay, setVisibleDay] = useState<number | null>(null)
   // a day picked in the calendar stays marked while the list glides to it (and if the list can't bring it to the top)
@@ -806,12 +810,41 @@ export default function MoneyPage() {
         <div className="grid gap-4 lg:flex-1 lg:min-h-0 lg:grid-cols-2">
           {(wide || view === 'list') && (
             <div className={clsx('min-w-0 flex flex-col lg:min-h-0', framed)}>
-              <div className="flex flex-shrink-0 items-baseline justify-between gap-3 border-b border-line px-4 py-3 max-lg:hidden">
-                <h2 className="font-display text-base font-bold text-t1">Día por día</h2>
-                <p className="text-[11px] text-t3">Lo más reciente arriba</p>
+              <div className={clsx('flex flex-shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3', !occTab && 'max-lg:hidden')}>
+                <div role="tablist" aria-label="Movimientos" className="flex items-center gap-2">
+                  <button type="button" role="tab" aria-selected={tabNow === 'days'} onClick={() => setListTab('days')}
+                    className={clsx('rounded-full px-3.5 py-1.5 font-display text-sm font-bold transition', tabNow === 'days' ? 'bg-acc text-on' : 'text-t2 hover:text-t1')}>
+                    Día por día
+                  </button>
+                  {occTab && (
+                    // dashed amber like the occasionals themselves, with a "+": this is where they get registered
+                    <button type="button" role="tab" aria-selected={tabNow === 'occasional'} onClick={() => { setListTab('occasional'); setOccSeen(true) }}
+                      title="Gastos sin fecha ni valor fijo: regístralos aquí cuando pasen"
+                      className={clsx('relative inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1 font-display text-sm font-bold transition',
+                        tabNow === 'occasional' ? 'border-solid border-warn bg-warn/20 text-warn shadow-[0_0_16px_-4px_rgb(var(--warn)/0.7)]' : 'border-dashed border-warn/70 bg-warn/10 text-warn hover:bg-warn/20')}>
+                      <PlusCircle size={15} aria-hidden="true" /> Ocasionales
+                      <span className={clsx('rounded-full px-1.5 font-sans text-[10px]', tabNow === 'occasional' ? 'bg-warn/30' : 'bg-warn/20')}>{occCount}</span>
+                      {!occSeen && tabNow !== 'occasional' && (
+                        <span className="absolute -right-1 -top-1 flex h-3 w-3" aria-hidden="true">
+                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-warn opacity-70" />
+                          <span className="relative inline-flex h-3 w-3 rounded-full bg-warn" />
+                        </span>
+                      )}
+                    </button>
+                  )}
+                </div>
+                <p className="text-[11px] text-t3">{tabNow === 'days' ? 'Lo más reciente arriba' : 'Sin fecha ni valor fijo'}</p>
               </div>
               <CurvedScrollContainer className="lg:flex-1 lg:min-h-0" {...scrollProps} corners="both">
-                {loading ? <SkeletonList count={5} /> : (
+                {loading ? <SkeletonList count={5} /> : tabNow === 'occasional' ? (
+                  <div className="space-y-3">
+                    <p className="flex items-center gap-2 rounded-xl border border-dashed border-warn/50 bg-warn/10 px-3 py-2 text-xs text-t1">
+                      <PlusCircle size={15} className="flex-shrink-0 text-warn" aria-hidden="true" />
+                      Cuando pagues uno de estos, tócale <b className="text-warn">Registrar</b>: entra a la lista con su fecha y descuenta de lo reservado.
+                    </p>
+                    <VariableBudgetsCard salary={salary} titled={false} />
+                  </div>
+                ) : (
               <MoneyTimeline
                 bounds={bounds}
                 expenses={expenses}
@@ -845,30 +878,27 @@ export default function MoneyPage() {
               {(
                 <div className="flex flex-shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
                   <div>
-                    <h2 className="font-display text-base font-bold text-t1">{mode === 'period' ? 'El período en el calendario' : mode === 'month' ? 'El mes completo' : 'Gastos ocasionales'}</h2>
-                    <p className="text-[11px] text-t3">{mode === 'period' ? 'Toca un día para verlo en la lista' : mode === 'month' ? 'Arrastra un pago para cambiarle la fecha' : 'Sin fecha ni valor fijo: los registras cuando pasan'}</p>
+                    <h2 className="font-display text-base font-bold text-t1">{mode === 'period' ? 'El período en el calendario' : 'El mes completo'}</h2>
+                    <p className="text-[11px] text-t3">{mode === 'period' ? 'Toca un día para verlo en la lista' : 'Arrastra un pago para cambiarle la fecha'}</p>
                   </div>
                   <div className="flex gap-1 rounded-full border border-line bg-s1 p-1 text-[11px]" role="group" aria-label="Calendario">
-                    {([['period', 'Período'], ['month', 'Mes completo'], ...(occTab ? [['occasional', 'Ocasionales']] as const : [])] as const).map(([id, label]) => (
+                    {([['period', 'Período'], ['month', 'Mes completo']] as const).map(([id, label]) => (
                       <button key={id} type="button" onClick={() => setCalMode(id)} aria-pressed={mode === id}
                         className={clsx('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 font-semibold transition', mode === id ? 'bg-acc text-on' : 'text-t2 hover:text-t1')}>
                         {label}
-                        {id === 'occasional' && <span className={clsx('rounded-full px-1.5 text-[10px] font-bold', mode === id ? 'bg-on/25' : 'bg-warn/20 text-warn')}>{occCount}</span>}
                       </button>
                     ))}
                   </div>
                 </div>
               )}
               <CurvedScrollContainer className="lg:flex-1 lg:min-h-0" {...scrollProps} corners="both">
-                {loading ? <SkeletonList count={5} /> : mode === 'occasional' ? (
-                  <VariableBudgetsCard salary={salary} titled={false} />
-                ) : mode === 'period' ? (
+                {loading ? <SkeletonList count={5} /> : mode === 'period' ? (
                   <PeriodCalendar
                     bounds={bounds}
                     entries={entries}
                     items={items}
                     activeDay={visibleDay}
-                    onPickDay={(day) => { pickedAt.current = Date.now(); setVisibleDay(day); setFocusDay((f) => ({ day, n: (f?.n ?? 0) + 1 })); if (!wide) setView('list') }}
+                    onPickDay={(day) => { setListTab('days'); pickedAt.current = Date.now(); setVisibleDay(day); setFocusDay((f) => ({ day, n: (f?.n ?? 0) + 1 })); if (!wide) setView('list') }}
                   />
                 ) : (
                   <FixedCalendar month={month} expenses={wantPerson('me') ? expenses : []} paymentIndex={paymentIndex} onSelect={setPayEntry} onMove={handleMove} variable={wantPerson('me') ? salary.variable : undefined} cashSpends={wantPerson('me') ? cashSpends : undefined} additional={wantPerson('me') ? calendarAdditional : undefined} onOpenSpend={setSpendDetail} onMoveSpend={handleSpendMove} shared={sharedGroups} onSelectShared={openShared} reminders={calendarReminders} periods={salary.periods} />
