@@ -7,7 +7,7 @@ import { useMyHouseholds } from '@/hooks/useMyHouseholds'
 import { getHouseholdIds, getSavingsGoals } from '@/lib/firestore'
 import { useHouseholdOwed } from '@/hooks/useHouseholdOwed'
 import {
-  balanceTimeline, categoryTotals, cumulativeByDay, entryKey, fixedSummary, isPaused, monthBounds, monthEntries, monthKey, monthRange, periodEntries, periodHistory, salaryLedgers,
+  balanceTimeline, categoryTotals, cumulativeByDay, entryKey, fixedSummary, isPaused, monthBounds, monthEntries, monthKey, monthRange, periodEntries, periodHistory, salaryLedgers, unreservedDebts,
   type BalancePoint, type CategoryTotal, type FixedSummary, type MonthEntry, type PeriodSummary,
 } from '@/shared'
 
@@ -124,9 +124,7 @@ export function useDashboardData() {
 
   // Household debts are only taken out of what is left through an active occasional that follows that household
   const month = derived.salaryMonth
-  const following = salary.variable.budgets.filter((b) => b.active && b.source === 'household-debt' && !isPaused(b, month))
-  const notDiscounted = !derived.ledger ? 0 : owedData.lines
-    .filter((l) => !following.some((b) => !b.householdIds?.length || b.householdIds.includes(l.householdId)))
+  const notDiscounted = !derived.ledger ? 0 : unreservedDebts(owedData.lines, salary.variable.budgets, (b) => !isPaused(b, month))
     .reduce((sum, l) => sum + l.remaining, 0)
 
   return {

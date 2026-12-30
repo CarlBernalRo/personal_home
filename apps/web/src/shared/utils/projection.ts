@@ -16,6 +16,17 @@ export interface Outflow {
   /** The bank debits it by itself (no action needed, but the money has to be there). */
   auto: boolean;
   overdue: boolean;
+  /** Of `amount`, what the others of a shared fixed expense pay back through the group (0 when it isn't shared). */
+  othersShare: number;
+}
+
+/** Money expected back before the next salary, besides the salary itself. */
+export interface Inflow {
+  id: string;
+  concept: string;
+  amount: number;
+  /** `return`: the others' part of a shared fixed payment still to be made; `receivable`: what a group owes already. */
+  kind: 'return' | 'receivable';
 }
 
 export interface PayProjection {
@@ -27,8 +38,17 @@ export interface PayProjection {
   manualTotal: number;
   /** Held back for occasional expenses (gasoline, card, household debts). */
   reserved: number;
-  /** What the account would hold the day the next salary arrives. */
+  /** Expected back: the others' part of the shared fixed payments ahead, and what the groups already owe. */
+  inflows: Inflow[];
+  returnsTotal: number;
+  receivablesTotal: number;
+  /** What the user owes in groups and is not held back in `reserved`: it comes out before the salary too. */
+  debts: { id: string; concept: string; amount: number }[];
+  debtsTotal: number;
+  /** What the account would hold the day the next salary arrives, counting what is expected back. */
   endBalance: number;
+  /** The same without counting anything that is expected back (the worst case). */
+  endBalanceAlone: number;
   /** First day the account would run short because of fixed payments; null if it never does. */
   shortfallOn: Date | null;
 }
@@ -47,6 +67,10 @@ export function projectToNextPay<E extends Parameters<typeof monthEntries>[0][nu
   reserved = 0,
   /** Pay dates already paid ahead of time: the projection runs to the pay day after them. */
   covered: Date[] = [],
+  /** What the groups owe the user today. */
+  receivables: { id: string; concept: string; amount: number }[] = [],
+  /** What the user owes in groups that no reserve already holds back (a reserved debt is in `reserved`). */
+  debts: { id: string; concept: string; amount: number }[] = [],
 ): PayProjection | null {
   const nextPay = nextPayDate(schedule, today, covered);
   if (!nextPay) return null;
@@ -75,6 +99,7 @@ export function projectToNextPay<E extends Parameters<typeof monthEntries>[0][nu
           amount: line.amount,
           auto: !late && isAutoDebit(e.fe, line.occMonth),
           overdue: late,
+          othersShare: othersShareOf(e.fe as any, line.occMonth, line.amount),
         });
       }
     }
@@ -90,6 +115,16 @@ export function projectToNextPay<E extends Parameters<typeof monthEntries>[0][nu
   }
   const pendingTotal = sum(outflows);
 
+  const inflows: Inflow[] = [
+    ...outflows.filter((o) => o.othersShare > 0).map((o) => ({ id: `ret|${o.id}`, concept: o.concept, amount: o.othersShare, kind: 'return' as const })),
+    ...receivables.filter((r) => r.amount > 0).map((r) => ({ id: `rec|${r.id}`, concept: r.concept, amount: r.amount, kind: 'receivable' as const })),
+  ];
+  const returnsTotal = inflows.filter((i) => i.kind === 'return').reduce((t, i) => t + i.amount, 0);
+  const receivablesTotal = inflows.filter((i) => i.kind === 'receivable').reduce((t, i) => t + i.amount, 0);
+  const owedList = debts.filter((d) => d.amount > 0);
+  const debtsTotal = owedList.reduce((t, d) => t + d.amount, 0);
+  const endBalanceAlone = cash - pendingTotal - reserved - debtsTotal;
+
   return {
     nextPay,
     outflows,
@@ -97,7 +132,45 @@ export function projectToNextPay<E extends Parameters<typeof monthEntries>[0][nu
     autoTotal: sum(outflows.filter((o) => o.auto)),
     manualTotal: sum(outflows.filter((o) => !o.auto)),
     reserved,
-    endBalance: cash - pendingTotal - reserved,
+    inflows,
+    debts: owedList,
+    debtsTotal,
+    returnsTotal,
+    receivablesTotal,
+    endBalance: endBalanceAlone + returnsTotal + receivablesTotal,
+    endBalanceAlone,
+    // when nothing comes back in time: the day the money really runs out
     shortfallOn,
   };
+}
+
+/**
+ * The part of one month of a fixed expense that the others of its group pay back: the owner pays the whole
+ * amount and the group records the rest as owed to them. Zero when the expense isn't shared that month.
+ */
+export function othersShareOf(
+  fe: { userId?: string; household?: { from: string; splitMode: 'equal' | 'percentage'; shares: { memberId: string; percentage?: number }[] } | null },
+  occMonth: string,
+  amount: number,
+): number {
+  const link = fe.household;
+  if (!link || !link.shares?.length || occMonth < link.from) return 0;
+  const owner = fe.userId;
+  const mine = link.splitMode === 'percentage'
+    ? (link.shares.find((x) => x.memberId === owner)?.percentage ?? 0) / 100
+    : link.shares.some((x) => x.memberId === owner) ? 1 / link.shares.length : 0;
+  return Math.round(amount * Math.max(0, Math.min(1, 1 - mine)));
+}
+
+/**
+ * Group debts that no active household-debt budget holds back this month: those budgets reserve what is owed in
+ * the groups they follow (all of them when they name none), so only the rest still has to come out on its own.
+ */
+export function unreservedDebts<L extends { householdId: string; remaining: number }>(
+  lines: L[],
+  budgets: { active: boolean; source?: string; householdIds?: string[] | null }[],
+  isFollowing: (b: any) => boolean,
+): L[] {
+  const following = budgets.filter((b) => b.active && b.source === 'household-debt' && isFollowing(b));
+  return lines.filter((l) => !following.some((b) => !b.householdIds?.length || b.householdIds.includes(l.householdId)));
 }

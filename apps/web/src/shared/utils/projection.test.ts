@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { projectToNextPay } from './projection';
+import { othersShareOf, projectToNextPay, unreservedDebts } from './projection';
 import type { PaySchedule } from '../types/paySchedule';
 
 const d = (y: number, m: number, day: number) => new Date(y, m - 1, day);
@@ -42,5 +42,50 @@ describe('projectToNextPay', () => {
     const expenses = [fe('a', 'Arriendo', 15, 1_000_000, { pauses: [{ from: '2026-11' }] })];
     const p = projectToNextPay(500_000, schedule, expenses, new Map(), today)!;
     expect(p.outflows).toHaveLength(0);
+  });
+});
+
+describe('what comes back before the next salary', () => {
+  const today = d(2026, 11, 10);
+  const shared = (extra: object = {}) => fe('ap', 'Apartamento', 15, 1_000_001, {
+    userId: 'me', household: { householdId: 'h1', from: '2026-11', splitMode: 'equal', shares: [{ memberId: 'me' }, { memberId: 'ale' }] }, ...extra,
+  });
+
+  it('counts the others\' part of a shared fixed still to be paid, apart from the worst case', () => {
+    const p = projectToNextPay(2_000_000, schedule, [shared()], new Map(), today)!;
+    expect(p.pendingTotal).toBe(1_000_001); // the owner pays all of it
+    expect(p.returnsTotal).toBe(500_001); // and half comes back (rounded)
+    expect(p.endBalanceAlone).toBe(999_999);
+    expect(p.endBalance).toBe(999_999 + 500_001);
+    expect(p.inflows).toEqual([{ id: 'ret|ap|2026-11', concept: 'Apartamento', amount: 500_001, kind: 'return' }]);
+  });
+
+  it('adds what the groups owe and takes out unreserved group debts', () => {
+    const p = projectToNextPay(1_000_000, schedule, [], new Map(), today, 0, [],
+      [{ id: 'r', concept: 'Ale te debe', amount: 57_699 }], [{ id: 'x', concept: 'Mercado', amount: 20_000 }])!;
+    expect(p.receivablesTotal).toBe(57_699);
+    expect(p.debtsTotal).toBe(20_000);
+    expect(p.endBalanceAlone).toBe(980_000);
+    expect(p.endBalance).toBe(1_037_699);
+  });
+
+  it('nothing comes back once paid (it is already a group receivable) or before the link starts', () => {
+    const paid = new Map([['ap|2026-11', { paidAmount: 1_000_001 }]]);
+    expect(projectToNextPay(2_000_000, schedule, [shared()], paid, today)!.returnsTotal).toBe(0);
+    expect(othersShareOf(shared() as any, '2026-10', 1_000)).toBe(0);
+  });
+
+  it('splits by percentage and gives nothing back when the owner is not in the split', () => {
+    const pct = { userId: 'me', household: { from: '2026-01', splitMode: 'percentage' as const, shares: [{ memberId: 'me', percentage: 70 }, { memberId: 'ale', percentage: 30 }] } };
+    expect(othersShareOf(pct, '2026-11', 1_000_000)).toBe(300_000);
+    const notMine = { userId: 'me', household: { from: '2026-01', splitMode: 'equal' as const, shares: [{ memberId: 'ale' }, { memberId: 'eva' }] } };
+    expect(othersShareOf(notMine, '2026-11', 1_000_000)).toBe(1_000_000);
+  });
+
+  it('a household-debt budget holds back the debts of the groups it follows', () => {
+    const lines = [{ householdId: 'h1', remaining: 10 }, { householdId: 'h2', remaining: 20 }];
+    expect(unreservedDebts(lines, [{ active: true, source: 'household-debt', householdIds: ['h1'] }], () => true)).toEqual([lines[1]]);
+    expect(unreservedDebts(lines, [{ active: true, source: 'household-debt', householdIds: [] }], () => true)).toEqual([]);
+    expect(unreservedDebts(lines, [{ active: true, source: 'household-debt' }], () => false)).toEqual(lines);
   });
 });
