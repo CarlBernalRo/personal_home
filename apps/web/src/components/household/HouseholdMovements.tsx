@@ -166,7 +166,7 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
   const branch = (n: number, title: ReactNode, body: ReactNode) => (
     <div className="relative">
       <span className="absolute -left-[26px] top-0 flex h-[18px] w-[18px] items-center justify-center rounded-full border border-brand-400/50 bg-s2 font-mono text-[9px] font-bold text-brand-300" aria-hidden="true">{n}</span>
-      <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-t2">{title}</p>
+      <p className="mb-1.5 text-[11px] font-bold text-t2">{title}</p>
       {body}
     </div>
   )
@@ -195,7 +195,7 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
               <li key={it.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-t1">{it.title}</p>
-                  <p className="mt-1"><span className={clsx('inline-flex whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider', meta.chip)}>{meta.label}</span></p>
+                  <p className="mt-1"><span className={clsx('inline-flex whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[11px] font-bold', meta.chip)}>{meta.label}</span></p>
                   <p className="text-[10px] text-t2">
                     {it.origin === 'expense' ? `Gasto compartido del ${format(it.date, "d 'de' MMM yyyy", { locale: es })} que pagó ${name(g.to)}` : `Deuda registrada el ${format(it.date, "d 'de' MMM yyyy", { locale: es })}`}
                     {it.original > it.owed && ` · de ${formatCOP(it.original)} ya se abonó o cruzó ${formatCOP(it.original - it.owed)}`}
@@ -221,7 +221,7 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
     if (groups.length === 0) return <p className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 p-3 text-sm font-semibold text-emerald-300">✅ No hay nada pendiente: todas las cuentas están a mano.</p>
     const block = (title: string, hint: string, list: OpenGroup[], tone: string) => list.length > 0 && (
       <div className="stagger space-y-2">
-        <p className={clsx('text-[10px] font-bold uppercase tracking-wider', tone)}>{title}</p>
+        <p className={clsx('text-[11px] font-bold', tone)}>{title}</p>
         <p className="text-[11px] leading-snug text-t2">{hint}</p>
         {list.map(groupCard)}
       </div>
@@ -340,7 +340,7 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
     const meta = STATUS_META[m.status]
     const closed = m.status === 'settled' || m.status === 'netted' || m.status === 'crossed'
     return (
-      <span className={clsx('inline-flex flex-shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider', meta.chip)}>
+      <span className={clsx('inline-flex flex-shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[11px] font-bold', meta.chip)}>
         {closed && !waiting && <Check size={10} aria-hidden="true" />}
         {waiting ? 'Por confirmar' : meta.label}
         {!closed && (m.left ?? 0) > 0 && !waiting && <span className="font-mono normal-case tracking-normal opacity-90">· quedan {formatCOP(m.left!)}</span>}
@@ -359,7 +359,7 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
     const out: React.ReactNode[] = []
     if (m.kind === 'payment') {
       if (m.receipt === 'pending' && m.to === me && onConfirmReceipt) {
-        out.push(<button key="receive" type="button" onClick={() => onConfirmReceipt(m)} className="whitespace-nowrap rounded-md border border-emerald-400/50 bg-emerald-500/15 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-300 transition hover:bg-emerald-500/25">Confirmar recibido</button>)
+        out.push(<button key="receive" type="button" onClick={() => onConfirmReceipt(m)} className="whitespace-nowrap rounded-md border border-emerald-400/50 bg-emerald-500/15 px-2 py-1 text-[11px] font-bold text-emerald-300 transition hover:bg-emerald-500/25">Confirmar recibido</button>)
       }
       if (onDeletePayment && (m.abonoIds?.length ?? 0) > 0 && (m.registrants ?? []).length > 0 && (m.registrants ?? []).every((r) => r === me)) out.push(btn('Eliminar este pago', Trash2, () => onDeletePayment(m), 'danger'))
     }
@@ -391,7 +391,7 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
    */
   const afterColumn = (m: Movement) => (
     <div className="border-t border-white/[0.06] px-3 py-2 md:order-first md:p-3 md:w-[17rem] md:flex-shrink-0 md:border-r md:border-t-0">
-      <p className="mb-2 hidden text-[10px] font-bold uppercase tracking-wider text-t2 md:block">Cómo queda la deuda</p>
+      <p className="mb-2 hidden text-[11px] font-bold text-t2 md:block">Cómo queda la deuda</p>
       <div className="flex flex-wrap items-start gap-1.5 md:flex-col">{afterChips(m)}</div>
     </div>
   )
@@ -495,12 +495,12 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
       {/* where the viewer stands, each direction apart */}
       <section className="stagger grid grid-cols-2 gap-2">
         <div className="rounded-xl border border-amber-400/25 bg-amber-500/[0.06] p-3">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-amber-300/80">Debes</p>
+          <p className="text-[11px] font-bold text-amber-300/80">Debes</p>
           <p className="font-mono text-lg font-bold text-amber-300"><AnimatedNumber value={myOwes.reduce((t, l) => t + l.amount, 0)} format={formatCOP} sensitive={false} fromZero duration={900} /></p>
           {myOwes.map((l) => <p key={l.to} className="truncate text-[11px] text-t3">a {name(l.to)} · {formatCOP(l.amount)}</p>)}
         </div>
         <div className="rounded-xl border border-sky-400/25 bg-sky-500/[0.06] p-3">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-sky-300/80">Te deben</p>
+          <p className="text-[11px] font-bold text-sky-300/80">Te deben</p>
           <p className="font-mono text-lg font-bold text-sky-300"><AnimatedNumber value={myOwed.reduce((t, l) => t + l.amount, 0)} format={formatCOP} sensitive={false} fromZero duration={900} /></p>
           {myOwed.map((l) => <p key={l.from} className="truncate text-[11px] text-t3">{name(l.from)} · {formatCOP(l.amount)}</p>)}
         </div>
@@ -508,7 +508,7 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
 
       {/* the paths */}
       <section className="space-y-2">
-        <p className="flex items-center gap-1.5 font-pixel text-[10px] font-bold uppercase tracking-widest text-brand-400"><Sparkles size={12} /> Caminos</p>
+        <p className="flex items-center gap-1.5 font-pixel text-[11px] font-bold text-brand-400"><Sparkles size={12} /> Caminos</p>
         {paths.length > 0 && <p className="text-[11px] leading-snug text-t2">Las formas de saldar desde como están las cuentas hoy. Elige una, mira cómo quedarían y confirma. Después aparecen los caminos que queden.</p>}
         {report.plan.length === 0 && (
           <p className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 p-3 text-sm font-semibold text-emerald-300">✅ No hay nada por saldar en este grupo.</p>
@@ -598,7 +598,7 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
               const marker = (
                 <li className="relative pl-9 py-1">
                   <span className="absolute left-[7px] top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-brand-400 ring-4 ring-brand-400/20" />
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-brand-300">Hoy · {format(now, "d 'de' MMMM", { locale: es })}</span>
+                  <span className="text-[11px] font-bold text-brand-300">Hoy · {format(now, "d 'de' MMMM", { locale: es })}</span>
                 </li>
               )
               return (
@@ -614,7 +614,7 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
                           <span className="absolute left-0 top-1 w-6 h-6 rounded-full flex items-center justify-center border-2 bg-s1" style={{ borderColor: KIND[lead.kind].color }}>
                             <span className="text-[10px] font-mono font-bold text-white">{date.getDate()}</span>
                           </span>
-                          <p className="mb-1.5 text-[11px] capitalize text-t2">{format(date, "EEEE d 'de' MMMM yyyy", { locale: es })}</p>
+                          <p className="mb-1.5 text-[11px] first-letter:uppercase text-t2">{format(date, "EEEE d 'de' MMMM yyyy", { locale: es })}</p>
                           <div className="space-y-1.5">
                             {group.map((m) => {
                               const k = KIND[m.kind]
@@ -660,7 +660,7 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
                                     <span className="hidden flex-shrink-0 items-center gap-2 sm:flex">
                                       {m.attachmentId && <AttachmentButton compact attachmentId={m.attachmentId} />}
                                       <span className="font-mono text-sm font-bold tabular-nums text-t1">{formatCOP(m.amount)}</span>
-                                      <span className="w-[7.5rem] whitespace-nowrap rounded-md border px-2 py-1 text-center text-[9px] font-bold uppercase tracking-wider" style={{ backgroundColor: k.color + '26', color: k.color, borderColor: k.color + '66' }}>{k.label}</span>
+                                      <span className="w-[7.5rem] whitespace-nowrap rounded-md border px-2 py-1 text-center text-[11px] font-bold" style={{ backgroundColor: k.color + '26', color: k.color, borderColor: k.color + '66' }}>{k.label}</span>
                                       {actionsOf(m)}
                                     </span>
                                   </div>
@@ -702,18 +702,18 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
               <p className="text-sm leading-snug text-t3">{picked.description}</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="rounded-xl border border-white/10 bg-s2 p-3">
-                  <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-t2">Hoy</p>
+                  <p className="mb-1.5 text-[11px] font-bold text-t2">Hoy</p>
                   <ul className="space-y-1">{picked.before.map((l) => lineRow(l, l.from === me ? 'out' : l.to === me ? 'in' : 'plain'))}</ul>
                 </div>
                 <div className="rounded-xl border border-brand-400/30 bg-brand-500/[0.06] p-3">
-                  <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-brand-300">Después</p>
+                  <p className="mb-1.5 text-[11px] font-bold text-brand-300">Después</p>
                   {picked.after.length === 0
                     ? <p className="text-xs font-semibold text-emerald-300">Saldado: no queda nada entre ellos.</p>
                     : <ul className="space-y-1">{picked.after.map((l) => lineRow(l, l.from === me ? 'out' : l.to === me ? 'in' : 'plain'))}</ul>}
                 </div>
               </div>
               <div className="rounded-xl border border-white/10 bg-s1 p-3">
-                <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-t2">Así quedan tus cuentas</p>
+                <p className="mb-1.5 text-[11px] font-bold text-t2">Así quedan tus cuentas</p>
                 {mineAfter.length === 0
                   ? <p className="text-xs font-semibold text-emerald-300">Quedas al día en este grupo.</p>
                   : <ul className="space-y-1">{mineAfter.map((l) => lineRow(l, l.from === me ? 'out' : 'in'))}</ul>}

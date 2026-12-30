@@ -172,7 +172,7 @@ export function ReminderDetailModal({ item, onClose, onEdit, family }: { item: {
         <PaymentHero
           tone={done ? '#22c55e' : '#f59e0b'}
           icon={done ? <Check size={26} /> : <Bell size={26} />}
-          badge={<span className={clsx('inline-block rounded-md border px-2 py-1 text-[10px] font-bold uppercase tracking-wider', done ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300' : 'border-amber-400/40 bg-amber-500/15 text-amber-300')}>{done ? 'Hecho' : 'Pendiente'}</span>}
+          badge={<span className={clsx('inline-block rounded-md border px-2 py-1 text-[11px] font-bold', done ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300' : 'border-amber-400/40 bg-amber-500/15 text-amber-300')}>{done ? 'Hecho' : 'Pendiente'}</span>}
           aside={mine ? <>
             <IconActionButton icon={Pencil} tone="edit" label="Editar: título, fecha, repetición, notas o con quién se comparte" onClick={() => { onClose(); onEdit(r) }} />
             <IconActionButton icon={Trash2} tone="danger" label="Eliminar el recordatorio" onClick={remove} />

@@ -34,7 +34,7 @@ const STATUS_CHIP = {
   partial: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
   done: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
 } as const
-const sectionTitle = 'font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold'
+const sectionTitle = 'font-pixel text-[11px] text-brand-400 font-bold'
 
 /** Detail of one debt: what is left, its abonos and its crossings. Lives in the right pane. */
 export function HouseholdDebtDetail({ debt, debts, crossings, nameOf, creditorId, canAbonar, canCross, planMode, onBack, onCross, onAbonar, onDelete, onDeleteAbono }: Props) {
@@ -158,7 +158,7 @@ export function HouseholdDebtDetail({ debt, debts, crossings, nameOf, creditorId
           <div className="notch bg-s1 border border-white/10 p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <p className={sectionTitle}>Movimientos de esta deuda</p>
-              <span className={clsx('text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md border', STATUS_CHIP[status.key])}>{status.label}</span>
+              <span className={clsx('text-[11px] font-bold px-1.5 py-0.5 rounded-md border', STATUS_CHIP[status.key])}>{status.label}</span>
             </div>
             <p className="text-[11px] text-t2">Cada movimiento que cambió lo que se debe, en orden, con el saldo que dejó. El estado de la deuda sale de estos movimientos.</p>
 

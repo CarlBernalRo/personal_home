@@ -46,11 +46,11 @@ export function DrillCard({ eyebrow, title, current, dashed, mainLabel, mainValu
     >
       <span className="flex items-start justify-between gap-2">
         <span className="min-w-0">
-          <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">{eyebrow}</span>
+          <span className="block text-[11px] font-semibold text-slate-400">{eyebrow}</span>
           <span className="block truncate text-xs font-semibold text-white">{title}</span>
         </span>
         {current ? (
-          <span className="flex-shrink-0 rounded-full bg-sky-400 px-2 py-0.5 text-[9px] font-bold uppercase text-ink">Hoy</span>
+          <span className="flex-shrink-0 rounded-full bg-sky-400 px-2 py-0.5 text-[11px] font-bold text-ink">Hoy</span>
         ) : onClick ? <ChevronRight size={14} className="flex-shrink-0 text-slate-500 group-hover:text-white" aria-hidden="true" /> : null}
       </span>
 

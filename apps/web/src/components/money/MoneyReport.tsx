@@ -63,7 +63,7 @@ function Change({ now, before, invert = false }: { now: number; before: number; 
 }
 
 const card = 'rounded-2xl border border-white/10 bg-s1 p-4 sm:p-5 space-y-3 shadow-xl'
-const eyebrow = 'font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold'
+const eyebrow = 'font-pixel text-[11px] text-brand-400 font-bold'
 
 /**
  * Mi dinero's report: the period explained in plain words, for someone who doesn't want to read the timeline. How much
@@ -406,7 +406,7 @@ export function MoneyReport({ salary, expenses, paymentIndex, abonos, month }: P
               { label: 'Día de más gasto', value: worstDay ? `${format(new Date(`${worstDay[0]}T12:00:00`), "d MMM", { locale: es })} · ${formatCOP(worstDay[1])}` : '—' },
             ].map((k) => (
               <div key={k.label} className="rounded-xl border border-white/10 bg-s2 p-3">
-                <p className="text-[10px] uppercase tracking-wider text-t2">{k.label}</p>
+                <p className="text-[11px] text-t2">{k.label}</p>
                 <p className="mt-0.5 text-sm font-bold font-mono text-t1">{k.value}</p>
               </div>
             ))}

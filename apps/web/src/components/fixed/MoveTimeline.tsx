@@ -36,7 +36,7 @@ function Leaf({ item, tone }: { item: Dated; tone: 'removed' | 'added' | 'kept' 
         tone === 'kept' && 'border-white/10 bg-white/[0.05] text-t2',
       )}
     >
-      <span className="text-[9px] font-semibold uppercase">{format(item.date, 'EEE', { locale: es }).replace('.', '')}</span>
+      <span className="text-[11px] font-semibold">{format(item.date, 'EEE', { locale: es }).replace('.', '')}</span>
       <span className={clsx('mt-0.5 font-mono text-base font-bold tabular-nums', tone === 'removed' && 'line-through')}>{item.date.getDate()}</span>
       {item.paid && <Check size={10} className="absolute -right-1 -top-1 rounded-full bg-emerald-500 p-px text-on" aria-hidden="true" />}
     </span>
@@ -84,7 +84,7 @@ function MonthRow({ m }: { m: ImpactMonth }) {
           const range = m.changed && days.length > 1
           return (
             <span key={d} className="flex w-11 flex-col items-center gap-1">
-              <span className={clsx('text-[9px] font-semibold uppercase', tone ? 'text-t2' : 'text-t3')}>{format(date, 'EEE', { locale: es }).replace('.', '')}</span>
+              <span className={clsx('text-[11px] font-semibold', tone ? 'text-t2' : 'text-t3')}>{format(date, 'EEE', { locale: es }).replace('.', '')}</span>
               <span className={clsx('flex w-full justify-center py-0.5', range && 'bg-sky-500/15', range && i === 0 && 'rounded-l-full', range && i === days.length - 1 && 'rounded-r-full')}>
                 <span className={clsx(
                   'relative flex h-8 w-8 items-center justify-center rounded-full font-mono text-xs tabular-nums',
@@ -130,7 +130,7 @@ export function MoveTimeline({ months, ongoing }: { months: ImpactMonth[]; ongoi
         return (
           <li key={m.month} className="flex gap-3">
             <div className="w-9 flex-shrink-0 pt-2.5 text-right leading-none">
-              <p className={clsx('text-xs font-bold uppercase', m.changed ? 'text-t1' : 'text-t3')}>{format(new Date(y, mm - 1, 1), 'MMM', { locale: es }).replace('.', '')}</p>
+              <p className={clsx('text-xs font-bold', m.changed ? 'text-t1' : 'text-t3')}>{format(new Date(y, mm - 1, 1), 'MMM', { locale: es }).replace('.', '')}</p>
               <p className="mt-1 font-mono text-[10px] text-t3">{y}</p>
             </div>
 

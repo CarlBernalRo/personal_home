@@ -75,7 +75,7 @@ export function ConfirmReceiptModal({ open, onClose, receipt, notificationId, on
             <p className="text-xl font-bold font-mono text-brand-300">{formatCOP(receipt.amount)}</p>
           </div>
           <ul className="border-t border-white/10 pt-2 space-y-1">
-            <li className="text-[10px] uppercase tracking-wider text-t2">Por estos conceptos</li>
+            <li className="text-[11px] text-t2">Por estos conceptos</li>
             {receipt.lines.map((l, i) => (
               <li key={i} className="flex items-baseline justify-between gap-3 text-xs">
                 <span className="text-t3 truncate">{l.concept}</span>

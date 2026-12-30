@@ -200,7 +200,7 @@ export function AbonoModal({
             <span key={n} className={`h-1 flex-1 rounded-full ${n <= step ? 'bg-brand-400' : 'bg-white/10'}`} />
           ))}
         </div>
-        <p className="font-pixel text-[9px] uppercase tracking-widest text-brand-400">Paso {step} de 3 · {STEP_TITLE[step]}</p>
+        <p className="font-pixel text-[11px] text-brand-400">Paso {step} de 3 · {STEP_TITLE[step]}</p>
 
         {/* 1 — whom the payer pays */}
         {step === 1 && (
@@ -360,7 +360,7 @@ export function AbonoModal({
         {step === 3 && (
           <div className="space-y-4">
             <div className="rounded-xl border border-white/10 bg-s2 p-3 space-y-2">
-              <p className="text-[10px] uppercase tracking-wider text-t2">Revisa antes de confirmar</p>
+              <p className="text-[11px] text-t2">Revisa antes de confirmar</p>
               <ul className="space-y-1">
                 {payingItems.map((i) => (
                   <li key={i.key} className="flex items-center justify-between gap-2 text-xs">

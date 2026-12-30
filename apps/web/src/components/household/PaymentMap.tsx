@@ -252,7 +252,7 @@ export function PaymentMap({ report, debts, members, nameOf, photoOf, colorOf }:
           <Avatar name={nameOf(c.uid)} photoURL={photoOf(c.uid)} size={22} color={colorOf(c.uid)} className="!ring-white/15 flex-shrink-0" />
           <span className="min-w-0 flex-1 truncate text-sm font-semibold text-t1">{nameOf(c.uid)}</span>
           {side === 'L'
-            ? <span className={clsx('flex-shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider', saldoChip(c.total, c.uid))}>{saldoText(c.total, c.uid)}</span>
+            ? <span className={clsx('flex-shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-bold', saldoChip(c.total, c.uid))}>{saldoText(c.total, c.uid)}</span>
             : <span className="flex-shrink-0 font-mono text-xs font-bold text-t1">{formatCOP(c.total)}</span>}
         </button>
         {c.rows.map((r, idx) => {
@@ -267,7 +267,7 @@ export function PaymentMap({ report, debts, members, nameOf, photoOf, colorOf }:
           }
           if (r.type === 'group') {
             return (
-              <div key={idx} style={{ height: GROUP }} className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider">
+              <div key={idx} style={{ height: GROUP }} className="flex items-center gap-1.5 text-[11px] font-bold">
                 <span className="w-3 flex-shrink-0 text-center font-mono text-[11px]" style={{ color: KIND[r.kind].color }}>{side === 'L' ? KIND[r.kind].sign || '•' : '•'}</span>
                 <span className="min-w-0 flex-1 truncate" style={{ color: KIND[r.kind].color }}>{groupWord(r.kind, side, c.uid)}</span>
                 <span className="flex-shrink-0 font-mono text-t3">{formatCOP(r.amount)}</span>
@@ -357,7 +357,7 @@ export function PaymentMap({ report, debts, members, nameOf, photoOf, colorOf }:
       )}
 
       <div className="min-w-0 rounded-2xl border border-white/10 bg-s1 p-4">
-        <div className="mb-2 grid text-[10px] font-bold uppercase tracking-widest text-t2" style={{ gridTemplateColumns: 'minmax(0,1fr) 22% minmax(0,1fr)' }}>
+        <div className="mb-2 grid text-[11px] font-bold text-t2" style={{ gridTemplateColumns: 'minmax(0,1fr) 22% minmax(0,1fr)' }}>
           <span>La cuenta de cada quien</span>
           <span />
           <span className="text-right">Quien recibe · cómo le llega</span>
@@ -473,7 +473,7 @@ function MobileMap({ report, items, hidden, nameOf, photoOf, colorOf, saldoText,
         <div className="flex items-center gap-2.5">
           <Avatar name={p.name} photoURL={photoOf(p.uid)} size={36} color={colorOf(p.uid)} className="!ring-white/15" />
           <span className="min-w-0 flex-1 truncate text-base font-bold text-t1">{p.name}</span>
-          <span className={clsx('flex-shrink-0 rounded-md border px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-wider', saldoChip(p.position, p.uid))}>{saldoText(p.position, p.uid)}</span>
+          <span className={clsx('flex-shrink-0 rounded-md border px-2 py-1 font-mono text-[11px] font-bold', saldoChip(p.position, p.uid))}>{saldoText(p.position, p.uid)}</span>
         </div>
         <div className="rounded-xl border border-white/10 bg-s2 p-2.5">
           <LedgerTable p={p} />
@@ -481,7 +481,7 @@ function MobileMap({ report, items, hidden, nameOf, photoOf, colorOf, saldoText,
 
         {sections.filter((s) => s.flows.length > 0).map((s) => (
           <div key={s.title} className="space-y-1.5">
-            <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color: s.tone }}>{s.title} · {formatCOP(s.flows.reduce((n, f) => n + f.amount, 0))}</p>
+            <p className="text-[11px] font-bold" style={{ color: s.tone }}>{s.title} · {formatCOP(s.flows.reduce((n, f) => n + f.amount, 0))}</p>
             {s.flows.map((f) => (
               <button
                 key={f.uid}

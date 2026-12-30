@@ -65,7 +65,7 @@ export function CrossingModal({ debt, counterPersonId, counterpartDebts, nameOf,
     <Modal open onClose={onClose} title="Cruzar deuda">
       <div className="space-y-4">
         <div className="bg-s2 border border-white/10 rounded-xl p-3.5 space-y-0.5">
-          <p className="font-pixel text-[9px] text-brand-400 uppercase tracking-widest font-bold">Deuda a cruzar</p>
+          <p className="font-pixel text-[11px] text-brand-400 font-bold">Deuda a cruzar</p>
           <p className="text-sm font-bold text-t1">{debt.concept}</p>
           <p className="text-xs text-t2">
             {who} debe · <span className="font-semibold text-amber-300 font-mono">{formatCOP(remaining)} pendiente</span>

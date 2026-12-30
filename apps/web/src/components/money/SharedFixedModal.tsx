@@ -33,7 +33,7 @@ export function SharedFixedModal({ entry, onClose }: { entry: TimelineEntry | nu
         <PaymentHero
           tone={STATUS_META[sk].dot}
           icon={cat ? <AppIcon name={cat.icon} size={26} /> : <ReceiptText size={26} />}
-          badge={<span className={clsx('inline-block rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-wider border', STATUS_META[sk].chip)}>{STATUS_META[sk].label}</span>}
+          badge={<span className={clsx('inline-block rounded-md px-2 py-1 text-[11px] font-bold border', STATUS_META[sk].chip)}>{STATUS_META[sk].label}</span>}
           aside={<>
             <span className="inline-flex items-center gap-2 text-xs font-semibold text-rose-300"><Avatar name={owner.name} photoURL={owner.photo} size={26} /> Gasto de {owner.name}</span>
             {(pay as any)?.attachmentId && <AttachmentButton action attachmentId={(pay as any).attachmentId} />}
@@ -47,7 +47,7 @@ export function SharedFixedModal({ entry, onClose }: { entry: TimelineEntry | nu
         <FactGrid facts={[
           { label: 'Estimado', value: <span className="font-mono">{formatCOP(amountFor(entry.fe, entry.hostMonth))}</span>, icon: <Calculator size={17} /> },
           !!cat && { label: 'Categoría', value: cat.label, icon: <Tag size={17} />, color: cat.color },
-          !pay && !!entry.due && { label: 'Vencimiento', value: <span className="capitalize">{format(entry.due, "EEEE d 'de' MMMM", { locale: es })}</span>, icon: <CalendarClock size={17} />, color: STATUS_META[sk].dot },
+          !pay && !!entry.due && { label: 'Vencimiento', value: <span className="first-letter:uppercase">{format(entry.due, "EEEE d 'de' MMMM", { locale: es })}</span>, icon: <CalendarClock size={17} />, color: STATUS_META[sk].dot },
         ]} />
         <InfoNote icon={<Users size={15} />}>{pay?.paidBy === user?.uid
           ? `Salió de tu cuenta y en el grupo ${owner.name} te debe su parte.`

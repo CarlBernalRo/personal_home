@@ -488,7 +488,7 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
                   <button type="button" onClick={() => step(prevDay)} disabled={!prevDay} className="rounded-full border border-white/15 p-1.5 text-slate-200 enabled:hover:bg-white/10 disabled:opacity-30" aria-label="Día anterior con movimientos"><ChevronLeft size={15} /></button>
                   <button type="button" onClick={play} className="rounded-full bg-sky-400 p-2 text-ink transition hover:scale-110 hover:bg-sky-300" aria-label={playing ? 'Pausar el recorrido' : 'Recorrer el período'}>{playing ? <Pause size={15} /> : <Play size={15} />}</button>
                   <button type="button" onClick={() => step(nextDay)} disabled={!nextDay} className="rounded-full border border-white/15 p-1.5 text-slate-200 enabled:hover:bg-white/10 disabled:opacity-30" aria-label="Día siguiente con movimientos"><ChevronRight size={15} /></button>
-                  <p className="ml-1 text-sm font-bold capitalize text-on">{longDay(focused.date)}{focused.day === todayKey && <span className="ml-2 rounded-full bg-sky-400 px-2 py-0.5 align-middle text-[9px] font-bold uppercase text-ink">Hoy</span>}</p>
+                  <p className="ml-1 text-sm font-bold capitalize text-on">{longDay(focused.date)}{focused.day === todayKey && <span className="ml-2 rounded-full bg-sky-400 px-2 py-0.5 align-middle text-[11px] font-bold text-ink">Hoy</span>}</p>
                 </div>
                 {lateCount > 0 && (
                   <button
@@ -505,8 +505,8 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
                 )}
                 {period && (
                   <dl className="flex gap-4 text-right">
-                    <div><dt className="text-[10px] uppercase tracking-wider text-slate-400">Entró hasta aquí</dt><dd className="font-mono text-sm font-bold text-emerald-300"><AnimatedNumber value={runningIn} format={money} /></dd></div>
-                    <div><dt className="text-[10px] uppercase tracking-wider text-slate-400">Salió hasta aquí</dt><dd className="font-mono text-sm font-bold text-white"><AnimatedNumber value={runningOut} format={money} /></dd></div>
+                    <div><dt className="text-[11px] text-slate-400">Entró hasta aquí</dt><dd className="font-mono text-sm font-bold text-emerald-300"><AnimatedNumber value={runningIn} format={money} /></dd></div>
+                    <div><dt className="text-[11px] text-slate-400">Salió hasta aquí</dt><dd className="font-mono text-sm font-bold text-white"><AnimatedNumber value={runningOut} format={money} /></dd></div>
                   </dl>
                 )}
               </div>
@@ -522,7 +522,7 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
                         <span className="block max-w-[200px] truncate text-[11px] text-slate-400">{focused[l.track].length === 1 ? focused[l.track][0].label : `${l.label} · ${focused[l.track].length}`}</span>
                         <span className="block font-mono text-sm font-bold text-white">{money(focused[l.track].reduce((sum, x) => sum + x.amount, 0))}</span>
                       </span>
-                      {urgent && <span className="rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase" style={{ backgroundColor: `${urgent.color}30`, color: urgent.color }}>{urgent.state}</span>}
+                      {urgent && <span className="rounded-full px-1.5 py-0.5 text-[11px] font-bold" style={{ backgroundColor: `${urgent.color}30`, color: urgent.color }}>{urgent.state}</span>}
                       <Maximize2 size={12} className="text-slate-500" aria-hidden="true" />
                     </button>
                   </li>
@@ -555,7 +555,7 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
                 {todayX >= 0 && (
                   <>
                     <span className="sched-pulse absolute w-0.5 -translate-x-1/2 rounded-full bg-gradient-to-b from-sky-300 to-violet-400 pointer-events-none" style={{ left: todayX, top: 44, bottom: 0, boxShadow: '0 0 12px 2px rgba(56,189,248,0.7)' }} aria-hidden="true" />
-                    <span className="absolute bottom-0 -translate-x-1/2 rounded bg-white/90 px-1 text-[9px] font-bold uppercase text-ink pointer-events-none" style={{ left: todayX }}>Hoy</span>
+                    <span className="absolute bottom-0 -translate-x-1/2 rounded bg-white/90 px-1 text-[11px] font-bold text-ink pointer-events-none" style={{ left: todayX }}>Hoy</span>
                   </>
                 )}
 

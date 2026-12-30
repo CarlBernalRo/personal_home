@@ -56,7 +56,7 @@ export function TagsForm() {
       </div>
 
       <div className={card}>
-        <p className="font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold">Nueva etiqueta</p>
+        <p className="font-pixel text-[11px] text-brand-400 font-bold">Nueva etiqueta</p>
         <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 items-end">
           <Input label="Nombre" placeholder="ej. Hogar, Gatos, Universidad" maxLength={30} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); create() } }} />
           <Button size="sm" notched onClick={create} disabled={!name.trim()}><Plus size={14} /> Crear</Button>
@@ -65,7 +65,7 @@ export function TagsForm() {
       </div>
 
       <div className={card}>
-        <p className="font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold">Mis etiquetas ({tags.length})</p>
+        <p className="font-pixel text-[11px] text-brand-400 font-bold">Mis etiquetas ({tags.length})</p>
         {tags.length === 0 ? (
           <p className="text-sm text-t2">Aún no tienes etiquetas. También puedes crearlas al editar un gasto.</p>
         ) : (

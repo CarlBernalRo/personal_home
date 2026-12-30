@@ -70,7 +70,7 @@ export function MoveImpactModal({ title, kind, impact, saving, series, scope, wa
         <div className={clsx('flex items-start gap-3 rounded-2xl border p-3', box)}>
           <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-black/20"><TypeIcon size={20} aria-hidden="true" /></span>
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-bold uppercase tracking-wider">{kind.label}</p>
+            <p className="text-[11px] font-bold">{kind.label}</p>
             <p className="truncate text-base font-bold text-white">{title}</p>
             <p className="flex items-center gap-1.5 text-sm text-t2">{day(impact.from)} <ArrowRight size={13} aria-label="pasa al" /> <strong className="text-white">{day(impact.to)}</strong></p>
             {kind.traits.length > 0 && (
@@ -84,7 +84,7 @@ export function MoveImpactModal({ title, kind, impact, saving, series, scope, wa
           </div>
         </div>
 
-        {twoSteps && <p className="text-[10px] font-bold uppercase tracking-wider text-t3">Paso {choosing ? 1 : 2} de 2{!choosing && ` · ${scope === 'all' ? 'todas las fechas' : 'solo esta fecha'}`}</p>}
+        {twoSteps && <p className="text-[11px] font-bold text-t3">Paso {choosing ? 1 : 2} de 2{!choosing && ` · ${scope === 'all' ? 'todas las fechas' : 'solo esta fecha'}`}</p>}
 
         {choosing ? (
           <>

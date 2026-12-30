@@ -585,7 +585,7 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
       {/* Month summary (kept light: the full progress lives elsewhere on the screen) */}
       {entries.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-[11px] text-t2">
-          <span className="font-pixel uppercase tracking-widest text-[9px] text-t2">Resumen del mes</span>
+          <span className="font-pixel text-[11px] text-t2">Resumen del mes</span>
           <span>Total <b className="font-mono font-semibold text-t1">{formatCOP(monthTotal)}</b></span>
           <span>Pagado <b className="font-mono font-semibold text-brand-300">{formatCOP(monthPaid)}</b></span>
           <span className="text-t2">{paidEntries.length}/{entries.length} gastos</span>
@@ -623,7 +623,7 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
             <div
               key={d}
               className={clsx(
-                'py-2 text-center font-pixel text-[9px] sm:text-[10px] uppercase tracking-[0.18em]',
+                'py-2 text-center font-pixel text-[11px] sm:text-[11px]',
                 i >= 5 ? 'text-brand-300/60' : 'text-t2',
               )}
             >
@@ -707,7 +707,7 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
                         title={`Total del día: ${formatCOP(total)}`}
                         className="hidden sm:flex mt-auto items-center justify-between gap-1 border-t border-white/10 pt-0.5 text-[9px] text-t2"
                       >
-                        <span className="font-pixel uppercase tracking-widest">Total</span>
+                        <span className="font-pixel">Total</span>
                         <span className="font-mono font-semibold text-t3 truncate">{formatCOP(total)}</span>
                       </div>
                     )}
@@ -724,7 +724,7 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
         {pickedDate ? (
           <div className="bg-s1 border border-white/10 notch-sm p-3 space-y-2">
             <div className="flex items-baseline justify-between gap-2">
-              <p className="text-xs font-semibold text-t1 capitalize">{format(pickedDate, "EEEE d 'de' MMMM", { locale: es })}</p>
+              <p className="text-xs font-semibold text-t1 first-letter:uppercase">{format(pickedDate, "EEEE d 'de' MMMM", { locale: es })}</p>
               {dayTotal(pickedItems) > 0 && (
                 <span className="font-mono text-[11px] font-semibold text-t3">{formatCOP(dayTotal(pickedItems))}</span>
               )}
@@ -741,7 +741,7 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
 
       {(noDay.length > 0 || noDayBudgets.length > 0) && (
         <div className="space-y-1.5">
-          <p className="font-pixel uppercase tracking-widest text-[9px] text-t2">Sin día de pago definido</p>
+          <p className="font-pixel text-[11px] text-t2">Sin día de pago definido</p>
           <div className="flex flex-col gap-1.5 max-w-xs">
             {noDay.map((entry) => renderItem({ kind: 'fixed', key: `${entry.fe.id}|${entry.hostMonth}`, entry }, true))}
             {noDayBudgets.map((b) => renderItem({ kind: 'reminder', key: b.id, b }, true))}

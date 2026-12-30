@@ -261,7 +261,7 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
   const marker = (
     <li ref={todayRef} className="relative scroll-mt-24 pl-9 py-1 lg:scroll-mt-2">
       <span className="absolute left-[7px] top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-brand-400 ring-4 ring-brand-400/20" />
-      <span className="text-[10px] font-bold uppercase tracking-widest text-brand-300">
+      <span className="text-[11px] font-bold text-brand-300">
         Hoy · {format(today, "d 'de' MMMM", { locale: es })}
       </span>
     </li>
@@ -297,7 +297,7 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
                   <span className="text-[10px] font-mono font-bold text-white">{date ? date.getDate() : '·'}</span>
                 </span>
 
-                <p className="text-[11px] text-t2 capitalize mb-1.5">
+                <p className="text-[11px] text-t2 first-letter:uppercase mb-1.5">
                   {date ? format(date, "EEEE d 'de' MMMM", { locale: es }) : 'Sin día de pago definido'}
                 </p>
 
@@ -311,7 +311,7 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
                   ))}
                   {(reminderDays.get(day) ?? []).map((b) => (
                     <div key={b.id} className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg border border-dashed border-amber-400/30 text-amber-200/80">
-                      <span className="inline-flex items-center gap-1.5 text-sm truncate"><CalendarClock size={13} className="flex-shrink-0" aria-hidden="true" /> {b.concept} <span className="text-[10px] uppercase tracking-wider">· ocasional estimado</span></span>
+                      <span className="inline-flex items-center gap-1.5 text-sm truncate"><CalendarClock size={13} className="flex-shrink-0" aria-hidden="true" /> {b.concept} <span className="text-[11px]">· ocasional estimado</span></span>
                       <span className="text-sm font-mono">~{formatCOP(b.amount)}</span>
                     </div>
                   ))}
@@ -349,8 +349,8 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
                           <span className="min-w-0">
                             <span className="block text-sm font-semibold text-t1 break-words sm:truncate">
                               {fe.concept}
-                              <span className="ml-2 align-middle text-[9px] font-bold uppercase tracking-wider rounded px-1 py-0.5 border" style={{ color: SERIES.fixed, borderColor: SERIES.fixed + '66' }}>{fe.oneTime ? 'programado' : 'fijo'}</span>
-                              {owner && <span className="family-tag ml-1.5 align-middle text-[9px] font-bold uppercase tracking-wider rounded px-1.5 py-0.5">de {owner.name}</span>}
+                              <span className="ml-2 align-middle text-[11px] font-bold rounded px-1 py-0.5 border" style={{ color: SERIES.fixed, borderColor: SERIES.fixed + '66' }}>{fe.oneTime ? 'programado' : 'fijo'}</span>
+                              {owner && <span className="family-tag ml-1.5 align-middle text-[11px] font-bold rounded px-1.5 py-0.5">de {owner.name}</span>}
                             </span>
                             {!owner && <TagRow tags={tagsOf(fe.tagIds, tags)} />}
                             {paidOn && <span className="block text-[10px] font-mono text-brand-400">{payment?.auto ? 'debitado' : 'pagado'} el {paidOn}{paidOffDue(entry) && entry.due ? ` · vencía el ${format(entry.due, 'd MMM', { locale: es })}` : ''}</span>}
@@ -364,7 +364,7 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
                         </span>
                         <span className="flex items-center justify-between gap-3 sm:justify-end sm:flex-shrink-0">
                           <span className="sm:w-28 text-left sm:text-right leading-tight">
-                            {hasArrears && <span className="block text-[9px] uppercase tracking-wider text-red-300">Total a pagar</span>}
+                            {hasArrears && <span className="block text-[11px] text-red-300">Total a pagar</span>}
                             <span className={clsx('text-sm font-mono tabular-nums', hasArrears ? 'font-bold text-red-200' : 'text-rose-300')}>
                               −{formatCOP(shown(entry))}
                             </span>
@@ -376,7 +376,7 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
                           </span>
                           <span className="flex items-center gap-2">
                             {(payment as any)?.attachmentId ? <AttachmentButton compact attachmentId={(payment as any).attachmentId} /> : <span className="hidden sm:block w-7 flex-shrink-0" aria-hidden="true" />}
-                            <span className={clsx('sm:w-[9.5rem] text-center whitespace-nowrap rounded-md px-2 py-1 text-[9px] font-bold uppercase tracking-wider border', STATUS_META[sk].chip)}>
+                            <span className={clsx('sm:w-[9.5rem] text-center whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-bold border', STATUS_META[sk].chip)}>
                               {labelOf(entry)}
                             </span>
                             {owner ? <ChevronRight size={14} className="hidden sm:block w-7 flex-shrink-0 text-acc-fg" aria-hidden="true" /> : <span className="hidden sm:block w-7 flex-shrink-0" aria-hidden="true" />}
@@ -445,7 +445,7 @@ function FlowRow({ item, accounts, onOpen, tags }: { item: FlowItem; accounts: A
         <span className="min-w-0">
           <span className={clsx('block text-sm font-semibold text-t1 break-words sm:truncate', isReminder && item.done && 'line-through decoration-white/40')}>
             {item.concept}
-            {owner && <span className="family-tag ml-1.5 align-middle text-[9px] font-bold uppercase tracking-wider rounded px-1.5 py-0.5 no-underline inline-block">de {owner.name}</span>}
+            {owner && <span className="family-tag ml-1.5 align-middle text-[11px] font-bold rounded px-1.5 py-0.5 no-underline inline-block">de {owner.name}</span>}
           </span>
           {item.sub && <span className="block text-[10px] font-mono text-t2 sm:truncate">{item.sub}</span>}
           {!item.owner && <TagRow tags={tagsOf(item.tagIds, tags)} />}
@@ -468,7 +468,7 @@ function FlowRow({ item, accounts, onOpen, tags }: { item: FlowItem; accounts: A
         <span className="flex items-center gap-2">
           {item.attachmentId ? <span onClick={(e) => e.stopPropagation()}><AttachmentButton compact attachmentId={item.attachmentId} /></span> : <span className="hidden sm:block w-7 flex-shrink-0" aria-hidden="true" />}
           <span
-            className="sm:w-[9.5rem] text-center whitespace-nowrap rounded-md px-2 py-1 text-[9px] font-bold uppercase tracking-wider border"
+            className="sm:w-[9.5rem] text-center whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-bold border"
             style={{ backgroundColor: color + '26', color, borderColor: color + '66' }}
           >
             {item.history ? 'Anterior · no cuenta' : kind.single}

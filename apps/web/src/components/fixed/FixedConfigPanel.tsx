@@ -431,7 +431,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
               aria-expanded={openFixed}
               className="group flex min-w-0 flex-1 items-center gap-2.5 px-4 py-3 text-left transition hover:bg-white/5"
             >
-              <span className="font-pixel text-[10px] uppercase tracking-widest text-brand-400">Gastos fijos</span>
+              <span className="font-pixel text-[11px] text-brand-400">Gastos fijos</span>
               <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] text-t3">{fixedOnly.length}</span>
               <span className="ml-auto flex items-center gap-1.5 text-[10px] font-semibold text-t2 group-hover:text-brand-300">
                 {openFixed ? 'Ocultar' : 'Ver configuración'}
@@ -538,7 +538,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
               aria-expanded={openProgramados}
               className="group flex min-w-0 flex-1 items-center gap-2.5 px-4 py-3 text-left transition hover:bg-white/5"
             >
-              <span className="font-pixel text-[10px] uppercase tracking-widest text-brand-400">Gastos programados</span>
+              <span className="font-pixel text-[11px] text-brand-400">Gastos programados</span>
               <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] text-t3">{programados.length}</span>
               <span className="ml-auto flex items-center gap-1.5 text-[10px] font-semibold text-t2 group-hover:text-brand-300">
                 {openProgramados ? 'Ocultar' : 'Ver configuración'}
@@ -632,7 +632,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
               aria-expanded={openOcasional}
               className="group flex min-w-0 flex-1 items-center gap-2.5 px-4 py-3 text-left transition hover:bg-white/5"
             >
-              <span className="font-pixel text-[10px] uppercase tracking-widest text-brand-400">Gastos ocasionales</span>
+              <span className="font-pixel text-[11px] text-brand-400">Gastos ocasionales</span>
               <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] text-t3">{ocasionales.length}</span>
               <span className="ml-auto flex items-center gap-1.5 text-[10px] font-semibold text-t2 group-hover:text-brand-300">
                 {openOcasional ? 'Ocultar' : 'Ver configuración'}
@@ -733,7 +733,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
             className="group flex w-full items-center gap-2.5 rounded-xl border border-white/10 bg-s2 px-4 py-3 text-left transition hover:bg-white/5"
           >
             <Archive size={13} className="text-t2" aria-hidden="true" />
-            <span className="font-pixel text-[10px] uppercase tracking-widest text-t2">Archivados</span>
+            <span className="font-pixel text-[11px] text-t2">Archivados</span>
             <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] text-t3">{archivedCount}</span>
             {orphans.length > 0 && <span className="rounded-full border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-200">historial por recuperar</span>}
             <span className="ml-auto flex items-center gap-1.5 text-[10px] font-semibold text-t2 group-hover:text-brand-300">
@@ -820,7 +820,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
 
           {/* Cuánto */}
           <div className="space-y-4 pt-1 border-t border-white/10">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-t2 -mb-1 pt-3">Cuánto</p>
+            <p className="text-[11px] font-bold text-t2 -mb-1 pt-3">Cuánto</p>
             <Input label="Monto estimado (COP)" money placeholder="0" {...form.register('estimatedAmount')} error={errors.estimatedAmount?.message} />
             <label className="flex items-center gap-3 text-xs text-t3 cursor-pointer select-none">
               <input type="checkbox" className="cursor-pointer" {...form.register('isVariable')} />
@@ -830,7 +830,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
 
           {/* Cuándo */}
           <div className="space-y-4 pt-1 border-t border-white/10">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-t2 -mb-1 pt-3">Cuándo</p>
+            <p className="text-[11px] font-bold text-t2 -mb-1 pt-3">Cuándo</p>
             <Input label="Día de pago del mes (1-31, opcional)" type="number" placeholder="ej. 5" {...form.register('paymentDay')} error={errors.paymentDay?.message as string | undefined} />
             <Select
               label="Frecuencia de pago"
@@ -860,7 +860,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
 
           {/* Cómo se paga */}
           <div className="space-y-4 pt-1 border-t border-white/10">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-t2 -mb-1 pt-3">Cómo se paga</p>
+            <p className="text-[11px] font-bold text-t2 -mb-1 pt-3">Cómo se paga</p>
             <label className="flex items-center gap-3 text-xs text-t3 cursor-pointer select-none">
               <input type="checkbox" className="cursor-pointer" {...form.register('autoDebit')} />
               <span>
@@ -885,7 +885,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
 
           {/* Compartir con un hogar — always shown, so it is clear why it can't be used when it can't */}
           <div className="pt-1 border-t border-white/10">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-t2 pt-3">Compartir con un grupo</p>
+            <p className="text-[11px] font-bold text-t2 pt-3">Compartir con un grupo</p>
             {sharable.length === 0 ? (
               <p className="mt-1.5 text-[11px] leading-snug text-t2">
                 {myHouseholds.length === 0
@@ -904,7 +904,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
                   <div className="space-y-2.5 rounded-xl border border-white/10 bg-s2 p-3">
                     <p className="text-[11px] leading-snug text-t2">Cada vez que pagues este gasto se registra solo en «{linkHousehold.name}», pagado por ti, y los demás quedan debiendo su parte.</p>
                     <div className="space-y-1.5">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-t2">¿Entre quiénes se divide?</p>
+                      <p className="text-[11px] font-semibold text-t2">¿Entre quiénes se divide?</p>
                       {linkHousehold.members.map((m) => {
                         const on = link.shares.some((s) => s.memberId === m)
                         const share = link.shares.find((s) => s.memberId === m)

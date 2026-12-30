@@ -275,7 +275,7 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
   const category = FIXED_EXPENSE_CATEGORIES.find((c) => c.id === selected?.fe.category)
   const heroIcon = category ? <AppIcon name={category.icon} size={26} /> : <ReceiptText size={26} />
   const statusKey = entry ? entryStatusKey(entry) : 'pending'
-  const statusChip = (key: typeof statusKey) => <span className={clsx('inline-block rounded-md border px-2 py-1 text-[10px] font-bold uppercase tracking-wider', STATUS_META[key].chip)}>{STATUS_META[key].label}</span>
+  const statusChip = (key: typeof statusKey) => <span className={clsx('inline-block rounded-md border px-2 py-1 text-[11px] font-bold', STATUS_META[key].chip)}>{STATUS_META[key].label}</span>
   const toPayTotal = lines.filter((l) => checked.includes(l.occMonth)).reduce((sum, l) => sum + l.amount, 0)
 
   return (

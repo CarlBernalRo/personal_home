@@ -307,7 +307,7 @@ export default function SeedPage() {
         <>
           {/* Summary */}
           <Card className="p-4 space-y-3">
-            <p className="text-xs font-semibold text-t3 uppercase tracking-wider">
+            <p className="text-xs font-semibold text-t3">
               Datos a importar para <span className="text-brand-600">{isCarlos ? 'Carlos' : 'Ale'}</span>
             </p>
             <div className="grid grid-cols-2 gap-2 text-sm">

@@ -21,7 +21,7 @@ export function HouseholdSettingsModal({ open, onClose, name, onNameChange, savi
     <Modal open={open} onClose={onClose} title="Configurar grupo">
       <div className="space-y-5">
         <div className="space-y-2">
-          <p className="font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold">Renombrar</p>
+          <p className="font-pixel text-[11px] text-brand-400 font-bold">Renombrar</p>
           <div className="flex gap-2 items-start">
             <div className="flex-1">
               <Input value={name} onChange={(e) => onNameChange(e.target.value)} placeholder="Nombre del grupo" />
@@ -33,7 +33,7 @@ export function HouseholdSettingsModal({ open, onClose, name, onNameChange, savi
         </div>
         {canDelete ? (
           <div className="border-t border-white/10 pt-4 space-y-2">
-            <p className="font-pixel text-[10px] text-red-400 uppercase tracking-widest font-bold">Zona de peligro</p>
+            <p className="font-pixel text-[11px] text-red-400 font-bold">Zona de peligro</p>
             <Button variant="danger" notched className="w-full" onClick={onDelete} disabled={saving}>
               <Trash2 size={15} /> Eliminar grupo y todos los registros
             </Button>

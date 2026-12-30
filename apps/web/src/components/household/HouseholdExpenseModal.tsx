@@ -304,7 +304,7 @@ export function HouseholdExpenseModal({ open, onClose, householdId, members, gue
             <span key={s} className={`h-1 flex-1 rounded-full ${s <= step ? 'bg-brand-400' : 'bg-white/10'}`} />
           ))}
         </div>
-        <p className="font-pixel text-[9px] uppercase tracking-widest text-brand-400">Paso {step} de 4 · {STEP_TITLE[step]}</p>
+        <p className="font-pixel text-[11px] text-brand-400">Paso {step} de 4 · {STEP_TITLE[step]}</p>
         {editing && step === 1 && (
           <p className="rounded-xl border border-amber-400/30 bg-amber-500/10 p-3 text-[11px] leading-snug text-amber-200">
             Cambia lo que está mal y guarda: el gasto anterior se reemplaza por este. Los pagos que ya se hicieron se conservan y se aplican a las deudas corregidas; si hay un plan de pagos fijado, se ajusta solo con la diferencia. Vuelve a elegir de qué cuenta salió tu parte.
@@ -519,7 +519,7 @@ export function HouseholdExpenseModal({ open, onClose, householdId, members, gue
             {preview && !preview.error && (
               <div className="space-y-3 border-t border-white/10 pt-4">
                 <div>
-                  <p className="font-pixel text-[9px] uppercase tracking-widest text-brand-400">Balance por persona</p>
+                  <p className="font-pixel text-[11px] text-brand-400">Balance por persona</p>
                   <p className="mb-1 text-[11px] text-t2">Lo que puso cada uno contra lo que le tocaba. <span className="text-brand-300">Verde</span> = le deben, <span className="text-amber-300">ámbar</span> = debe.</p>
                   <div className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-s2">
                     {balanceRows.map((row) => (
@@ -535,7 +535,7 @@ export function HouseholdExpenseModal({ open, onClose, householdId, members, gue
                 </div>
 
                 <div>
-                  <p className="font-pixel text-[9px] uppercase tracking-widest text-brand-400">Para quedar en paz</p>
+                  <p className="font-pixel text-[11px] text-brand-400">Para quedar en paz</p>
                   <p className="mb-1 text-[11px] text-t2">Las transferencias que hacen falta para saldar todo.</p>
                   {preview.edges.length === 0 ? (
                     <p className="text-xs text-t2">Nadie queda debiendo nada.</p>
@@ -546,7 +546,7 @@ export function HouseholdExpenseModal({ open, onClose, householdId, members, gue
                           <span className="min-w-0 flex-1 truncate text-xs text-t1">{nameOf(e.debtor)} <ArrowRight size={11} className="inline -mt-0.5 text-amber-400" /> {nameOf(e.creditor)}</span>
                           <span className="flex-shrink-0 font-mono text-xs font-bold text-amber-300">{formatCOP(e.amount)}</span>
                           {edgeIsPending(e) && (
-                            <span className="flex-shrink-0 rounded-full border border-sky-400/40 bg-sky-500/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-sky-300">pend.</span>
+                            <span className="flex-shrink-0 rounded-full border border-sky-400/40 bg-sky-500/10 px-1.5 py-0.5 text-[11px] font-bold text-sky-300">pend.</span>
                           )}
                         </div>
                       ))}

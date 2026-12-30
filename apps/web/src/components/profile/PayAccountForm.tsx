@@ -45,7 +45,7 @@ export function PayAccountForm() {
     <div className="rounded-2xl bg-s1 border border-white/10 p-5 sm:p-6 space-y-3 shadow-xl">
       <div className="flex items-center gap-2">
         <Landmark size={14} className="text-brand-400" />
-        <p className="font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold">Cuenta para pagos</p>
+        <p className="font-pixel text-[11px] text-brand-400 font-bold">Cuenta para pagos</p>
       </div>
       {accounts.length === 0 ? (
         <p className="text-xs text-t2">Aún no tienes cuentas. Se crean en Finanzas (la "Cuenta default" aparece sola al abrir Inicio o Fijos).</p>

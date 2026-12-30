@@ -107,7 +107,7 @@ export function ProgramExpenseModal({ open, onClose, userId, editing, accounts, 
 
         {/* Cuánto */}
         <div className="space-y-4 pt-1 border-t border-white/10">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-t2 -mb-1 pt-3">Cuánto</p>
+          <p className="text-[11px] font-bold text-t2 -mb-1 pt-3">Cuánto</p>
           <Input label="Monto (COP)" money placeholder="ej. 2.500.000" value={form.amount} onChange={(e) => { setForm({ ...form, amount: e.target.value }); setError(null) }} />
           <label className="flex items-center gap-3 text-xs text-t3 cursor-pointer select-none">
             <input type="checkbox" className="cursor-pointer" checked={form.isVariable} onChange={(e) => setForm({ ...form, isVariable: e.target.checked })} />
@@ -120,14 +120,14 @@ export function ProgramExpenseModal({ open, onClose, userId, editing, accounts, 
 
         {/* Cuándo */}
         <div className="space-y-1 pt-1 border-t border-white/10">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-t2 -mb-1 pt-3">Cuándo</p>
+          <p className="text-[11px] font-bold text-t2 -mb-1 pt-3">Cuándo</p>
           <Input label="Fecha de pago" type="date" value={form.date} disabled={paid} onChange={(e) => { setForm({ ...form, date: e.target.value }); setError(null) }} />
           {paid && <p className="text-[11px] text-amber-200">Ya está pagado: la fecha no se puede cambiar.</p>}
         </div>
 
         {/* Cómo se paga */}
         <div className="pt-1 border-t border-white/10">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-t2 -mb-1 pt-3 mb-3">Cómo se paga</p>
+          <p className="text-[11px] font-bold text-t2 -mb-1 pt-3 mb-3">Cómo se paga</p>
           <AccountSelect label="Cuenta de la que se paga" accounts={accounts} value={form.accountId} onChange={(id) => setForm({ ...form, accountId: id })} noneLabel="Elegirla al pagar" outflow={Number(form.amount) || 0} />
         </div>
 

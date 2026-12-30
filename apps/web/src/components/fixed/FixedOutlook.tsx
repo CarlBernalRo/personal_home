@@ -41,7 +41,7 @@ export function FixedOutlook({ cash, projection }: Props) {
       id="money-outlook"
       icon={CalendarClock}
       title={`Próximo sueldo · ${days === 1 ? 'mañana' : `${days} d`}`}
-      summary={<><span className="mr-1.5 hidden text-[10px] font-normal uppercase tracking-wider text-t2 sm:inline">llegas con</span><AnimatedNumber value={endBalance} format={cop} sensitive={false} fromZero duration={900} /></>}
+      summary={<><span className="mr-1.5 hidden text-[11px] font-normal text-t2 sm:inline">llegas con</span><AnimatedNumber value={endBalance} format={cop} sensitive={false} fromZero duration={900} /></>}
       summaryTone={short ? 'text-red-400' : 'text-brand-300'}
       alert={alert}
     >

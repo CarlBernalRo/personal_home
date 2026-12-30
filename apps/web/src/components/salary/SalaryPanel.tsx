@@ -190,7 +190,7 @@ export function SalaryPanel({ salary, expenses, paymentIndex, variant = 'full' }
             </p>
 
             <div>
-              <p className="text-[10px] uppercase tracking-wider text-t2">{dot(SERIES.left)}Te queda</p>
+              <p className="text-[11px] text-t2">{dot(SERIES.left)}Te queda</p>
               <p className={clsx('text-3xl font-bold font-mono tabular-nums', ledger.remaining < 0 ? 'text-red-400' : 'text-brand-300')}>
                 <AnimatedNumber value={ledger.remaining} format={cop} sensitive={false} fromZero duration={900} />
               </p>
@@ -242,7 +242,7 @@ export function SalaryPanel({ salary, expenses, paymentIndex, variant = 'full' }
 
               {periodExtras.length > 0 && (
                 <div className="space-y-1 border-t border-white/10 pt-2">
-                  <p className="text-[10px] uppercase tracking-wider text-t2">Ingresos adicionales del período</p>
+                  <p className="text-[11px] text-t2">Ingresos adicionales del período</p>
                   {periodExtras.map((x) => (
                     <div key={x.id} className="flex items-center justify-between gap-2 text-xs">
                       <span className="min-w-0 flex-1 text-violet-200">

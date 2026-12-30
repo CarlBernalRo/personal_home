@@ -136,7 +136,7 @@ export function TelegramForm() {
     <div className="rounded-2xl bg-s1 border border-white/10 p-5 sm:p-6 space-y-3 shadow-xl">
       <div className="flex items-center gap-2">
         <Send size={14} className="text-brand-400" />
-        <p className="font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold">Avisos por Telegram</p>
+        <p className="font-pixel text-[11px] text-brand-400 font-bold">Avisos por Telegram</p>
       </div>
       <p className="text-xs text-t2">
         Recibe en Telegram las mismas notificaciones de la app: pagos recibidos, deudas y abonos del grupo, vencimientos. Los avisos llegan cada hora, no al instante.
@@ -192,7 +192,7 @@ export function TelegramForm() {
               <ExternalLink size={15} /> Abrir Telegram y tocar Iniciar
             </a>
 
-            <div className="flex items-center gap-3 text-[10px] uppercase tracking-wider text-t2">
+            <div className="flex items-center gap-3 text-[11px] text-t2">
               <span className="h-px flex-1 bg-white/10" /> ¿No se abre? <span className="h-px flex-1 bg-white/10" />
             </div>
 

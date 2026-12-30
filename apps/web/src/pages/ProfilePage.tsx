@@ -133,7 +133,7 @@ export default function ProfilePage() {
         <div className="max-lg:hidden">
           <div className="inline-flex items-center gap-1.5 px-2 py-0.5 mb-1 notch-sm bg-white/[0.04] border border-white/[0.08]">
             <Shield size={11} className="text-brand-400" />
-            <span className="font-pixel text-[8px] text-brand-400 uppercase tracking-widest">Identidad</span>
+            <span className="font-pixel text-[11px] text-brand-400">Identidad</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-t1">Mi Perfil</h1>
         </div>
@@ -154,7 +154,7 @@ export default function ProfilePage() {
 
         <div>
           <div className="rounded-2xl border border-white/10 bg-s1 p-4 sm:p-5 space-y-3 shadow-xl">
-            <p className="font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold">Tu configuración</p>
+            <p className="font-pixel text-[11px] text-brand-400 font-bold">Tu configuración</p>
             <div className="stagger space-y-1">
               {summary.map(({ icon: Icon, label, value, to }) => (
                 <button
@@ -175,7 +175,7 @@ export default function ProfilePage() {
 
         {/* Session */}
         <div className="rounded-2xl bg-s1 border border-white/10 p-4 sm:p-5 space-y-3 shadow-xl">
-          <p className="font-pixel text-[10px] text-red-400 uppercase tracking-widest font-bold">Sesión</p>
+          <p className="font-pixel text-[11px] text-red-400 font-bold">Sesión</p>
           <button
             onClick={handleLogout}
             className="rounded-xl w-full flex items-center justify-center gap-2 px-4 py-2.5 border border-red-500/30 text-red-400 text-xs font-bold hover:bg-red-500/20 hover:text-red-300 transition interactive-press"
@@ -216,7 +216,7 @@ export default function ProfilePage() {
           <div key={tab} className="fade-in space-y-5">
           {tab === 'datos' && (
             <div className="rounded-2xl bg-s1 border border-white/10 p-5 sm:p-6 space-y-4 shadow-xl">
-              <p className="font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold">Editar Datos</p>
+              <p className="font-pixel text-[11px] text-brand-400 font-bold">Editar Datos</p>
 
               <form onSubmit={handleSubmit(onSave)} className="space-y-4">
                 {/* Read-only fields */}

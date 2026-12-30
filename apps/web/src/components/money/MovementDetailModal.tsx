@@ -56,7 +56,7 @@ export function MovementDetailModal({ item, onClose, accounts }: Props) {
         <PaymentHero
           tone={tone}
           icon={<Icon size={26} />}
-          badge={<span className="inline-block rounded-md border px-2 py-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: tone, borderColor: `${tone}66`, backgroundColor: `${tone}1f` }}>{kindLabel}</span>}
+          badge={<span className="inline-block rounded-md border px-2 py-1 text-[11px] font-bold" style={{ color: tone, borderColor: `${tone}66`, backgroundColor: `${tone}1f` }}>{kindLabel}</span>}
           aside={<>
             {item.attachmentId && <AttachmentButton action attachmentId={item.attachmentId} />}
             {item.onEdit && <IconActionButton icon={Pencil} tone="edit" label="Editar: corregir descripción, monto, fecha, categoría o cuenta" onClick={run(item.onEdit)} />}

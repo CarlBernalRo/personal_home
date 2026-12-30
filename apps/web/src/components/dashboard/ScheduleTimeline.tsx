@@ -350,7 +350,7 @@ export function ScheduleTimeline({ salary, expenses, paymentIndex }: Props) {
               </ul>
               {categories.length > 0 && (
                 <div className="border-t border-white/[0.06] pt-3">
-                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">En qué se fue este período</p>
+                  <p className="mb-2 text-[11px] font-semibold text-slate-400">En qué se fue este período</p>
                   <RankBars items={categories.slice(0, 6)} label="Gastos del período por categoría" onSelect={(c) => openList(c.label, spend(movements).filter((x) => x.category.label === c.key), 'Gastado en la categoría')} />
                 </div>
               )}

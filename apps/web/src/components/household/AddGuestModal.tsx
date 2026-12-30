@@ -82,7 +82,7 @@ export function AddGuestModal({ open, onClose, guests, onAdd, onRemove }: Props)
       </form>
 
       <section aria-label="Invitados de este grupo" className="space-y-2 pt-4 border-t border-white/[0.08] mt-4">
-        <h3 className="font-pixel text-[9px] uppercase tracking-widest text-brand-400">Invitados actuales</h3>
+        <h3 className="font-pixel text-[11px] text-brand-400">Invitados actuales</h3>
         {guests.length === 0 ? (
           <p className="text-xs text-t2">Aún no has agregado ningún invitado.</p>
         ) : (

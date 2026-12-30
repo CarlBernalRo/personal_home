@@ -60,7 +60,7 @@ export function MultiSelect({ label, options, value, onChange, allLabel = 'Todos
           picked.length > 0 ? 'border-brand-400/60 bg-brand-500/10 text-white' : 'border-white/10 bg-s2 text-t3 hover:text-white hover:border-white/25',
         )}
       >
-        <span className="text-[10px] uppercase tracking-wider text-t2">{label}</span>
+        <span className="text-[11px] text-t2">{label}</span>
         {picked.length === 1 && (picked[0].icon ?? (picked[0].color && <span className="w-2 h-2 rounded-full" style={{ backgroundColor: picked[0].color }} aria-hidden="true" />))}
         <span className="font-semibold max-w-[10rem] truncate">{summary}</span>
         <ChevronDown size={13} className={clsx('text-t2 transition-transform', open && 'rotate-180')} aria-hidden="true" />

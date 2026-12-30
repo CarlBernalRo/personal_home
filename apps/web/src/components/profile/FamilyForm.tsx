@@ -26,7 +26,7 @@ import { FAMILY_RELATIONS, FIXED_EXPENSE_CATEGORIES, requestAlive, type Family }
 
 const RELATION_OPTIONS = FAMILY_RELATIONS.map((x) => ({ value: x, label: x }))
 const card = 'rounded-2xl bg-s1 border border-white/10 p-5 sm:p-6 space-y-4 shadow-xl'
-const eyebrow = 'font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold'
+const eyebrow = 'font-pixel text-[11px] text-brand-400 font-bold'
 
 /**
  * Familia: create one or ask to join one with its code (an administrator lets people in), manage the members and,
@@ -234,7 +234,7 @@ function InFamily({ family, uid, isAdmin, ask }: { family: Family; uid: string; 
         {isAdmin && (
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
             <div>
-              <p className="text-[10px] uppercase tracking-wider text-t2">Código para pedir entrar</p>
+              <p className="text-[11px] text-t2">Código para pedir entrar</p>
               <p className="font-mono text-xl font-bold tracking-[0.3em] text-t1">{family.code}</p>
             </div>
             <div className="flex flex-wrap gap-2 ml-auto">
@@ -295,7 +295,7 @@ function InFamily({ family, uid, isAdmin, ask }: { family: Family; uid: string; 
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold text-t1 break-words">
                     {nameOf(u)}
-                    {admin && <span className="ml-2 inline-flex items-center gap-1 whitespace-nowrap rounded border border-amber-400/40 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-300"><Crown size={9} /> Admin</span>}
+                    {admin && <span className="ml-2 inline-flex items-center gap-1 whitespace-nowrap rounded border border-amber-400/40 px-1.5 py-0.5 text-[11px] font-bold text-amber-300"><Crown size={9} /> Admin</span>}
                   </p>
                   {canEditRelation ? (
                     <ChipSelect
@@ -424,7 +424,7 @@ function MyShare({ family, uid }: { family: Family; uid: string }) {
                     <label key={e.id} className={clsx('flex items-center gap-2 rounded-lg border px-3 py-2 text-xs cursor-pointer transition', on ? 'border-brand-400/50 bg-brand-500/10 text-white' : 'border-white/10 text-t3 hover:bg-white/5')}>
                       <input type="checkbox" checked={on} onChange={() => toggle(expenseIds, setExpenseIds, e.id)} />
                       <span className="truncate">{e.concept}</span>
-                      {e.oneTime && <span className="ml-auto text-[9px] uppercase tracking-wider text-sky-300">programado</span>}
+                      {e.oneTime && <span className="ml-auto text-[11px] text-sky-300">programado</span>}
                     </label>
                   )
                 })}

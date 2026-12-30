@@ -90,7 +90,7 @@ export function OcasionalModal({ open, editing, onClose, salary }: Props) {
 
         {/* Cuánto */}
         <div className="space-y-4 pt-1 border-t border-white/10">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-t2 -mb-1 pt-3">Cuánto</p>
+          <p className="text-[11px] font-bold text-t2 -mb-1 pt-3">Cuánto</p>
           <label className="flex items-center gap-3 text-xs text-t3 cursor-pointer select-none">
             <input type="checkbox" className="cursor-pointer" checked={form.linked} onChange={(e) => { setForm({ ...form, linked: e.target.checked }); setError(null) }} />
             <span>
@@ -135,13 +135,13 @@ export function OcasionalModal({ open, editing, onClose, salary }: Props) {
 
         {/* Cuándo */}
         <div className="space-y-4 pt-1 border-t border-white/10">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-t2 -mb-1 pt-3">Cuándo</p>
+          <p className="text-[11px] font-bold text-t2 -mb-1 pt-3">Cuándo</p>
           <Input label="Día de pago del mes (1-31, opcional)" type="number" placeholder="ej. 15" value={form.day} onChange={(e) => { setForm({ ...form, day: e.target.value }); setError(null) }} />
         </div>
 
         {/* Cómo se paga */}
         <div className="space-y-4 pt-1 border-t border-white/10">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-t2 -mb-1 pt-3">Cómo se paga</p>
+          <p className="text-[11px] font-bold text-t2 -mb-1 pt-3">Cómo se paga</p>
           <AccountSelect label="Cuenta de la que se paga" accounts={salary.accounts} value={form.accountId} onChange={(id) => setForm({ ...form, accountId: id })} noneLabel="Elegirla al registrar cada gasto" />
         </div>
 

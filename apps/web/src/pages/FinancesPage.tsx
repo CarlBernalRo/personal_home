@@ -263,7 +263,7 @@ export default function FinancesPage() {
         <div className="max-lg:hidden">
           <div className="inline-flex items-center gap-1.5 px-2 py-0.5 mb-1 notch-sm bg-white/[0.04] border border-white/[0.08]">
             <Wallet size={11} className="text-brand-400" />
-            <span className="font-pixel text-[8px] text-brand-400 uppercase tracking-widest">Patrimonio</span>
+            <span className="font-pixel text-[11px] text-brand-400">Patrimonio</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-t1">Finanzas</h1>
         </div>

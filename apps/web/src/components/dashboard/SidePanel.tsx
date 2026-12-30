@@ -16,7 +16,7 @@ function Block({ title, aside, children }: { title: string; aside?: ReactNode; c
   return (
     <section className="border-t border-white/10 pt-4">
       <div className="mb-2 flex items-baseline justify-between gap-3">
-        <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{title}</h2>
+        <h2 className="text-[11px] font-semibold text-slate-400">{title}</h2>
         {aside && <span className="font-mono text-xs font-bold text-white">{aside}</span>}
       </div>
       {children}

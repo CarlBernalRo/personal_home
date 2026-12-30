@@ -143,7 +143,7 @@ export function HouseholdPicker({
         <div>
           <div className="inline-flex items-center gap-1.5 px-2 py-0.5 mb-1 notch-sm bg-white/[0.04] border border-white/[0.08]">
             <Users size={11} className="text-brand-400" />
-            <span className="font-pixel text-[8px] text-brand-400 uppercase tracking-widest">Cuentas compartidas</span>
+            <span className="font-pixel text-[11px] text-brand-400">Cuentas compartidas</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight">¿A cuál grupo quieres entrar?</h1>
           <p className="text-xs text-t2 mt-1">Un vistazo rápido antes de entrar en el detalle.</p>

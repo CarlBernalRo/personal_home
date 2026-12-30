@@ -48,7 +48,7 @@ export function SpendDetailModal({ spend, salary, onClose, onEdit, onDelete }: P
         <PaymentHero
           tone={tone}
           icon={category ? <AppIcon name={category.icon} size={26} /> : <KindIcon size={26} />}
-          badge={<span className="inline-block rounded-md border px-2 py-1 text-[10px] font-bold uppercase tracking-wider" style={{ borderColor: `${tone}66`, backgroundColor: `${tone}1f`, color: tone }}>{transfer ? 'Transferencia' : occasional ? 'Ocasional' : 'Adicional'}</span>}
+          badge={<span className="inline-block rounded-md border px-2 py-1 text-[11px] font-bold" style={{ borderColor: `${tone}66`, backgroundColor: `${tone}1f`, color: tone }}>{transfer ? 'Transferencia' : occasional ? 'Ocasional' : 'Adicional'}</span>}
           aside={<>
             {spend.attachmentId && <AttachmentButton action attachmentId={spend.attachmentId} />}
             {!transfer && <IconActionButton icon={Pencil} tone="edit" label="Editar este gasto: corregir monto, fecha, cuenta o categoría" onClick={onEdit} />}

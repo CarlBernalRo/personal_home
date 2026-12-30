@@ -88,7 +88,7 @@ export default function NotificationsPage() {
         <div className="max-lg:hidden">
           <div className="inline-flex items-center gap-1.5 px-2 py-0.5 mb-1 notch-sm bg-white/[0.04] border border-white/[0.08]">
             <Bell size={11} className="text-brand-400" />
-            <span className="font-pixel text-[8px] text-brand-400 uppercase tracking-widest">Avisos</span>
+            <span className="font-pixel text-[11px] text-brand-400">Avisos</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight">Notificaciones</h1>
           <p className="text-xs text-t2 mt-1" aria-live="polite">
@@ -191,7 +191,7 @@ export default function NotificationsPage() {
         ) : (
           GROUPS.filter((g) => grouped[g].length > 0).map((g) => (
             <section key={g} aria-label={g} className="stagger space-y-3">
-              <h2 className="flex items-center gap-2 font-pixel text-[9px] uppercase tracking-widest text-brand-400">{g} <span className="font-mono normal-case tracking-normal text-t2">{grouped[g].length}</span><span className="h-px flex-1 bg-white/10" /></h2>
+              <h2 className="flex items-center gap-2 font-pixel text-[11px] text-brand-400">{g} <span className="font-mono normal-case tracking-normal text-t2">{grouped[g].length}</span><span className="h-px flex-1 bg-white/10" /></h2>
               {grouped[g].map((n) => <NotificationCard key={n.key} n={n} historical={view === 'history'} />)}
             </section>
           ))

@@ -339,7 +339,7 @@ export default function PendingMovementsPage() {
         <div className="max-lg:hidden">
           <div className="mb-1 inline-flex items-center gap-1.5 border border-white/[0.08] bg-white/[0.04] px-2 py-0.5 notch-sm">
             <Send size={11} className="text-brand-400" />
-            <span className="font-pixel text-[8px] uppercase tracking-widest text-brand-400">Telegram</span>
+            <span className="font-pixel text-[11px] text-brand-400">Telegram</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight">Pendientes</h1>
           <p className="mt-1 text-xs text-t2" aria-live="polite">
@@ -413,13 +413,13 @@ export default function PendingMovementsPage() {
           )}
           {visibleReceipts.length > 0 && (
             <section aria-label="Pagos recibidos del grupo" className="stagger space-y-3">
-              <h2 className="flex items-center gap-2 font-pixel text-[9px] uppercase tracking-widest text-brand-400">Pagos recibidos del grupo <span className="font-mono normal-case tracking-normal text-t2">{visibleReceipts.length}</span><span className="h-px flex-1 bg-white/10" /></h2>
+              <h2 className="flex items-center gap-2 font-pixel text-[11px] text-brand-400">Pagos recibidos del grupo <span className="font-mono normal-case tracking-normal text-t2">{visibleReceipts.length}</span><span className="h-px flex-1 bg-white/10" /></h2>
               {visibleReceipts.map((r) => <ReceiptCard key={r.key} r={r} accounts={accounts as any} onDone={refresh} />)}
             </section>
           )}
           {GROUPS.filter((g) => grouped[g].length > 0).map((g) => (
             <section key={g} aria-label={g} className="stagger space-y-3">
-              <h2 className="flex items-center gap-2 font-pixel text-[9px] uppercase tracking-widest text-brand-400">{g} <span className="font-mono normal-case tracking-normal text-t2">{grouped[g].length}</span><span className="h-px flex-1 bg-white/10" /></h2>
+              <h2 className="flex items-center gap-2 font-pixel text-[11px] text-brand-400">{g} <span className="font-mono normal-case tracking-normal text-t2">{grouped[g].length}</span><span className="h-px flex-1 bg-white/10" /></h2>
               {grouped[g].map((pm) => <PendingCard key={pm.id} pm={pm} accounts={accounts} onDone={refresh} />)}
             </section>
           ))}

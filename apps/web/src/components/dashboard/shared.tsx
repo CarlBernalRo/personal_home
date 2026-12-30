@@ -71,7 +71,7 @@ export function DashCard({ title, eyebrow, icon: Icon, tone = '#0ea5e9', to, lin
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           {eyebrow && (
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 truncate mb-0.5">
+            <p className="text-[11px] font-semibold text-slate-400 truncate mb-0.5">
               {eyebrow}
             </p>
           )}

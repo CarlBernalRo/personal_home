@@ -5,7 +5,7 @@ import { clsx } from 'clsx'
 /** The chip that names what a pending item is (its colour also tints the icon and the bar on the left). */
 export function KindChip({ color, children }: { color: string; children: ReactNode }) {
   return (
-    <span className="rounded-md border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider" style={{ color, borderColor: color + '55', backgroundColor: color + '14' }}>
+    <span className="rounded-md border px-1.5 py-0.5 text-[11px] font-bold" style={{ color, borderColor: color + '55', backgroundColor: color + '14' }}>
       {children}
     </span>
   )

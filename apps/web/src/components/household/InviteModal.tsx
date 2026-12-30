@@ -91,7 +91,7 @@ export function InviteModal({ open, onClose, householdId, householdName, inviteC
 
       <div className="flex items-center justify-between gap-3 rounded-2xl border border-brand-400/30 bg-brand-500/5 px-4 py-3">
         <div>
-          <p className="text-[10px] uppercase tracking-wider text-t2">Código del grupo</p>
+          <p className="text-[11px] text-t2">Código del grupo</p>
           <p className="font-mono text-2xl font-bold tracking-[0.3em] text-t1">{inviteCode}</p>
         </div>
         <button
@@ -105,7 +105,7 @@ export function InviteModal({ open, onClose, householdId, householdName, inviteC
       </div>
 
       <section aria-label="Enviar la invitación" className="space-y-2">
-        <h3 className="font-pixel text-[9px] uppercase tracking-widest text-brand-400">Enviar por</h3>
+        <h3 className="font-pixel text-[11px] text-brand-400">Enviar por</h3>
         <div className="grid grid-cols-4 gap-2">
           <Tile icon={Send} label="Telegram" color="#38bdf8" href={telegramHref} />
           <Tile icon={MessageCircle} label="WhatsApp" color="#34d399" href={`https://wa.me/?text=${encodeURIComponent(message)}`} />
@@ -118,7 +118,7 @@ export function InviteModal({ open, onClose, householdId, householdName, inviteC
       {/* Invitations by e-mail sent before: kept only so they can still be cancelled */}
       {invites.length > 0 && (
         <section aria-label="Invitaciones anteriores" className="space-y-2 border-t border-white/[0.08] pt-4">
-          <h3 className="font-pixel text-[9px] uppercase tracking-widest text-brand-400">Invitaciones anteriores</h3>
+          <h3 className="font-pixel text-[11px] text-brand-400">Invitaciones anteriores</h3>
           <ul className="space-y-1.5">
             {invites.map((inv) => (
               <li key={inv.id} className="flex items-center gap-2 rounded-xl border border-white/10 bg-s2 px-3 py-2">

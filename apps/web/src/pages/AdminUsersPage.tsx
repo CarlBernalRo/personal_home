@@ -257,7 +257,7 @@ export default function AdminUsersPage() {
                         </span>
                       )}
                       <span className={clsx(
-                        'text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full font-mono',
+                        'text-[11px] font-bold px-2 py-0.5 rounded-full font-mono',
                         isUserAdmin
                           ? 'bg-purple-500/15 text-purple-300 border border-purple-500/30'
                           : 'bg-brand-500/10 text-brand-400 border border-brand-500/20',

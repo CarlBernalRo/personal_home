@@ -168,7 +168,7 @@ export function SalarySplit({ ledger, income, split }: Pick<DashboardData, 'ledg
             ))}
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-3 pointer-events-none">
-            <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-400 truncate max-w-[84px]">
+            <span className="text-[11px] font-semibold text-slate-400 truncate max-w-[84px]">
               {activePart ? activePart.label : 'Total'}
             </span>
             <span className="text-lg font-extrabold font-mono tabular-nums text-white leading-tight">

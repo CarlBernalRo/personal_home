@@ -29,7 +29,7 @@ export function NoteSheet({ title, icon, tone = 'amber', children }: NoteProps) 
     <div className={clsx('relative overflow-hidden rounded-xl border border-l-4 px-3.5 pt-2.5 pb-3 shadow-sm', t.paper, t.border)}>
       {/* folded corner */}
       <span aria-hidden className="absolute top-0 right-0 h-4 w-4" style={{ background: `linear-gradient(225deg, transparent 50%, ${t.fold} 50%)` }} />
-      <p className={clsx('flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider mb-1.5', t.title)}>
+      <p className={clsx('flex items-center gap-1.5 text-[11px] font-bold mb-1.5', t.title)}>
         {icon} {title}
       </p>
       <p

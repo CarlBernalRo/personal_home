@@ -22,7 +22,7 @@ export function DashboardHeader({ salaryMonth, bounds, periodMode }: DashboardHe
   return (
     <div className="min-w-0 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 notch-sm bg-brand-500/10 border border-brand-500/30 text-brand-400 font-pixel text-[8px] uppercase tracking-wider glow-brand-sm">
+        <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 notch-sm bg-brand-500/10 border border-brand-500/30 text-brand-400 font-pixel text-[11px] glow-brand-sm">
           <Sparkles size={10} aria-hidden="true" />
           <span>{periodMode === 'calendar' ? 'Mes calendario' : 'Período de sueldo'}</span>
         </div>

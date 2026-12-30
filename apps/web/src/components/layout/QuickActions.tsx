@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowLeftRight, Heart, Banknote, Bell, CalendarPlus, ChevronRight, Coins, Inbox, Plus, ShoppingBag, Users, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, ArrowLeftRight, Heart, Banknote, Bell, CalendarPlus, ChevronRight, Coins, Inbox, Plus, Scale, ShoppingBag, Users, type LucideIcon } from 'lucide-react'
 import { clsx } from 'clsx'
 import { Modal } from '@/components/ui/Modal'
 import { useMyHouseholds, type MyHousehold } from '@/hooks/useMyHouseholds'
@@ -62,6 +62,7 @@ function Actions({ onDone }: { onDone: () => void }) {
           <Tile icon={CalendarPlus} color="#7c3aed" title="Programar pago" hint="Uno en una fecha" onClick={() => go('/dinero?nuevo=programar')} />
           <Tile icon={Bell} color="#d61f69" title="Recordatorio" hint="Sin dinero" onClick={() => go('/dinero?nuevo=recordatorio')} />
           <Tile icon={ArrowLeftRight} color="#0ea5e9" title="Traslado" hint="Entre tus cuentas" onClick={() => go('/dinero?nuevo=traslado')} />
+          <Tile icon={Scale} color="#db2777" title="Descuadre" hint="Cuadrar con el banco" onClick={() => go('/dinero?nuevo=descuadre')} />
           {family && family.members.length > 1 && <Tile icon={Heart} color="#ec4899" title="A un familiar" hint="Transferirle dinero" onClick={() => go('/dinero?nuevo=familia')} />}
         </div>
       </div>

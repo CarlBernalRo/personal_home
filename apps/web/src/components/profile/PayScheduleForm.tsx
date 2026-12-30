@@ -151,7 +151,7 @@ export function PayScheduleForm() {
     <div className="rounded-2xl bg-s1 border border-white/10 p-5 sm:p-6 space-y-4 shadow-xl">
       <div className="flex items-center gap-2">
         <Wallet size={14} className="text-brand-400" />
-        <p className="font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold">Sueldo y frecuencia de pago</p>
+        <p className="font-pixel text-[11px] text-brand-400 font-bold">Sueldo y frecuencia de pago</p>
       </div>
 
       <div className="flex flex-wrap gap-2 text-xs">
@@ -276,7 +276,7 @@ export function PayScheduleForm() {
 
       {upcoming.length > 0 && (
         <div className="stagger rounded-xl bg-s2 border border-white/10 p-3 space-y-1">
-          <p className="text-[10px] uppercase tracking-wider text-t2">Próximos pagos</p>
+          <p className="text-[11px] text-t2">Próximos pagos</p>
           {upcoming.map((p) => (
             <p key={p.date.getTime()} className="text-xs font-mono text-t3 flex justify-between capitalize">
               <span>{format(p.date, "EEEE d 'de' MMMM", { locale: es })}</span>

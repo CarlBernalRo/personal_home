@@ -175,7 +175,7 @@ export function HouseholdLoanModal({ open, onClose, householdId, members, guestI
         {/* The schedule that will be created */}
         {installments.length > 1 && (
           <div className="rounded-xl border border-white/10 bg-s2 p-3 space-y-1.5">
-            <p className="text-[10px] uppercase tracking-wider text-t2">Plan de pagos</p>
+            <p className="text-[11px] text-t2">Plan de pagos</p>
             <ul className="space-y-1 max-h-40 overflow-y-auto pr-1">
               {installments.map((p) => (
                 <li key={p.number} className="flex items-center justify-between gap-3 text-xs font-mono">

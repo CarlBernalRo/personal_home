@@ -891,7 +891,7 @@ export default function HouseholdPage() {
       accountId: kids[0]?.debt?.accountId as string | undefined,
       attachmentId: (r.debt?.attachmentId ?? kids.find((k) => k.debt?.attachmentId)?.debt?.attachmentId) as string | undefined,
       action: iReceive ? (
-        <button type="button" onClick={() => openReceipt(r)} className="whitespace-nowrap rounded-md border border-emerald-400/50 bg-emerald-500/15 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-300 hover:bg-emerald-500/25 transition">Confirmar recibido</button>
+        <button type="button" onClick={() => openReceipt(r)} className="whitespace-nowrap rounded-md border border-emerald-400/50 bg-emerald-500/15 px-2 py-1 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/25 transition">Confirmar recibido</button>
       ) : undefined,
     }
   })
@@ -1039,7 +1039,7 @@ export default function HouseholdPage() {
       )}
       <div className="inline-flex items-center gap-1.5 px-2 py-0.5 mb-1 notch-sm bg-white/[0.04] border border-white/[0.08]">
         <Home size={11} className="text-brand-400" />
-        <span className="font-pixel text-[8px] text-brand-400 uppercase tracking-widest">Cuentas compartidas</span>
+        <span className="font-pixel text-[11px] text-brand-400">Cuentas compartidas</span>
       </div>
       <h1 className="text-2xl font-bold tracking-tight break-words">{household.name as string}</h1>
       <p className="hidden lg:block text-xs text-t2 mt-1">Cuentas compartidas: gastos que se dividen, abonos y cruces entre ustedes.</p>
@@ -1232,11 +1232,11 @@ export default function HouseholdPage() {
           <div className={clsx('min-w-0 flex flex-col gap-5 lg:flex-1 lg:min-h-0', mobileView === 'personas' && !selectedDebt && 'max-lg:hidden')}>
             <div className="max-lg:hidden flex flex-wrap items-center justify-between gap-3 flex-shrink-0">
               {!selectedDebt ? (
-                <p className="font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold">
+                <p className="font-pixel text-[11px] text-brand-400 font-bold">
                   Historial del grupo
                 </p>
               ) : (
-                <p className="font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold">
+                <p className="font-pixel text-[11px] text-brand-400 font-bold">
                   Detalle de deuda
                 </p>
               )}
@@ -1275,7 +1275,7 @@ export default function HouseholdPage() {
                     ) : (<>
                     <div className="flex items-end justify-between gap-3">
                       <div>
-                        <p className="font-pixel text-[10px] text-brand-400 uppercase tracking-widest font-bold flex items-center gap-1.5">
+                        <p className="font-pixel text-[11px] text-brand-400 font-bold flex items-center gap-1.5">
                           Actividad total del grupo
                           <Tip text="Todo lo que se ha registrado alguna vez, en bruto, antes de restar abonos o cruces — distinto del Balance del grupo, que ya muestra lo pendiente hoy." />
                         </p>
@@ -1396,7 +1396,7 @@ export default function HouseholdPage() {
 
       <Modal open={openJoin} onClose={() => setOpenJoin(false)} title="Unirme a un grupo">
         <form onSubmit={joinForm.handleSubmit(onJoinHousehold)} className="space-y-4">
-          <Input label="Código de invitación" placeholder="ABC123" maxLength={6} className="uppercase" {...joinForm.register('code')} error={joinForm.formState.errors.code?.message} />
+          <Input label="Código de invitación" placeholder="ABC123" maxLength={6} className="" {...joinForm.register('code')} error={joinForm.formState.errors.code?.message} />
           <div className="modal-actions flex gap-2">
             <Button type="button" variant="secondary" className="flex-1" onClick={() => setOpenJoin(false)}>Cancelar</Button>
             <Button type="submit" notched className="flex-1" disabled={saving}>{saving ? 'Uniéndome…' : 'Unirme'}</Button>

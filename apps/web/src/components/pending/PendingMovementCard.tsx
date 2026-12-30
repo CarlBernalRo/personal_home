@@ -43,7 +43,7 @@ export function PendingMovementCard({ pm, onNavigate }: { pm: PendingMovement; o
           </span>
         </span>
         <span className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[10px] text-t2">
-          <span className={clsx('font-semibold uppercase tracking-wider', k.chip)}>{k.label}</span>
+          <span className={clsx('font-semibold', k.chip)}>{k.label}</span>
           <span aria-hidden="true">·</span>
           <time dateTime={createdAt.toISOString()} className="font-mono">{relativeTime(createdAt)}</time>
         </span>

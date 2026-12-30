@@ -72,7 +72,7 @@ export function MovementTimeline({ items, accounts, onDelete }: Props) {
   const marker = (
     <li className="relative pl-9 py-1">
       <span className="absolute left-[7px] top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-brand-400 ring-4 ring-brand-400/20" />
-      <span className="text-[10px] font-bold uppercase tracking-widest text-brand-300">
+      <span className="text-[11px] font-bold text-brand-300">
         Hoy · {format(today, "d 'de' MMMM", { locale: es })}
       </span>
     </li>
@@ -99,7 +99,7 @@ export function MovementTimeline({ items, accounts, onDelete }: Props) {
                   <span className="text-[10px] font-mono font-bold text-white">{date.getDate()}</span>
                 </span>
 
-                <p className="text-[11px] text-t2 capitalize mb-1.5">{format(date, "EEEE d 'de' MMMM yyyy", { locale: es })}</p>
+                <p className="text-[11px] text-t2 first-letter:uppercase mb-1.5">{format(date, "EEEE d 'de' MMMM yyyy", { locale: es })}</p>
 
                 <div className="space-y-1.5">
                   {group.map((m) => {
@@ -130,7 +130,7 @@ export function MovementTimeline({ items, accounts, onDelete }: Props) {
                             {m.action}
                             {m.attachmentId ? <AttachmentButton compact attachmentId={m.attachmentId} /> : <span className="hidden sm:block w-7 flex-shrink-0" aria-hidden="true" />}
                             <span
-                              className="sm:w-[8.5rem] text-center whitespace-nowrap rounded-md px-2 py-1 text-[9px] font-bold uppercase tracking-wider border"
+                              className="sm:w-[8.5rem] text-center whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-bold border"
                               style={{ backgroundColor: zone.color + '26', color: zone.color, borderColor: zone.color + '66' }}
                             >
                               {zone.label}

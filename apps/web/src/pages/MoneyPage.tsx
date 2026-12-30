@@ -218,6 +218,7 @@ export default function MoneyPage() {
     else if (wanted === 'recordatorio') setReminderForm({ editing: null })
     else if (wanted === 'traslado') setTransferOpen(true)
     else if (wanted === 'familia') setFamilyTransferOpen(true)
+    else if (wanted === 'descuadre') setAdjustOpen(true)
     const next = new URLSearchParams(params)
     next.delete('nuevo')
     setParams(next, { replace: true })
@@ -612,11 +613,8 @@ export default function MoneyPage() {
         {...scrollProps}
       >
         <div className="max-lg:hidden">
-          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 mb-1 notch-sm bg-white/[0.04] border border-white/[0.08]">
-            <Wallet size={11} className="text-brand-400" />
-            <span className="font-pixel text-[8px] text-brand-400 uppercase tracking-widest">Personal</span>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight">Mi dinero</h1>
+          <h1 className="font-display text-2xl font-bold text-t1">Mi dinero</h1>
+          <p className="mt-1 text-sm text-t3">Lo que entró y salió en el período, y lo que falta por pagar.</p>
         </div>
 
         {loading ? (
@@ -629,7 +627,8 @@ export default function MoneyPage() {
         ) : (
           <>
         <div className={clsx('space-y-5', sections.only('resumen'))}>
-          <SalaryPanel salary={salary} expenses={expenses} paymentIndex={paymentIndex} />
+          {/* a salary that arrived and is not confirmed yet is the one thing of the salary that belongs here: it is an action */}
+          <div className="empty:hidden"><SalaryPanel variant="pending" salary={salary} expenses={expenses} paymentIndex={paymentIndex} /></div>
           {outlook && <FixedOutlook cash={outlook.cash} projection={outlook.projection} />}
         </div>
 
@@ -754,14 +753,14 @@ export default function MoneyPage() {
       {/* Right pane: view, period and actions on top; filters; then the timeline, the calendar or the configuration */}
       <div className={clsx('min-w-0 flex flex-col gap-4 lg:flex-1 lg:min-h-0', sections.only('movimientos'))}>
         <div className="flex flex-wrap items-center justify-center gap-3 flex-shrink-0 sm:grid sm:grid-cols-[1fr_auto_1fr]">
-          <div className="flex gap-1 p-1 basis-full justify-center sm:basis-auto sm:justify-self-start bg-s2 border border-white/[0.06] rounded-xl text-xs" role="group" aria-label="Vista">
+          <div className="flex gap-1 p-1 basis-full justify-center sm:basis-auto sm:justify-self-start bg-s1 border border-line rounded-full text-xs" role="group" aria-label="Vista">
             {([['list', 'Lista', List], ['calendar', 'Calendario', CalendarDays], ['report', 'Reporte', BarChart3]] as const).map(([id, label, Icon]) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => setView(id)}
                 aria-pressed={view === id}
-                className={clsx('inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-2 rounded-lg font-medium transition', view === id ? 'bg-s1 text-white font-semibold border border-white/10' : 'text-t2 hover:text-white')}
+                className={clsx('inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 rounded-full font-semibold transition', view === id ? 'bg-acc text-on' : 'text-t2 hover:text-t1')}
               >
                 <Icon size={13} aria-hidden="true" /> {label}
               </button>
@@ -793,32 +792,6 @@ export default function MoneyPage() {
           ) : <span className="hidden sm:block" />}
 
           <div className="flex items-center gap-2 sm:justify-self-end">
-            <div className="relative max-md:hidden">
-              <Button type="button" size="sm" notched onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-haspopup="menu">
-                <Plus size={15} /> Registrar
-              </Button>
-              {menuOpen && (
-                <>
-                  {/* wide screens: a menu under the button */}
-                  <button type="button" className="hidden md:block fixed inset-0 z-30 cursor-default" aria-label="Cerrar menú" onClick={() => setMenuOpen(false)} />
-                  <div role="menu" className="hidden md:block absolute right-0 z-40 mt-2 w-64 rounded-xl border border-white/10 bg-s2 p-1.5 shadow-2xl">
-                    {registerItems}
-                  </div>
-                  {/* phones: a bottom sheet (in a portal: the page's entrance animation would trap a fixed element) */}
-                  {createPortal(
-                    <div className="md:hidden fixed inset-0 z-[70] flex flex-col justify-end" role="dialog" aria-modal="true" aria-label="Registrar">
-                      <button type="button" className="absolute inset-0 bg-black/60 backdrop-blur-[2px] fade-in" aria-label="Cerrar" onClick={() => setMenuOpen(false)} />
-                      <div role="menu" className="relative rounded-t-3xl border-t border-white/10 bg-s2 px-3 pt-2 shadow-2xl slide-up" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 0.75rem)' }}>
-                        <span className="mx-auto mb-2 block h-1 w-10 rounded-full bg-white/20" aria-hidden="true" />
-                        <p className="px-2.5 pb-2 text-sm font-bold text-t1">¿Qué quieres registrar?</p>
-                        {registerItems}
-                      </div>
-                    </div>,
-                    document.body,
-                  )}
-                </>
-              )}
-            </div>
             <button
               type="button"
               onClick={() => setView(view === 'config' ? 'list' : 'config')}

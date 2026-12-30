@@ -92,6 +92,8 @@ export default {
       fontFamily: {
         sans: ['Manrope', 'system-ui', 'sans-serif'],
         display: ['Unbounded', 'Manrope', 'system-ui', 'sans-serif'],
+        // amounts were set in a monospace face; they keep their column alignment with tabular figures instead
+        mono: ['Manrope', 'system-ui', 'sans-serif'],
       },
     },
   },

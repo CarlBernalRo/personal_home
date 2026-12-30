@@ -91,16 +91,16 @@ export function HouseholdReportModal({ open, onClose, name, members, guestIds, n
         {/* the three numbers */}
         <div className="grid grid-cols-3 gap-2">
           <div className="rounded-xl border border-white/10 bg-s2 p-3">
-            <p className="text-[10px] uppercase tracking-wider text-t2">Total gastado</p>
+            <p className="text-[11px] text-t2">Total gastado</p>
             <p className="mt-0.5 font-mono text-sm font-bold text-t1 sm:text-base">{formatCOP(report.total)}</p>
           </div>
           <div className="rounded-xl border border-white/10 bg-s2 p-3">
-            <p className="text-[10px] uppercase tracking-wider text-t2">Falta por pagar</p>
+            <p className="text-[11px] text-t2">Falta por pagar</p>
             <p className={clsx('mt-0.5 font-mono text-sm font-bold sm:text-base', report.toMove > 0 ? 'text-amber-300' : 'text-emerald-300')}>{formatCOP(report.toMove)}</p>
             {report.plan.length > 0 && <p className="text-[9px] leading-tight text-t2">en {report.plan.length} {report.plan.length === 1 ? 'pago' : 'pagos'}, compensando entre todos</p>}
           </div>
           <div className="rounded-xl border border-white/10 bg-s2 p-3">
-            <p className="text-[10px] uppercase tracking-wider text-t2">Les toca pagar</p>
+            <p className="text-[11px] text-t2">Les toca pagar</p>
             <p className="mt-0.5 font-mono text-sm font-bold text-t1 sm:text-base">{payers} <span className="text-[10px] font-normal text-t2">de {report.people.length}</span></p>
           </div>
         </div>
@@ -152,7 +152,7 @@ export function HouseholdReportModal({ open, onClose, name, members, guestIds, n
 
         {/* one card per person: where they stand, WHY, and exactly who to pay */}
         <section className="space-y-2">
-          <h3 className="font-pixel text-[10px] font-bold uppercase tracking-widest text-brand-400">Cómo se paga entre todos</h3>
+          <h3 className="font-pixel text-[11px] font-bold text-brand-400">Cómo se paga entre todos</h3>
           {report.plan.length === 0 && (
             <p className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 p-3 text-sm font-semibold text-emerald-300">✅ Todas las cuentas están al día.</p>
           )}
@@ -181,14 +181,14 @@ export function HouseholdReportModal({ open, onClose, name, members, guestIds, n
 
                   {/* the summary cell: why */}
                   <div className={clsx('mx-3 mb-3 rounded-lg border p-2.5', tone)}>
-                    <p className="text-[9px] font-bold uppercase tracking-wider opacity-70">La cuenta</p>
+                    <p className="text-[11px] font-bold opacity-70">La cuenta</p>
                     <LedgerTable p={p} className="mt-1.5" />
                   </div>
 
                   {/* exactly who to pay, or who pays them */}
                   {lines.length > 0 && (
                     <ul className="mx-3 mb-3 space-y-1 rounded-lg border border-white/[0.06] bg-s1 px-2.5 py-2">
-                      <li className="text-[9px] font-bold uppercase tracking-wider text-t2">{p.pays.length && p.receives.length ? 'Paga y le pagan' : p.pays.length ? 'Tiene que pagar' : 'Se lo pagan'}</li>
+                      <li className="text-[11px] font-bold text-t2">{p.pays.length && p.receives.length ? 'Paga y le pagan' : p.pays.length ? 'Tiene que pagar' : 'Se lo pagan'}</li>
                       {lines.map((l) => (
                         <li key={`${l.out ? 'o' : 'i'}${l.uid}`} className="flex items-center gap-2">
                           <ArrowRight size={12} className={clsx('flex-shrink-0 text-t2', !l.out && 'rotate-180')} aria-label={l.out ? 'a' : 'de'} />
@@ -216,7 +216,7 @@ export function HouseholdReportModal({ open, onClose, name, members, guestIds, n
                       { label: 'Recibió', value: p.received, sub: '' },
                     ].map((c) => (
                       <div key={c.label} className="bg-s2 px-2 py-2">
-                        <p className="text-[9px] uppercase tracking-wider text-t2">{c.label}</p>
+                        <p className="text-[11px] text-t2">{c.label}</p>
                         <p className="font-mono text-xs font-semibold text-t1">{c.value > 0 ? formatCOP(c.value) : '—'}</p>
                         {c.sub && <p className="text-[9px] text-amber-300/80">{c.sub}</p>}
                       </div>

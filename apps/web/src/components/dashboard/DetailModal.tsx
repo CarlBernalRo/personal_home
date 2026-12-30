@@ -89,7 +89,7 @@ export function DetailModal({ detail, onClose }: { detail: Detail | null; onClos
         )}
 
         <div>
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <p className="mb-2 text-[11px] font-semibold text-slate-400">
             {detail.listTitle ?? 'Movimientos'}{signed ? '' : ` · ${rows.length}`}
           </p>
           {rows.length === 0 ? (

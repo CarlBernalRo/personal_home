@@ -112,5 +112,5 @@ export function MobileSectionBar<T extends string>({ sections, active, onOpen, a
 
 /** A block's title shown only on phones (on wide screens the block speaks for itself or has its own header). */
 export function MobileBlockTitle({ children }: { children: string }) {
-  return <p className="lg:hidden font-pixel text-[9px] uppercase tracking-widest text-brand-400">{children}</p>
+  return <p className="lg:hidden font-pixel text-[11px] text-brand-400">{children}</p>
 }

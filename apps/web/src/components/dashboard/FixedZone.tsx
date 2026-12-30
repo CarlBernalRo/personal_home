@@ -122,7 +122,7 @@ export function FixedZone({ fixedStats: s, entries }: Pick<DashboardData, 'fixed
 
           {byCategory.length > 0 && (
             <div className="pt-1 border-t border-white/[0.06]">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Por categoría</p>
+              <p className="text-[11px] font-semibold text-slate-400 mb-2">Por categoría</p>
               <RankBars items={byCategory} label="Gastos fijos por categoría" onSelect={(c) => show(`Fijos · ${c.label}`, (e) => ((e.fe.category as string) || 'otro') === c.key)} />
             </div>
           )}

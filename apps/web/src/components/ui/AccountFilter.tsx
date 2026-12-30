@@ -44,7 +44,7 @@ export function AccountFilter(props: SingleProps | MultiProps) {
   ]
   return (
     <div className={clsx('flex flex-wrap items-center gap-1.5', className)} role="group" aria-label="Filtrar por cuenta">
-      <span className="text-[10px] uppercase tracking-wider text-t2 mr-1">{multi ? 'Cuentas' : 'Cuenta'}</span>
+      <span className="text-[11px] text-t2 mr-1">{multi ? 'Cuentas' : 'Cuenta'}</span>
       <button
         type="button"
         onClick={clear}

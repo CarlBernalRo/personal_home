@@ -20,7 +20,7 @@ export function Tip({ text }: { text: string }) {
   )
 }
 
-const labelCls = 'font-pixel text-[9px] text-brand-400 uppercase tracking-widest font-bold flex items-center gap-1.5'
+const labelCls = 'font-pixel text-[11px] text-brand-400 font-bold flex items-center gap-1.5'
 
 /** Expand / collapse with a CSS grid height animation. */
 function ExpandSection({ open, children }: { open: boolean; children: ReactNode }) {
@@ -41,7 +41,7 @@ function StatusItem({ d, label, chip, onSelect }: { d: Rec; label: string; chip:
           <p className="text-[10px] font-mono text-t2">{format(toDate(d.date), 'dd MMM yyyy', { locale: es })}</p>
         </div>
         <div className="flex items-center justify-between gap-2 sm:justify-end flex-shrink-0">
-          <span className={clsx('text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md border', chip)}>{label}</span>
+          <span className={clsx('text-[11px] font-bold px-1.5 py-0.5 rounded-md border', chip)}>{label}</span>
           <span className="text-xs font-semibold text-t2 tabular-nums font-mono">{formatCOP(d.amount)}</span>
         </div>
       </div>
@@ -69,8 +69,8 @@ function DebtItem({ d, canCross, canAbonar, creditor, onCross, onAbonar, onSelec
           <div className="min-w-0">
             <p className="text-sm font-semibold text-t1 truncate group-hover:text-brand-300 transition">
               {d.concept}
-              {d.loanId && <span className="ml-2 inline-block whitespace-nowrap align-middle text-[9px] font-bold uppercase tracking-wider text-amber-300 border border-amber-400/40 rounded px-1 py-0.5">préstamo</span>}
-              {d.expenseId && <span className="ml-2 inline-block whitespace-nowrap align-middle text-[9px] font-bold uppercase tracking-wider text-sky-300 border border-sky-400/40 rounded px-1 py-0.5">gasto compartido</span>}
+              {d.loanId && <span className="ml-2 inline-block whitespace-nowrap align-middle text-[11px] font-bold text-amber-300 border border-amber-400/40 rounded px-1 py-0.5">préstamo</span>}
+              {d.expenseId && <span className="ml-2 inline-block whitespace-nowrap align-middle text-[11px] font-bold text-sky-300 border border-sky-400/40 rounded px-1 py-0.5">gasto compartido</span>}
             </p>
             <div className="flex items-center gap-1.5 text-[10px] font-mono text-t2 mt-0.5 flex-wrap">
               <span>{format(toDate(d.date), 'dd MMM yyyy', { locale: es })}</span>
@@ -233,7 +233,7 @@ function ExpenseGroupItem({ concept, edges, canCross, canAbonar, creditorName, c
         <div className="min-w-0">
           <p className="text-sm font-semibold text-t1 flex items-center gap-2 flex-wrap">
             {concept}
-            <span className="text-[9px] font-bold uppercase tracking-wider text-sky-300 border border-sky-400/40 rounded px-1 py-0.5">gasto compartido</span>
+            <span className="text-[11px] font-bold text-sky-300 border border-sky-400/40 rounded px-1 py-0.5">gasto compartido</span>
           </p>
           <p className="text-[10px] text-t2 mt-0.5">{edges.length} personas</p>
         </div>
@@ -305,7 +305,7 @@ function PersonDebtGroups({ personDebts, canCross, canAbonar, creditorName, cred
   const Group = ({ title, tip, tone = 'neutral', total, children }: { title: string; tip: string; tone?: keyof typeof TONES; total?: number; children: ReactNode }) => (
     <div className={clsx('mt-3 first:mt-0 rounded-xl border overflow-hidden', TONES[tone].box)}>
       <div className={clsx('flex items-center justify-between gap-2 px-3 py-1.5', TONES[tone].band)}>
-        <p className="font-pixel text-[9px] uppercase tracking-widest font-bold flex items-center gap-1.5">{title}<Tip text={tip} /></p>
+        <p className="font-pixel text-[11px] font-bold flex items-center gap-1.5">{title}<Tip text={tip} /></p>
         {total !== undefined && <span className={clsx('font-mono text-xs font-bold tabular-nums', TONES[tone].total)}>{formatCOP(total)}</span>}
       </div>
       <div className="px-1.5 py-1">{children}</div>
@@ -461,26 +461,26 @@ export function PersonCard({ name, role, photoURL, color, isGuest, position: pos
             <span className="truncate">{name}</span>
             {isGuest && <span className="flex-shrink-0 text-[9px] font-bold tracking-wide text-t2 border border-dashed border-white/25 rounded-full px-1.5 py-0.5">INVITADO</span>}
           </p>
-          <p className="font-pixel text-[8px] text-t2 uppercase tracking-widest">{role}</p>
+          <p className="font-pixel text-[11px] text-t2">{role}</p>
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
           {owes > 0 || owed > 0 ? (
             <span className="flex flex-col items-end gap-1">
               {owes > 0 && (
-                <span className="text-[10px] font-bold uppercase tracking-wider border px-2 py-1 rounded-md font-mono text-amber-300 bg-amber-500/15 border-amber-500/30">
+                <span className="text-[11px] font-bold border px-2 py-1 rounded-md font-mono text-amber-300 bg-amber-500/15 border-amber-500/30">
                   {planMode ? `Debe pagar ${formatCOP(owes)}` : `Debe ${formatCOP(owes)}`}
                 </span>
               )}
               {owed > 0 && (
-                <span className="text-[10px] font-bold uppercase tracking-wider border px-2 py-1 rounded-md font-mono text-sky-300 bg-sky-500/15 border-sky-500/30">
+                <span className="text-[11px] font-bold border px-2 py-1 rounded-md font-mono text-sky-300 bg-sky-500/15 border-sky-500/30">
                   Le deben {formatCOP(owed)}
                 </span>
               )}
             </span>
           ) : waitingTotal > 0 ? (
-            <span className="text-[10px] font-bold uppercase tracking-wider text-sky-300 bg-sky-500/15 border border-sky-500/30 px-2 py-1 rounded-md">{formatCOP(waitingTotal)} por confirmar</span>
+            <span className="text-[11px] font-bold text-sky-300 bg-sky-500/15 border border-sky-500/30 px-2 py-1 rounded-md">{formatCOP(waitingTotal)} por confirmar</span>
           ) : (
-            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2 py-1 rounded-md">Al día</span>
+            <span className="text-[11px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2 py-1 rounded-md">Al día</span>
           )}
           <ChevronDown size={14} className={clsx('text-t2 transition-transform duration-200', expanded && 'rotate-180')} />
         </div>
