@@ -21,7 +21,9 @@ import { followsHousehold, formatCOP, isPaused, monthKey, type VariableBudget } 
 const shortDate = (d: Date) => format(d, "d 'de' MMM", { locale: es })
 
 /** Occasional expenses (no fixed day/amount): progress against the estimate and quick registering of real spends. Configured in Gastos Fijos → Configuración. */
-export function VariableBudgetsCard({ salary }: { salary: SalaryState }) {
+/** `strip`: the occasionals in a row of their own (Mi dinero), sliding sideways when there are many. */
+export function VariableBudgetsCard({ salary, layout = 'stack', titled = true }: { salary: SalaryState; layout?: 'stack' | 'strip'; titled?: boolean }) {
+  const strip = layout === 'strip'
   const { budgets, spends, currentPeriod, registerSpend, removeSpend } = salary
   const { showToast } = useToast()
   const ask = useConfirm()
@@ -77,15 +79,15 @@ export function VariableBudgetsCard({ salary }: { salary: SalaryState }) {
   if (active.length === 0) return null
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-t1">
-          Gastos ocasionales <span className="font-normal text-t2">· sin fecha ni valor fijo</span>
+    <div className={strip ? 'space-y-2' : 'space-y-3'}>
+      <div className={clsx('flex items-center justify-between gap-2', !titled && 'hidden')}>
+        <p className={clsx('font-semibold text-t1', strip ? 'font-display text-sm' : 'text-xs')}>
+          Gastos ocasionales <span className="font-sans text-xs font-normal text-t2">· sin fecha ni valor fijo{strip ? ': se registran cuando pasan' : ''}</span>
         </p>
       </div>
 
       {active.length === 0 ? null : (
-        <div className="stagger space-y-1.5">
+        <div className={strip ? 'flex snap-x gap-3 overflow-x-auto pb-1 [&>*]:min-w-[19rem] [&>*]:flex-1 [&>*]:basis-[22rem] [&>*]:snap-start' : 'stagger space-y-1.5'}>
           {active.map((b) => {
             if (b.source === 'household-debt') {
               const paid = inRange.filter((s) => s.budgetId === b.id).reduce((sum, s) => sum + s.amount, 0)
@@ -106,7 +108,7 @@ export function VariableBudgetsCard({ salary }: { salary: SalaryState }) {
                 <HouseholdDebtCard
                   key={b.id}
                   title={b.concept}
-                  subtitle={b.paymentDay ? `día ${b.paymentDay}` : undefined}
+                  subtitle={strip ? [b.paymentDay && `día ${b.paymentDay}`, `abonado ${formatCOP(paid)}`].filter(Boolean).join(' · ') : b.paymentDay ? `día ${b.paymentDay}` : undefined}
                   rows={rows}
                   receivables={receivablesOf(b).map((r) => ({
                     key: `${r.householdId}|${r.from}`,
@@ -118,8 +120,8 @@ export function VariableBudgetsCard({ salary }: { salary: SalaryState }) {
                     color: r.color,
                     myColor: r.myColor,
                   }))}
-                  meta={`Abonado este período ${formatCOP(paid)}`}
-                  note={b.notes}
+                  meta={strip ? undefined : `Abonado este período ${formatCOP(paid)}`}
+                  note={strip ? undefined : b.notes}
                 />
               )
             }

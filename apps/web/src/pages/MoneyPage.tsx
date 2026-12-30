@@ -34,7 +34,7 @@ import {
   deleteAccountAdjustment, getAccountAdjustments, getAccountTransfers, getAllFixedExpensePayments, getFixedExpenses, materializeAutoPayments, updateFixedExpense,
 } from '@/lib/firestore'
 import {
-  ADJUSTMENT_CAUSES, PERSONAL_CATEGORIES, formatCOP, formatReminderTime, reminderDates, moveReminderDate, moveReminderSeries, moveSeriesDay, type Reminder, indexPayments, monthBounds, monthKey, periodEntries, planAutoPayments, settingsFor, shiftMonth, withAutoPayments,
+  ADJUSTMENT_CAUSES, PERSONAL_CATEGORIES, formatCOP, formatReminderTime, reminderDates, moveReminderDate, moveReminderSeries, moveSeriesDay, type Reminder, indexPayments, isPaused, monthBounds, monthKey, periodEntries, planAutoPayments, settingsFor, shiftMonth, withAutoPayments,
   type DueOverride, type MonthEntry,
 } from '@/shared'
 import { SalaryPanel } from '@/components/salary/SalaryPanel'
@@ -176,7 +176,12 @@ export default function MoneyPage() {
     setParams(next, { replace: true })
   }
   const wide = useIsWide()
-  const [calMode, setCalMode] = useState<'period' | 'month'>('period')
+  const [calMode, setCalModeState] = useState<'period' | 'month' | 'occasional'>('period')
+  // the occasionals have no date nor a fixed amount: they get a tab of their own next to the calendar (current period only)
+  const occCount = (salary.variable?.budgets ?? []).filter((b) => b.active && !isPaused(b, month)).length
+  const occTab = month === salaryMonth && occCount > 0
+  const mode = calMode === 'occasional' && !occTab ? 'period' : calMode
+  const setCalMode = setCalModeState
   const [focusDay, setFocusDay] = useState<{ day: number; n: number } | null>(null)
   const [visibleDay, setVisibleDay] = useState<number | null>(null)
   // a day picked in the calendar stays marked while the list glides to it (and if the list can't bring it to the top)
@@ -824,7 +829,6 @@ export default function MoneyPage() {
                 periods={salary.periods}
                 extras={salary.extras}
                 variable={salary.variable}
-                top={month === salaryMonth && showBudgets ? <VariableBudgetsCard salary={salary} /> : undefined}
                 filtering={filtering}
                 onClearFilter={clearFilters}
                 accounts={salary.accounts}
@@ -841,21 +845,24 @@ export default function MoneyPage() {
               {(
                 <div className="flex flex-shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
                   <div>
-                    <h2 className="font-display text-base font-bold text-t1">{calMode === 'period' ? 'El período en el calendario' : 'El mes completo'}</h2>
-                    <p className="text-[11px] text-t3">{calMode === 'period' ? 'Toca un día para verlo en la lista' : 'Arrastra un pago para cambiarle la fecha'}</p>
+                    <h2 className="font-display text-base font-bold text-t1">{mode === 'period' ? 'El período en el calendario' : mode === 'month' ? 'El mes completo' : 'Gastos ocasionales'}</h2>
+                    <p className="text-[11px] text-t3">{mode === 'period' ? 'Toca un día para verlo en la lista' : mode === 'month' ? 'Arrastra un pago para cambiarle la fecha' : 'Sin fecha ni valor fijo: los registras cuando pasan'}</p>
                   </div>
                   <div className="flex gap-1 rounded-full border border-line bg-s1 p-1 text-[11px]" role="group" aria-label="Calendario">
-                    {([['period', 'Período'], ['month', 'Mes completo']] as const).map(([id, label]) => (
-                      <button key={id} type="button" onClick={() => setCalMode(id)} aria-pressed={calMode === id}
-                        className={clsx('whitespace-nowrap rounded-full px-3 py-1.5 font-semibold transition', calMode === id ? 'bg-acc text-on' : 'text-t2 hover:text-t1')}>
+                    {([['period', 'Período'], ['month', 'Mes completo'], ...(occTab ? [['occasional', 'Ocasionales']] as const : [])] as const).map(([id, label]) => (
+                      <button key={id} type="button" onClick={() => setCalMode(id)} aria-pressed={mode === id}
+                        className={clsx('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 font-semibold transition', mode === id ? 'bg-acc text-on' : 'text-t2 hover:text-t1')}>
                         {label}
+                        {id === 'occasional' && <span className={clsx('rounded-full px-1.5 text-[10px] font-bold', mode === id ? 'bg-on/25' : 'bg-warn/20 text-warn')}>{occCount}</span>}
                       </button>
                     ))}
                   </div>
                 </div>
               )}
               <CurvedScrollContainer className="lg:flex-1 lg:min-h-0" {...scrollProps} corners="both">
-                {loading ? <SkeletonList count={5} /> : calMode === 'period' ? (
+                {loading ? <SkeletonList count={5} /> : mode === 'occasional' ? (
+                  <VariableBudgetsCard salary={salary} titled={false} />
+                ) : mode === 'period' ? (
                   <PeriodCalendar
                     bounds={bounds}
                     entries={entries}
