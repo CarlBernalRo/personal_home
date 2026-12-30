@@ -245,7 +245,7 @@ export default function FinancesPage() {
   const positive = mains.reduce((t: number, a: any) => t + Math.max(0, a.balance as number), 0)
 
   return (
-    <div className="flex flex-col gap-5 fade-in text-t1 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+    <div className="flex flex-col [&>*]:shrink-0 gap-5 fade-in text-t1 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1">
       <MobileSectionBar
         label="Secciones de Finanzas"
         anchor={sections.anchor}

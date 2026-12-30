@@ -116,7 +116,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="flex flex-col gap-5 fade-in text-t1 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+    <div className="flex flex-col [&>*]:shrink-0 gap-5 fade-in text-t1 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1">
       {/* Who you are, and the two things that are about the device: how it looks and the session */}
       <section aria-label="Tu identidad" className="relative overflow-hidden rounded-3xl p-5 text-on shadow-card sm:p-6" style={{ background: 'var(--grad-hero)' }}>
         <span className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-on/10" aria-hidden="true" />
