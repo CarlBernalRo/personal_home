@@ -337,11 +337,7 @@ export default function PendingMovementsPage() {
         themeColor="brand"
       >
         <div className="max-lg:hidden">
-          <div className="mb-1 inline-flex items-center gap-1.5 border border-white/[0.08] bg-white/[0.04] px-2 py-0.5 notch-sm">
-            <Send size={11} className="text-brand-400" />
-            <span className="font-pixel text-[11px] text-brand-400">Telegram</span>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight">Pendientes</h1>
+          <h1 className="text-2xl text-t1">Pendientes</h1>
           <p className="mt-1 text-xs text-t2" aria-live="polite">
             {loading && counts.total === 0 ? 'Cargando…' : counts.total > 0 ? `${counts.total} por confirmar` : 'Estás al día'}
           </p>
@@ -372,8 +368,8 @@ export default function PendingMovementsPage() {
                 onClick={() => setFilter(id)}
                 aria-pressed={active}
                 className={clsx(
-                  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400',
-                  active ? 'border-white/40 bg-white/10 text-white' : 'border-white/10 bg-s2 text-t2 hover:text-white',
+                  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-acc',
+                  active ? 'border-transparent bg-acc text-on' : 'border-line bg-s1 text-t2 hover:text-t1 hover:bg-s2',
                 )}
               >
                 {color ? <span className="h-2 w-2 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" /> : <Icon size={12} aria-hidden="true" />}
@@ -413,13 +409,13 @@ export default function PendingMovementsPage() {
           )}
           {visibleReceipts.length > 0 && (
             <section aria-label="Pagos recibidos del grupo" className="stagger space-y-3">
-              <h2 className="flex items-center gap-2 font-pixel text-[11px] text-brand-400">Pagos recibidos del grupo <span className="font-mono normal-case tracking-normal text-t2">{visibleReceipts.length}</span><span className="h-px flex-1 bg-white/10" /></h2>
+              <h2 className="flex items-center gap-2 font-display text-sm text-t1">Pagos recibidos del grupo <span className="rounded-full bg-s2 px-2 py-0.5 font-mono text-[11px] text-t2">{visibleReceipts.length}</span><span className="h-px flex-1 bg-line" /></h2>
               {visibleReceipts.map((r) => <ReceiptCard key={r.key} r={r} accounts={accounts as any} onDone={refresh} />)}
             </section>
           )}
           {GROUPS.filter((g) => grouped[g].length > 0).map((g) => (
             <section key={g} aria-label={g} className="stagger space-y-3">
-              <h2 className="flex items-center gap-2 font-pixel text-[11px] text-brand-400">{g} <span className="font-mono normal-case tracking-normal text-t2">{grouped[g].length}</span><span className="h-px flex-1 bg-white/10" /></h2>
+              <h2 className="flex items-center gap-2 font-display text-sm text-t1">{g} <span className="rounded-full bg-s2 px-2 py-0.5 font-mono text-[11px] text-t2">{grouped[g].length}</span><span className="h-px flex-1 bg-line" /></h2>
               {grouped[g].map((pm) => <PendingCard key={pm.id} pm={pm} accounts={accounts} onDone={refresh} />)}
             </section>
           ))}
