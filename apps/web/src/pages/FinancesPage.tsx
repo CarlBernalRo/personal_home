@@ -4,7 +4,7 @@ import { TransferModal } from '@/components/fixed/TransferModal'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Plus, Edit2, Trash2, Wallet, PiggyBank, Sparkles, ArrowLeftRight, Landmark } from 'lucide-react'
+import { Plus, Edit2, Trash2, PiggyBank, Sparkles, ArrowLeftRight, Landmark } from 'lucide-react'
 import { MobileSectionBar, useMobileSections } from '@/components/ui/MobileSections'
 import { clsx } from 'clsx'
 import { Button } from '@/components/ui/Button'
@@ -26,6 +26,7 @@ import { formatCOP, topAccounts } from '@/shared'
 import type { AccountType } from '@/shared'
 import { AppIcon, EmptyMark, GOAL_ICON_KEYS } from '@/components/ui/AppIcon'
 import { CurvedScrollContainer } from '@/components/ui/CurvedScrollContainer'
+import { BalanceHistory } from '@/components/finance/BalanceHistory'
 import { useNavigate } from 'react-router-dom'
 
 // ── Account types ────────────────────────────────────────────────────────────
@@ -60,7 +61,7 @@ type GoalForm     = z.infer<typeof goalSchema>
 type AddMoneyForm = z.infer<typeof addMoneySchema>
 
 // the movements moved to Mi dinero: what is left here is the accounts and the savings
-type Tab = 'ahorros'
+type Tab = 'ahorros' | 'historial'
 
 export default function FinancesPage() {
   const { user, profile } = useAuth()
@@ -231,7 +232,8 @@ export default function FinancesPage() {
   const totalTarget    = goals.reduce((s: number, g: any) => s + (g.targetAmount as number), 0)
 
   const TABS: { key: Tab; label: string; icon: string }[] = [
-    { key: 'ahorros',     label: 'Ahorros',     icon: 'savings' },
+    { key: 'ahorros',     label: 'Metas de ahorro', icon: 'savings' },
+    { key: 'historial',   label: 'Traslados y descuadres', icon: 'bank' },
   ]
   const paneProps = {
     contentClassName: 'max-lg:!overflow-visible space-y-5 py-3 !pl-3 !pr-3 max-lg:!px-0 max-lg:!py-1 lg:py-4 lg:!pl-4 lg:!pr-6',
@@ -261,11 +263,8 @@ export default function FinancesPage() {
         {...paneProps}
       >
         <div className="max-lg:hidden">
-          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 mb-1 notch-sm bg-white/[0.04] border border-white/[0.08]">
-            <Wallet size={11} className="text-brand-400" />
-            <span className="font-pixel text-[11px] text-brand-400">Patrimonio</span>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-t1">Finanzas</h1>
+          <h1 className="text-2xl text-t1">Finanzas</h1>
+          <p className="mt-1 text-sm text-t2">Dónde está tu dinero: cuentas, traslados entre ellas y metas.</p>
         </div>
 
         <div className="rounded-2xl border border-white/10 bg-s1 p-4 sm:p-5 flex items-center justify-between gap-3 shadow-xl">
@@ -367,14 +366,16 @@ export default function FinancesPage() {
       <div className={clsx('min-w-0 flex flex-col gap-5 lg:flex-1 lg:min-h-0', sections.only('ahorros'))}>
         {/* a single tab: on phones the section bar already names it */}
         <div className={clsx('flex justify-center sm:justify-start flex-shrink-0', TABS.length === 1 && 'max-lg:hidden')}>
-          <div className="flex gap-1 p-1 bg-s2 border border-white/[0.06] rounded-xl text-xs overflow-x-auto scrollbar-none max-w-full">
+          <div role="tablist" aria-label="Qué ver en Finanzas" className="flex gap-1 p-1 bg-s1 border border-line rounded-full text-xs overflow-x-auto scrollbar-none max-w-full">
             {TABS.map(({ key, label }) => (
               <button
                 key={key}
+                role="tab"
+                aria-selected={activeTab === key}
                 onClick={() => switchTab(key)}
                 className={clsx(
-                  'whitespace-nowrap px-4 py-2 rounded-lg font-medium transition',
-                  activeTab === key ? 'bg-s1 text-white font-semibold border border-white/10 hover:border-brand-400/60 hover:bg-brand-500/10' : 'text-t2 hover:text-white',
+                  'whitespace-nowrap px-4 py-2 rounded-full font-semibold transition',
+                  activeTab === key ? 'bg-acc text-on' : 'text-t2 hover:text-t1 hover:bg-s2',
                 )}
               >
                 {label}
@@ -384,7 +385,9 @@ export default function FinancesPage() {
         </div>
 
         <CurvedScrollContainer className="lg:flex-1 lg:min-h-0 app-pane rounded-3xl border border-white/[0.14] glass-panel" corners="bottom-right" {...paneProps}>
-      {/* ── MOVIMIENTOS tab ────────────────────────────────────────────────── */}
+      {activeTab === 'historial' && user && (
+        <div className="slide-up"><BalanceHistory userId={user.uid} accounts={accounts} reloadKey={accounts} /></div>
+      )}
 
       {/* ── AHORROS tab ────────────────────────────────────────────────────── */}
       {activeTab === 'ahorros' && (
