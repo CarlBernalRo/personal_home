@@ -29,7 +29,7 @@ const LABEL_W = 100
 const LANE_H = 38
 const LANES_TOP = 46
 
-interface Item {
+export interface Item {
   id: string
   label: string
   sub: string
@@ -50,12 +50,12 @@ interface Item {
 }
 
 /** Sky blue: what moves in the household (abonos paid and debts still to pay). */
-const HOUSEHOLD = '#38bdf8'
+export const HOUSEHOLD = '#38bdf8'
 
 /** Green, like "te queda": money that came in. */
-const INCOME = SERIES.income
+export const INCOME = SERIES.income
 
-type Track = 'fixed' | 'additional' | 'occasional' | 'household' | 'income'
+export type Track = 'fixed' | 'additional' | 'occasional' | 'household' | 'income'
 
 /** Urgency from which a payment asks for attention: about to be due (4) or overdue (5). */
 const URGENT = 4
@@ -63,7 +63,7 @@ const TRACK_ICON: Record<Track, string> = { income: 'money', fixed: 'receipt', a
 /** How long each day stays in focus while the line plays by itself. */
 const PLAY_MS = 850
 
-interface Day {
+export interface Day {
   day: number
   date: Date
   fixed: Item[]
@@ -78,32 +78,19 @@ const longDay = (d: Date) => format(d, "EEEE d 'de' MMMM", { locale: es })
 const RANK: Record<string, number> = { overdue: 5, 'due-soon': 4, pending: 3, upcoming: 2, auto: 1, paid: 0 }
 
 /**
- * The spending along time, on one horizontal line like "Cronograma por período": each day that has payments
- * is a circle with how many there are. A day with fixed expenses and additional spends gets two circles (the
- * fixed one colored by its most urgent state, the additional one in the spends' color). Click a circle to see
- * what is behind it.
+ * Every day from `from` (inclusive) to `to` (exclusive) that has money moving, with what moved split by type:
+ * fixed payments (on the day paid, or due), additional and occasional spends, money in and the shared expenses.
  */
-export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' | 'fixed'> }) {
+export function useScheduleDays(
+  data: Pick<DashboardData, 'salary' | 'fixed'>,
+  from: Date,
+  to: Date,
+  household: ReturnType<typeof useHouseholdOwed>,
+  householdList: ReturnType<typeof useMyHouseholds>,
+): Day[] {
   const { salary, fixed } = data
-  const money = useMoneyMask()
-  // the day under the pointer (or reached with the arrows / the player), and the type the user isolated
-  const [focus, setFocus] = useState<number | null>(null)
-  const [only, setOnly] = useState<Track | null>(null)
-  const [playing, setPlaying] = useState(false)
-  // walking the line (player or arrows, paused or not): the day it is on gets a border
-  const [walking, setWalking] = useState(false)
   const today = new Date()
-  const [selected, setSelected] = useState<{ track: Track; day: number } | null>(null)
-  const household = useHouseholdOwed(true)
-  const householdList = useMyHouseholds(true)
-  const scroller = useRef<HTMLDivElement>(null)
-
-  const earliest = [...salary.periods].sort((a, b) => a.start.getTime() - b.start.getTime())[0]?.start
-  const from = startOfMonth(earliest && earliest.getTime() < today.getTime() ? earliest : today)
-  const to = startOfMonth(addMonths(from, MONTHS_SHOWN))
-  const months = Array.from({ length: MONTHS_SHOWN }, (_, i) => addMonths(from, i))
-
-  const days = useMemo(() => {
+  return useMemo(() => {
     const inRange = (d: Date) => d.getTime() >= from.getTime() && d.getTime() < to.getTime()
     const map = new Map<number, Day>()
     const at = (date: Date) => {
@@ -253,7 +240,36 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
     }
     return [...map.values()].sort((a, b) => a.day - b.day)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fixed.expenses, fixed.paymentIndex, salary.personal, salary.salaries, salary.extras, salary.budgets, salary.variable, salary.currentPeriod, household.abonos, household.lines, householdList, from.getTime()])
+  }, [fixed.expenses, fixed.paymentIndex, salary.personal, salary.salaries, salary.extras, salary.budgets, salary.variable, salary.currentPeriod, household.abonos, household.lines, householdList, from.getTime(), to.getTime()])
+}
+
+/**
+ * The spending along time, on one horizontal line like "Cronograma por período": each day that has payments
+ * is a circle with how many there are. A day with fixed expenses and additional spends gets two circles (the
+ * fixed one colored by its most urgent state, the additional one in the spends' color). Click a circle to see
+ * what is behind it.
+ */
+export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' | 'fixed'> }) {
+  const { salary, fixed } = data
+  const money = useMoneyMask()
+  // the day under the pointer (or reached with the arrows / the player), and the type the user isolated
+  const [focus, setFocus] = useState<number | null>(null)
+  const [only, setOnly] = useState<Track | null>(null)
+  const [playing, setPlaying] = useState(false)
+  // walking the line (player or arrows, paused or not): the day it is on gets a border
+  const [walking, setWalking] = useState(false)
+  const today = new Date()
+  const [selected, setSelected] = useState<{ track: Track; day: number } | null>(null)
+  const household = useHouseholdOwed(true)
+  const householdList = useMyHouseholds(true)
+  const scroller = useRef<HTMLDivElement>(null)
+
+  const earliest = [...salary.periods].sort((a, b) => a.start.getTime() - b.start.getTime())[0]?.start
+  const from = startOfMonth(earliest && earliest.getTime() < today.getTime() ? earliest : today)
+  const to = startOfMonth(addMonths(from, MONTHS_SHOWN))
+  const months = Array.from({ length: MONTHS_SHOWN }, (_, i) => addMonths(from, i))
+
+  const days = useScheduleDays(data, from, to, household, householdList)
 
   // The axis: only the days that have something (and today, so its mark has a place) take room; the empty stretches
   // between them are squeezed into a short break. `x` maps any date onto it, so months and salary periods follow along.

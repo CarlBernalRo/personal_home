@@ -7,6 +7,7 @@ import { useDashboardData } from '@/hooks/useDashboardData'
 import { useDefaultAccount } from '@/hooks/useDefaultAccount'
 import { useDisplayName } from '@/hooks/useDisplayName'
 import { DashboardSkeleton } from '@/components/dashboard/DashboardSkeleton'
+import { PeriodSchedule } from '@/components/home/PeriodSchedule'
 import { AccountCards, FreeHero, SharedSummary, UpcomingTickets, WeekStrip, dueItems } from '@/components/home/HomeBlocks'
 
 function greeting(d = new Date()) {
@@ -16,7 +17,7 @@ function greeting(d = new Date()) {
 
 /**
  * Inicio answers one question: how am I doing today? What is free until the next salary, what is about to be paid,
- * where the money is and who owes whom. The history, the schedule and the full distribution live in Reportes.
+ * where the money is and who owes whom. Beside it, the period as a vertical line. The history and the full distribution live in Reportes.
  */
 export default function DashboardPage() {
   const data = useDashboardData()
@@ -44,11 +45,15 @@ export default function DashboardPage() {
 
       <WeekStrip items={items} />
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-7"><FreeHero data={data} /></div>
-        <div className="lg:col-span-5"><UpcomingTickets items={items} /></div>
-        <div className="lg:col-span-7"><AccountCards data={data} /></div>
-        <div className="lg:col-span-5"><SharedSummary data={data} /></div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
+        <div className="grid grid-cols-1 gap-4 lg:col-span-8 xl:grid-cols-2">
+          <div className="xl:col-span-2"><FreeHero data={data} /></div>
+          <UpcomingTickets items={items} />
+          <SharedSummary data={data} />
+          <div className="xl:col-span-2"><AccountCards data={data} /></div>
+        </div>
+        {/* the period as a vertical line, beside everything else and in view while the page scrolls */}
+        <div className="lg:sticky lg:top-4 lg:col-span-4"><PeriodSchedule data={data} /></div>
       </div>
 
       <Link
@@ -56,7 +61,7 @@ export default function DashboardPage() {
         className="flex items-center gap-3 rounded-3xl border border-dashed border-line px-4 py-3 text-sm text-t2 transition hover:border-acc/50 hover:text-t1"
       >
         <ChartPie size={18} className="flex-shrink-0 text-acc-fg" aria-hidden="true" />
-        <span className="flex-1">A dónde se fue el sueldo, el cronograma del período y cómo vas frente a otros meses</span>
+        <span className="flex-1">A dónde se fue el sueldo y cómo vas frente a otros meses</span>
         <span className="flex-shrink-0 font-semibold text-acc-fg">Reportes</span>
       </Link>
     </div>
