@@ -697,7 +697,7 @@ export default function MoneyPage() {
                 </li>
               )
             })}
-            <li className="col-span-2 sm:col-span-1">
+            <li className="col-span-2 max-sm:order-first sm:col-span-1">
               <div className="flex h-full flex-col justify-between gap-2 rounded-2xl px-4 pb-3 pt-4 text-on shadow-card" style={{ background: 'var(--grad-hero)' }}>
                 <span className="text-xs font-semibold text-on/85">Neto del período</span>
                 <span>
