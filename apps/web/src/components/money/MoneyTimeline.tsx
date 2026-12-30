@@ -335,21 +335,20 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
                         key={`${fe.id}|${entry.hostMonth}`}
                         onClick={() => onSelect(entry)}
                         className={clsx(
-                          'w-full flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3 text-left px-3 py-2.5 rounded-lg border transition-colors',
+                          'w-full flex items-center justify-between gap-3 text-left px-3 py-3 rounded-2xl border transition-colors',
                           // a family member's expense stands apart in white (its state still shows in the chip); mine keep the state colour
                           owner
                             ? 'interactive-icon family-row'
-                            : clsx(hasArrears ? 'bg-red-500/[0.08]' : 'bg-s2', STATUS_META[sk].border, STATUS_META[sk].hover),
+                            : clsx(hasArrears ? 'bg-red-500/[0.08]' : 'bg-s1', STATUS_META[sk].border, STATUS_META[sk].hover),
                         )}
                       >
                         <span className="flex items-center gap-2.5 min-w-0">
                           {owner
                             ? <span title={`Gasto de ${owner.name}`} className="family-ring flex-shrink-0"><Avatar name={owner.name} photoURL={owner.photo} size={20} className="!ring-0" /></span>
-                            : <AppIcon name={cat?.icon} size={16} className="text-brand-300 flex-shrink-0" />}
+                            : <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl" style={{ color: SERIES.fixed, backgroundColor: `color-mix(in srgb, ${SERIES.fixed} 16%, transparent)` }} aria-hidden="true"><AppIcon name={cat?.icon} size={18} /></span>}
                           <span className="min-w-0">
                             <span className="block text-sm font-semibold text-t1 break-words sm:truncate">
                               {fe.concept}
-                              <span className="ml-2 align-middle text-[11px] font-bold rounded px-1 py-0.5 border" style={{ color: SERIES.fixed, borderColor: SERIES.fixed + '66' }}>{fe.oneTime ? 'programado' : 'fijo'}</span>
                               {owner && <span className="family-tag ml-1.5 align-middle text-[11px] font-bold rounded px-1.5 py-0.5">de {owner.name}</span>}
                             </span>
                             {!owner && <TagRow tags={tagsOf(fe.tagIds, tags)} />}
@@ -362,25 +361,23 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
                             )}
                           </span>
                         </span>
-                        <span className="flex items-center justify-between gap-3 sm:justify-end sm:flex-shrink-0">
-                          <span className="sm:w-28 text-left sm:text-right leading-tight">
-                            {hasArrears && <span className="block text-[11px] text-red-300">Total a pagar</span>}
-                            <span className={clsx('text-sm font-mono tabular-nums', hasArrears ? 'font-bold text-red-200' : 'text-rose-300')}>
+                        <span className="flex flex-shrink-0 items-center gap-2">
+                          {(payment as any)?.attachmentId && <AttachmentButton compact attachmentId={(payment as any).attachmentId} />}
+                          <span className="flex flex-col items-end gap-1 text-right leading-tight">
+                            {hasArrears && <span className="text-[11px] text-red-300">Total a pagar</span>}
+                            <span className={clsx('whitespace-nowrap font-display text-base font-bold tabular-nums', hasArrears ? 'text-red-200' : 'text-t1')}>
                               −{formatCOP(shown(entry))}
                             </span>
+                            <span className={clsx('whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-bold', STATUS_META[sk].chip)}>
+                              {fe.oneTime ? 'Programado' : 'Fijo'} · {labelOf(entry).toLowerCase()}
+                            </span>
                             {balance !== null && (
-                              <span className={clsx('block max-lg:hidden text-[10px] font-mono', balance < 0 ? 'text-red-300' : 'text-brand-300')}>
-                                saldo {formatCOP(balance)}
+                              <span className={clsx('max-lg:hidden text-[11px] font-mono', balance < 0 ? 'text-red-300' : 'text-t3')}>
+                                queda {formatCOP(balance)}
                               </span>
                             )}
                           </span>
-                          <span className="flex items-center gap-2">
-                            {(payment as any)?.attachmentId ? <AttachmentButton compact attachmentId={(payment as any).attachmentId} /> : <span className="hidden sm:block w-7 flex-shrink-0" aria-hidden="true" />}
-                            <span className={clsx('sm:w-[9.5rem] text-center whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-bold border', STATUS_META[sk].chip)}>
-                              {labelOf(entry)}
-                            </span>
-                            {owner ? <ChevronRight size={14} className="hidden sm:block w-7 flex-shrink-0 text-acc-fg" aria-hidden="true" /> : <span className="hidden sm:block w-7 flex-shrink-0" aria-hidden="true" />}
-                          </span>
+                          <ChevronRight size={16} className={clsx('hidden sm:block flex-shrink-0', owner ? 'text-acc-fg' : 'text-t3')} aria-hidden="true" />
                         </span>
                       </button>
                     )
@@ -431,8 +428,8 @@ function FlowRow({ item, accounts, onOpen, tags }: { item: FlowItem; accounts: A
       aria-label={`Ver el detalle de ${item.concept}`}
       // same hover as a fixed expense's row: the border lights up and the icons glow (`interactive-icon`)
       className={clsx(
-        'interactive-icon w-full cursor-pointer flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3 text-left px-3 py-2.5 rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400',
-        owner ? 'family-row' : 'border bg-s2 [border-color:var(--row-border)] hover:[border-color:var(--row-border-hover)]',
+        'interactive-icon w-full cursor-pointer flex items-center justify-between gap-3 text-left px-3 py-3 rounded-2xl transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-acc',
+        owner ? 'family-row' : 'border border-line bg-s1 hover:[border-color:var(--row-border-hover)]',
         isReminder && !owner && 'border-dashed',
         isReminder && item.done && 'opacity-70',
       )}
@@ -441,7 +438,7 @@ function FlowRow({ item, accounts, onOpen, tags }: { item: FlowItem; accounts: A
       <span className="flex items-center gap-2.5 min-w-0">
         {owner
           ? <span title={`De ${owner.name}`} className="family-ring flex-shrink-0"><Avatar name={owner.name} photoURL={owner.photo} size={20} className="!ring-0" /></span>
-          : <Icon size={16} className="flex-shrink-0" style={{ color }} aria-hidden="true" />}
+          : <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl" style={{ color, backgroundColor: `color-mix(in srgb, ${color} 16%, transparent)` }} aria-hidden="true"><Icon size={18} /></span>}
         <span className="min-w-0">
           <span className={clsx('block text-sm font-semibold text-t1 break-words sm:truncate', isReminder && item.done && 'line-through decoration-white/40')}>
             {item.concept}
@@ -455,26 +452,23 @@ function FlowRow({ item, accounts, onOpen, tags }: { item: FlowItem; accounts: A
             : acc ? <AccountChip account={acc} /> : item.cash ? <span className="block text-[10px] font-mono text-t2">Efectivo · sin cuenta, no descuenta de tus cuentas</span> : null}
         </span>
       </span>
-      <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:flex-nowrap sm:justify-end sm:flex-shrink-0">
-        {isReminder ? (
-          <span className={clsx('whitespace-nowrap sm:w-28 text-left sm:text-right text-xs font-semibold inline-flex sm:justify-end items-center gap-1', item.done ? 'text-brand-300' : 'text-t2')}>
-            {item.done ? <><Check size={12} aria-hidden="true" /> Hecho</> : 'Pendiente'}
-          </span>
-        ) : (
-          <span className={clsx('whitespace-nowrap sm:w-28 text-left sm:text-right text-base sm:text-sm font-mono tabular-nums font-semibold', isTransfer || item.cash ? 'text-t3' : item.amount >= 0 ? 'text-emerald-300' : 'text-rose-300')} title={item.cash ? 'En efectivo: no se suma ni se resta de tus cuentas' : undefined}>
-            {isTransfer ? '' : item.amount >= 0 ? '+' : '−'}{formatCOP(Math.abs(item.amount))}
-          </span>
-        )}
-        <span className="flex items-center gap-2">
-          {item.attachmentId ? <span onClick={(e) => e.stopPropagation()}><AttachmentButton compact attachmentId={item.attachmentId} /></span> : <span className="hidden sm:block w-7 flex-shrink-0" aria-hidden="true" />}
-          <span
-            className="sm:w-[9.5rem] text-center whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-bold border"
-            style={{ backgroundColor: color + '26', color, borderColor: color + '66' }}
-          >
+      <span className="flex flex-shrink-0 items-center gap-2">
+        {item.attachmentId && <span onClick={(e) => e.stopPropagation()}><AttachmentButton compact attachmentId={item.attachmentId} /></span>}
+        <span className="flex flex-col items-end gap-1 text-right">
+          {isReminder ? (
+            <span className={clsx('whitespace-nowrap text-xs font-semibold inline-flex items-center gap-1', item.done ? 'text-pos' : 'text-t2')}>
+              {item.done ? <><Check size={12} aria-hidden="true" /> Hecho</> : 'Pendiente'}
+            </span>
+          ) : (
+            <span className={clsx('whitespace-nowrap font-display text-base font-bold tabular-nums', isTransfer || item.cash ? 'text-t3' : item.amount >= 0 ? 'text-pos' : 'text-t1')} title={item.cash ? 'En efectivo: no se suma ni se resta de tus cuentas' : undefined}>
+              {isTransfer ? '' : item.amount >= 0 ? '+' : '−'}{formatCOP(Math.abs(item.amount))}
+            </span>
+          )}
+          <span className="whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ color, backgroundColor: `color-mix(in srgb, ${color} 14%, transparent)` }}>
             {item.history ? 'Anterior · no cuenta' : kind.single}
           </span>
-          <ChevronRight size={14} className="hidden sm:block w-7 flex-shrink-0 text-t2" aria-hidden="true" />
         </span>
+        <ChevronRight size={16} className="hidden sm:block flex-shrink-0 text-t3" aria-hidden="true" />
       </span>
     </div>
   )

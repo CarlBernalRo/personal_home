@@ -593,7 +593,7 @@ export default function MoneyPage() {
   )
 
   return (
-    <div className="flex flex-col gap-5 fade-in text-t1 lg:flex-row lg:h-full lg:min-h-0">
+    <div className="flex flex-col gap-4 fade-in text-t1 lg:h-full lg:min-h-0">
       <MobileSectionBar
         label="Secciones de Mi dinero"
         anchor={sections.anchor}
@@ -606,153 +606,13 @@ export default function MoneyPage() {
         ]}
       />
 
-      {/* Left pane: the salary, what the period added up to, the fixed expenses' progress and where the spends went */}
-      <CurvedScrollContainer
-        className={clsx('lg:w-[32%] lg:min-w-[340px] lg:max-w-[560px] lg:flex-shrink-0 lg:min-h-0', framed, leftCollapsed && 'lg:hidden', sections.only('resumen', 'analisis'))}
-        corners="both"
-        {...scrollProps}
-      >
+      {/* Title, period and view on one line: the period is the subject of everything below */}
+      <header className={clsx('flex flex-col gap-3 flex-shrink-0 lg:flex-row lg:items-end lg:justify-between', sections.only('movimientos'))}>
         <div className="max-lg:hidden">
           <h1 className="font-display text-2xl font-bold text-t1">Mi dinero</h1>
-          <p className="mt-1 text-sm text-t3">Lo que entró y salió en el período, y lo que falta por pagar.</p>
+          <p className="mt-1 text-sm text-t2">Lo que entró y salió en el período, y lo que falta por pagar.</p>
         </div>
-
-        {loading ? (
-          <div className="space-y-5" role="status" aria-label="Cargando tu resumen">
-            <SkeletonBlock figure lines={2} />
-            <SkeletonBlock figure lines={2} />
-            <SkeletonBlock lines={6} />
-            <SkeletonBlock lines={3} />
-          </div>
-        ) : (
-          <>
-        <div className={clsx('space-y-5', sections.only('resumen'))}>
-          {/* a salary that arrived and is not confirmed yet is the one thing of the salary that belongs here: it is an action */}
-          <div className="empty:hidden"><SalaryPanel variant="pending" salary={salary} expenses={expenses} paymentIndex={paymentIndex} /></div>
-          {outlook && <FixedOutlook cash={outlook.cash} projection={outlook.projection} />}
-        </div>
-
-        {/* The period in numbers and the fixed expenses' progress: tapping a line filters the movements (and, on phones, goes there) */}
-        <div className={clsx('space-y-5', sections.only('resumen'))}>
-          {/* The period in numbers: each line filters the timeline to that kind */}
-          <Disclosure
-            id="money-period-summary"
-            icon={List}
-            title="Resumen del período"
-            summary={<>{net < 0 ? '−' : '+'}{formatCOP(Math.abs(net))}</>}
-            summaryTone={net < 0 ? 'text-red-300' : 'text-brand-300'}
-          >
-            {bounds && <p className="text-[10px] font-mono text-t2">{format(bounds.start, 'd MMM', { locale: es })} – {format(new Date(bounds.end.getTime() - 86_400_000), 'd MMM', { locale: es })} · toca una línea para ver solo esos movimientos</p>}
-            <ul className="stagger space-y-0.5">
-              {summaryRows.map((r) => {
-                const k = flowKind(r.kind)
-                const on = kinds.length === 1 && kinds[0] === r.kind
-                return (
-                  <li key={r.kind}>
-                    <button
-                      type="button"
-                      onClick={() => { setKinds(on ? [] : [r.kind]); if (!on) sections.open('movimientos') }}
-                      aria-pressed={on}
-                      title={on ? 'Ver todos los movimientos' : `Ver solo ${r.label.toLowerCase()}`}
-                      className={clsx('w-full flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-xs transition', on ? 'bg-white/10' : 'hover:bg-white/5')}
-                    >
-                      <span className="flex items-center gap-2 text-t3">
-                        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: k.color }} aria-hidden="true" />
-                        {r.label}
-                        {r.hint && <span className="text-[10px] text-amber-300/90">· {r.hint}</span>}
-                      </span>
-                      <span className={clsx('font-mono font-semibold', r.sign === '+' ? 'text-emerald-300' : 'text-t1')}>{r.sign}{formatCOP(r.value)}</span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-            <div className="flex items-center justify-between border-t border-white/10 pt-2 px-2 text-xs">
-              <span className="font-semibold text-t1">Neto del período</span>
-              <span className={clsx('font-mono text-base font-bold', net < 0 ? 'text-red-300' : 'text-brand-300')}>{net < 0 ? '−' : '+'}<AnimatedNumber value={Math.abs(net)} format={formatCOP} sensitive={false} fromZero duration={900} /></span>
-            </div>
-            <p className="px-2 text-[10px] text-t2">Lo que entró a tus cuentas menos lo que salió de ellas. Los traslados entre tus cuentas no cuentan.</p>
-            {(cashOut > 0 || cashIn > 0) && (
-              <p className="mx-2 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[11px] text-t3">
-                En efectivo (sin cuenta): {cashOut > 0 && <>salieron <span className="font-mono font-semibold">{formatCOP(cashOut)}</span></>}
-                {cashOut > 0 && cashIn > 0 && ' · '}
-                {cashIn > 0 && <>entraron <span className="font-mono font-semibold">{formatCOP(cashIn)}</span></>}. Se listan, pero no se suman aquí ni descuentan de tus cuentas.
-              </p>
-            )}
-          </Disclosure>
-
-          {/* Fixed expenses' progress: each state filters the timeline */}
-          {rows.length > 0 && (
-            <Disclosure
-              id="money-fixed-progress"
-              icon={CalendarClock}
-              title="Fijos del período"
-              summary={`${paidCount} / ${rows.length} pagados`}
-              summaryTone="text-brand-300"
-            >
-              <p className="text-xs text-t2">
-                Pagado <span className="font-mono font-bold text-brand-300">{formatCOP(fixedPaid)}</span>
-                {fixedOwed > 0 && <> · falta <span className="font-mono font-bold text-t1">{formatCOP(fixedOwed)}</span></>}
-              </p>
-              <SegmentedBar label="Estado de los gastos fijos del período" parts={progressParts} total={progressTotal} activeKey={statusFilter.length === 1 ? statusFilter[0] : null} onSelect={(k) => { if (!statusFilter.includes(k as StatusKey)) sections.open('movimientos'); toggleStatus(k as StatusKey) }} />
-              <ul className="stagger flex flex-wrap gap-x-2 gap-y-1.5">
-                {progressParts.map((p) => (
-                  <li key={p.key}>
-                    <button
-                      type="button"
-                      onClick={() => { if (!statusFilter.includes(p.key)) sections.open('movimientos'); toggleStatus(p.key) }}
-                      aria-pressed={statusFilter.includes(p.key)}
-                      className={clsx('flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] transition', statusFilter.includes(p.key) ? 'border-white/40 bg-white/10' : 'border-transparent hover:bg-white/5', p.count === 0 && !statusFilter.includes(p.key) && 'opacity-40')}
-                    >
-                      <span className="w-2.5 h-2.5 rounded-[3px] flex-shrink-0" style={{ backgroundColor: p.color }} aria-hidden="true" />
-                      <span className="text-t3">{p.label}</span>
-                      <span className="font-mono text-t2">{p.count}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </Disclosure>
-          )}
-        </div>
-
-        {catSummary.length > 0 && (
-          <div className={sections.only('analisis')}>
-            <Disclosure id="money-categories" icon={PieChart} title="Gastos por categoría" summary={`${catSummary.length} ${catSummary.length === 1 ? 'categoría' : 'categorías'}`} summaryTone="text-t2" defaultOpen={typeof window !== 'undefined' && window.innerWidth < 1024}>
-              <p className="text-[10px] text-t2">Adicionales y ocasionales. Toca una para ver solo esos gastos.</p>
-              <div className="stagger space-y-2">
-                {catSummary.map((c) => {
-                  const pct = catBase > 0 ? Math.round((c.total / catBase) * 100) : 0
-                  const on = categories.includes(c.id)
-                  return (
-                    <button key={c.id} type="button" onClick={() => { toggleCategory(c.id); if (!on) sections.open('movimientos') }} aria-pressed={on} className={clsx('w-full space-y-1.5 rounded-lg px-2 py-1.5 text-left transition', on ? 'bg-white/10' : 'hover:bg-white/5')}>
-                      <span className="flex items-center justify-between text-xs">
-                        <span className="text-t1 font-semibold flex items-center gap-2"><AppIcon name={c.icon} size={15} className="text-brand-300" />{c.label}</span>
-                        <span className="flex items-center gap-2">
-                          <span className="font-bold font-mono">{formatCOP(c.total)}</span>
-                          <span className="text-[10px] font-bold font-mono px-1.5 py-0.5 rounded-md bg-white/10 border border-white/15">{pct}%</span>
-                        </span>
-                      </span>
-                      <ProgressBar value={pct} color={c.color} size="sm" />
-                    </button>
-                  )
-                })}
-              </div>
-            </Disclosure>
-          </div>
-        )}
-
-        <div className={clsx('space-y-5', sections.only('analisis'))}>
-          <MobileBlockTitle>Proyección, débitos y pausados</MobileBlockTitle>
-          {outlook && <AutoManualCard projection={outlook.projection} paidAuto={paidAuto} />}
-          <PausedNotesCard expenses={expenses} onManage={() => { setView('config'); sections.open('movimientos') }} />
-        </div>
-          </>
-        )}
-      </CurvedScrollContainer>
-
-      {/* Right pane: view, period and actions on top; filters; then the timeline, the calendar or the configuration */}
-      <div className={clsx('min-w-0 flex flex-col gap-4 lg:flex-1 lg:min-h-0', sections.only('movimientos'))}>
-        <div className="flex flex-wrap items-center justify-center gap-3 flex-shrink-0 sm:grid sm:grid-cols-[1fr_auto_1fr]">
+        <div className="flex flex-wrap items-center justify-center gap-3 flex-shrink-0 sm:flex-nowrap lg:justify-end">
           <div className="flex gap-1 p-1 basis-full justify-center sm:basis-auto sm:justify-self-start bg-s1 border border-line rounded-full text-xs" role="group" aria-label="Vista">
             {([['list', 'Lista', List], ['calendar', 'Calendario', CalendarDays], ['report', 'Reporte', BarChart3]] as const).map(([id, label, Icon]) => (
               <button
@@ -805,6 +665,61 @@ export default function MoneyPage() {
           </div>
         </div>
 
+      </header>
+
+      {/* The period in one band: each kind is a tile that filters the list; the net closes the band */}
+      <section aria-label="El período en números" className={clsx('flex-shrink-0', sections.only('resumen'))}>
+        {loading ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-[88px] rounded-2xl" />)}</div>
+        ) : (
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {summaryRows.map((r) => {
+              const k = flowKind(r.kind)
+              const on = kinds.length === 1 && kinds[0] === r.kind
+              return (
+                <li key={r.kind}>
+                  <button
+                    type="button"
+                    onClick={() => { setKinds(on ? [] : [r.kind]); if (!on) sections.open('movimientos') }}
+                    aria-pressed={on}
+                    title={on ? 'Ver todos los movimientos' : `Ver solo ${r.label.toLowerCase()}`}
+                    className={clsx('relative flex h-full w-full flex-col justify-between gap-2 overflow-hidden rounded-2xl border bg-s1 px-4 pb-3 pt-4 text-left shadow-card transition', on ? 'border-acc ring-2 ring-acc/40' : 'border-line hover:border-acc/50')}
+                  >
+                    <span className="absolute inset-x-0 top-0 h-1" style={{ backgroundColor: k.color }} aria-hidden="true" />
+                    <span className="flex items-center gap-2 text-xs font-semibold text-t2">
+                      <k.icon size={14} style={{ color: k.color }} aria-hidden="true" /> {r.label}
+                    </span>
+                    <span>
+                      <span className={clsx('block font-display text-lg font-bold tabular-nums', r.sign === '+' ? 'text-pos' : 'text-t1')}>{r.sign}{formatCOP(r.value)}</span>
+                      {r.hint && <span className="block text-[11px] font-semibold text-warn">{r.hint}</span>}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+            <li className="col-span-2 sm:col-span-1">
+              <div className="flex h-full flex-col justify-between gap-2 rounded-2xl px-4 pb-3 pt-4 text-on shadow-card" style={{ background: 'var(--grad-hero)' }}>
+                <span className="text-xs font-semibold text-on/85">Neto del período</span>
+                <span>
+                  <span className="block font-display text-2xl font-bold tabular-nums">{net < 0 ? '−' : '+'}<AnimatedNumber value={Math.abs(net)} format={formatCOP} sensitive={false} fromZero duration={900} /></span>
+                  <span className="block text-[11px] text-on/80">Entró menos salió de tus cuentas</span>
+                </span>
+              </div>
+            </li>
+          </ul>
+        )}
+        {!loading && (cashOut > 0 || cashIn > 0) && (
+          <p className="mt-2 text-[11px] text-t2">
+            En efectivo (sin cuenta): {cashOut > 0 && <>salieron <span className="font-mono font-semibold text-t1">{formatCOP(cashOut)}</span></>}
+            {cashOut > 0 && cashIn > 0 && ' · '}
+            {cashIn > 0 && <>entraron <span className="font-mono font-semibold text-t1">{formatCOP(cashIn)}</span></>}. No se suman al neto.
+          </p>
+        )}
+      </section>
+
+      {/* The list in the middle; a narrow rail on the right with what still needs doing and where the money went */}
+      <div className="flex flex-col gap-4 lg:flex-row lg:flex-1 lg:min-h-0">
+        <div className={clsx('min-w-0 flex flex-col lg:flex-1 lg:min-h-0', sections.only('movimientos'))}>
         <div className={clsx('flex flex-col lg:flex-1 lg:min-h-0', framed)}>
           {view !== 'config' && view !== 'report' && (
             <div className="flex-shrink-0 border-b border-white/10 p-4 space-y-2.5">
@@ -897,6 +812,88 @@ export default function MoneyPage() {
             ) : null}
           </CurvedScrollContainer>
         </div>
+        </div>
+
+        <CurvedScrollContainer
+          className={clsx('lg:w-[340px] lg:flex-shrink-0 lg:min-h-0', framed, leftCollapsed && 'lg:hidden', sections.only('resumen', 'analisis'))}
+          corners="both"
+          {...scrollProps}
+        >
+          {loading ? (
+            <div className="space-y-5" role="status" aria-label="Cargando tu resumen">
+              <SkeletonBlock figure lines={2} />
+              <SkeletonBlock lines={4} />
+            </div>
+          ) : (
+            <>
+          <div className={clsx('space-y-5', sections.only('resumen'))}>
+            <div className="empty:hidden"><SalaryPanel variant="pending" salary={salary} expenses={expenses} paymentIndex={paymentIndex} /></div>
+            {outlook && <FixedOutlook cash={outlook.cash} projection={outlook.projection} />}
+          {rows.length > 0 && (
+            <Disclosure
+              id="money-fixed-progress"
+              icon={CalendarClock}
+              title="Fijos del período"
+              summary={`${paidCount} / ${rows.length} pagados`}
+              summaryTone="text-brand-300"
+            >
+              <p className="text-xs text-t2">
+                Pagado <span className="font-mono font-bold text-brand-300">{formatCOP(fixedPaid)}</span>
+                {fixedOwed > 0 && <> · falta <span className="font-mono font-bold text-t1">{formatCOP(fixedOwed)}</span></>}
+              </p>
+              <SegmentedBar label="Estado de los gastos fijos del período" parts={progressParts} total={progressTotal} activeKey={statusFilter.length === 1 ? statusFilter[0] : null} onSelect={(k) => { if (!statusFilter.includes(k as StatusKey)) sections.open('movimientos'); toggleStatus(k as StatusKey) }} />
+              <ul className="stagger flex flex-wrap gap-x-2 gap-y-1.5">
+                {progressParts.map((p) => (
+                  <li key={p.key}>
+                    <button
+                      type="button"
+                      onClick={() => { if (!statusFilter.includes(p.key)) sections.open('movimientos'); toggleStatus(p.key) }}
+                      aria-pressed={statusFilter.includes(p.key)}
+                      className={clsx('flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] transition', statusFilter.includes(p.key) ? 'border-white/40 bg-white/10' : 'border-transparent hover:bg-white/5', p.count === 0 && !statusFilter.includes(p.key) && 'opacity-40')}
+                    >
+                      <span className="w-2.5 h-2.5 rounded-[3px] flex-shrink-0" style={{ backgroundColor: p.color }} aria-hidden="true" />
+                      <span className="text-t3">{p.label}</span>
+                      <span className="font-mono text-t2">{p.count}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </Disclosure>
+          )}
+          </div>
+        {catSummary.length > 0 && (
+          <div className={sections.only('analisis')}>
+            <Disclosure id="money-categories" icon={PieChart} title="Gastos por categoría" summary={`${catSummary.length} ${catSummary.length === 1 ? 'categoría' : 'categorías'}`} summaryTone="text-t2" defaultOpen={typeof window !== 'undefined' && window.innerWidth < 1024}>
+              <p className="text-[10px] text-t2">Adicionales y ocasionales. Toca una para ver solo esos gastos.</p>
+              <div className="stagger space-y-2">
+                {catSummary.map((c) => {
+                  const pct = catBase > 0 ? Math.round((c.total / catBase) * 100) : 0
+                  const on = categories.includes(c.id)
+                  return (
+                    <button key={c.id} type="button" onClick={() => { toggleCategory(c.id); if (!on) sections.open('movimientos') }} aria-pressed={on} className={clsx('w-full space-y-1.5 rounded-lg px-2 py-1.5 text-left transition', on ? 'bg-white/10' : 'hover:bg-white/5')}>
+                      <span className="flex items-center justify-between text-xs">
+                        <span className="text-t1 font-semibold flex items-center gap-2"><AppIcon name={c.icon} size={15} className="text-brand-300" />{c.label}</span>
+                        <span className="flex items-center gap-2">
+                          <span className="font-bold font-mono">{formatCOP(c.total)}</span>
+                          <span className="text-[10px] font-bold font-mono px-1.5 py-0.5 rounded-md bg-white/10 border border-white/15">{pct}%</span>
+                        </span>
+                      </span>
+                      <ProgressBar value={pct} color={c.color} size="sm" />
+                    </button>
+                  )
+                })}
+              </div>
+            </Disclosure>
+          </div>
+        )}
+        <div className={clsx('space-y-5', sections.only('analisis'))}>
+          <MobileBlockTitle>Proyección, débitos y pausados</MobileBlockTitle>
+          {outlook && <AutoManualCard projection={outlook.projection} paidAuto={paidAuto} />}
+          <PausedNotesCard expenses={expenses} onManage={() => { setView('config'); sections.open('movimientos') }} />
+        </div>
+            </>
+          )}
+        </CurvedScrollContainer>
       </div>
 
       <ReminderFormModal open={!!reminderForm} onClose={() => setReminderForm(null)} editing={reminderForm?.editing ?? null} family={family} />
