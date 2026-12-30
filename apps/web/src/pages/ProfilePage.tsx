@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { User, Mail, AtSign, LogOut, BadgeCheck, Shield, Wallet, Landmark, CalendarRange, CreditCard, Send, Settings } from 'lucide-react'
+import { User, Mail, AtSign, LogOut, BadgeCheck, Wallet, Landmark, CalendarRange, CreditCard, Send, Settings } from 'lucide-react'
 import { clsx } from 'clsx'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { FormActions } from '@/components/ui/FormActions'
@@ -19,6 +19,7 @@ import { PayScheduleForm } from '@/components/profile/PayScheduleForm'
 import { PayAccountForm } from '@/components/profile/PayAccountForm'
 import { UserPhoto } from '@/components/ui/UserPhoto'
 import { TelegramForm } from '@/components/profile/TelegramForm'
+import { ThemeSwitch } from '@/components/ui/ThemeSwitch'
 import { FamilyForm } from '@/components/profile/FamilyForm'
 import { TagsForm } from '@/components/profile/TagsForm'
 import { CurvedScrollContainer } from '@/components/ui/CurvedScrollContainer'
@@ -131,11 +132,8 @@ export default function ProfilePage() {
         themeColor="brand"
       >
         <div className="max-lg:hidden">
-          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 mb-1 notch-sm bg-white/[0.04] border border-white/[0.08]">
-            <Shield size={11} className="text-brand-400" />
-            <span className="font-pixel text-[11px] text-brand-400">Identidad</span>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-t1">Mi Perfil</h1>
+          <h1 className="text-2xl text-t1">Mi perfil</h1>
+          <p className="mt-1 text-sm text-t2">Tus datos, cómo te pagan, tus avisos y cómo se ve la app.</p>
         </div>
 
         {/* Avatar + name card */}
@@ -154,7 +152,7 @@ export default function ProfilePage() {
 
         <div>
           <div className="rounded-2xl border border-white/10 bg-s1 p-4 sm:p-5 space-y-3 shadow-xl">
-            <p className="font-pixel text-[11px] text-brand-400 font-bold">Tu configuración</p>
+            <h2 className="text-base font-display text-t1">Tu configuración</h2>
             <div className="stagger space-y-1">
               {summary.map(({ icon: Icon, label, value, to }) => (
                 <button
@@ -173,9 +171,16 @@ export default function ProfilePage() {
           </div>
         </div>
 
+        {/* Appearance: the theme follows the user to every device */}
+        <section aria-labelledby="perfil-tema" className="rounded-2xl bg-s1 border border-line p-4 sm:p-5 space-y-3 shadow-card">
+          <h2 id="perfil-tema" className="text-base font-display text-t1">Apariencia</h2>
+          <p className="text-xs text-t2">Se guarda en tu cuenta y te sigue en otros dispositivos.</p>
+          <ThemeSwitch />
+        </section>
+
         {/* Session */}
         <div className="rounded-2xl bg-s1 border border-white/10 p-4 sm:p-5 space-y-3 shadow-xl">
-          <p className="font-pixel text-[11px] text-red-400 font-bold">Sesión</p>
+          <h2 className="text-base font-display text-t1">Sesión</h2>
           <button
             onClick={handleLogout}
             className="rounded-xl w-full flex items-center justify-center gap-2 px-4 py-2.5 border border-red-500/30 text-red-400 text-xs font-bold hover:bg-red-500/20 hover:text-red-300 transition interactive-press"
@@ -188,14 +193,16 @@ export default function ProfilePage() {
       {/* Right pane: the view tabs stay on top and only the content below scrolls (the same frame as Gastos Fijos) */}
       <div className={clsx('min-w-0 flex flex-col gap-5 lg:flex-1 lg:min-h-0', sections.only('ajustes'))}>
         <div className="flex justify-center sm:justify-start flex-shrink-0">
-          <div className="flex gap-1 p-1 bg-s2 border border-white/[0.06] rounded-xl text-xs overflow-x-auto scrollbar-none max-w-full">
+          <div role="tablist" aria-label="Ajustes del perfil" className="flex gap-1 p-1 bg-s1 border border-line rounded-full text-xs overflow-x-auto scrollbar-none max-w-full">
             {TABS.map((t) => (
               <button
                 key={t.id}
+                role="tab"
+                aria-selected={tab === t.id}
                 onClick={() => setTab(t.id)}
                 className={clsx(
-                  'whitespace-nowrap px-4 py-2 rounded-lg font-medium transition',
-                  tab === t.id ? 'bg-s1 text-white font-semibold border border-white/10 hover:border-brand-400/60 hover:bg-brand-500/10' : 'text-t2 hover:text-white',
+                  'whitespace-nowrap px-4 py-2 rounded-full font-semibold transition',
+                  tab === t.id ? 'bg-acc text-on' : 'text-t2 hover:text-t1 hover:bg-s2',
                 )}
               >
                 {t.label}
@@ -216,7 +223,7 @@ export default function ProfilePage() {
           <div key={tab} className="fade-in space-y-5">
           {tab === 'datos' && (
             <div className="rounded-2xl bg-s1 border border-white/10 p-5 sm:p-6 space-y-4 shadow-xl">
-              <p className="font-pixel text-[11px] text-brand-400 font-bold">Editar Datos</p>
+              <h2 className="text-base font-display text-t1">Tus datos</h2>
 
               <form onSubmit={handleSubmit(onSave)} className="space-y-4">
                 {/* Read-only fields */}
@@ -232,7 +239,7 @@ export default function ProfilePage() {
                   </div>
                   <div className="space-y-1">
                     <label className="text-xs font-semibold text-t2 flex items-center gap-1.5">
-                      <Mail size={12} /> Correo Electrónico
+                      <Mail size={12} /> Correo electrónico
                     </label>
                     <div className="border border-white/10 rounded-xl px-3 py-2 text-sm text-t2 bg-s2 select-none font-mono truncate">
                       {user?.email ?? '—'}
