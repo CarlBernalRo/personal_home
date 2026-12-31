@@ -817,6 +817,14 @@ export async function deleteHouseholdLoan(loanId: string, householdId: string) {
   await noticeDeletedAbonos(paid.map((d) => d.data()), auth.currentUser?.uid, householdId)
 }
 
+/** Corrects a debt registered by hand (a loan installment): no account moves with a debt, so only the record changes. */
+export async function correctHouseholdDebt(id: string, data: { concept: string; amount: number; date: Date; dueDate: Date | null; notas: string; attachmentId?: string | null }) {
+  return updateDoc(doc(db, 'householdDebts', id), {
+    concept: data.concept, amount: data.amount, date: Timestamp.fromDate(data.date), dueDate: data.dueDate ? Timestamp.fromDate(data.dueDate) : null, notas: data.notas,
+    ...(data.attachmentId !== undefined ? { attachmentId: data.attachmentId ?? deleteField() } : {}),
+  })
+}
+
 export async function updateHouseholdDebt(id: string, data: Partial<NewHouseholdDebt>) {
   const payload: Record<string, unknown> = { ...data }
   if (data.date) payload.date = Timestamp.fromDate(data.date)
@@ -855,26 +863,111 @@ async function refundMyAbonos(batch: ReturnType<typeof writeBatch>, abonos: { ac
   }
 }
 
+const monthOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+
+/** Applies summed balance changes, one write per account (an account that no longer exists is skipped). */
+async function applyAccountDeltas(batch: ReturnType<typeof writeBatch>, deltas: Map<string, number>) {
+  for (const [accountId, delta] of deltas) {
+    if (!delta) continue
+    if ((await getDoc(doc(db, 'accounts', accountId))).exists()) batch.update(doc(db, 'accounts', accountId), { balance: increment(delta) })
+  }
+}
+
 /**
- * Corrects the date and the notes of a whole payment (every abono row it was split into). When it was money paid to me
- * that I registered, the income it created moves to the new date too. Amounts are not changed here: a payment split
- * over several debts is deleted and registered again for that.
+ * Corrects a whole payment (every abono row it was split into) without changing what it paid: date, notes, receipt and
+ * the account. When I paid it, the account is where it went out from; when it was money paid to me that I registered,
+ * it is where it came in, and its income follows (date, month and account).
  */
-export async function editHouseholdPayment(abonoIds: string[], data: { date: Date; notas: string }) {
+export async function editHouseholdPayment(abonoIds: string[], data: { date: Date; notas: string; accountId?: string | null; attachmentId?: string | null }) {
   const uid = auth.currentUser?.uid
-  const snaps = await Promise.all(abonoIds.map((id) => getDoc(doc(db, 'householdDebts', id))))
+  const snaps = (await Promise.all(abonoIds.map((id) => getDoc(doc(db, 'householdDebts', id))))).filter((x) => x.exists())
   const batch = writeBatch(db)
+  const deltas = new Map<string, number>()
+  const add = (id: string | null | undefined, v: number) => { if (id) deltas.set(id, (deltas.get(id) ?? 0) + v) }
   const incomes = new Set<string>()
   for (const s of snaps) {
-    if (!s.exists()) continue
-    batch.update(s.ref, { date: Timestamp.fromDate(data.date), notas: data.notas })
     const r = s.data()
-    if (r.incomeId && r.creditor === uid && r.registeredBy === uid) incomes.add(r.incomeId as string)
+    const patch: Record<string, unknown> = { date: Timestamp.fromDate(data.date), notas: data.notas }
+    if (data.attachmentId !== undefined) patch.attachmentId = data.attachmentId ?? deleteField()
+    const mine = r.registeredBy === uid
+    if (mine && data.accountId !== undefined && r.debtor === uid) {
+      // my payment: the money leaves the new account and the old one gets it back
+      add(r.accountId as string | null, Number(r.amount)); add(data.accountId, -Number(r.amount))
+      patch.accountId = data.accountId
+    }
+    if (mine && r.creditor === uid && r.incomeId) {
+      incomes.add(r.incomeId as string)
+      if (data.accountId !== undefined) {
+        add(r.receivedAccountId as string | null, -Number(r.amount)); add(data.accountId, Number(r.amount))
+        patch.receivedAccountId = data.accountId
+      }
+    }
+    batch.update(s.ref, patch)
   }
   for (const id of incomes) {
     const inc = await getDoc(doc(db, 'incomes', id))
-    if (inc.exists()) batch.update(inc.ref, { date: Timestamp.fromDate(data.date), month: `${data.date.getFullYear()}-${String(data.date.getMonth() + 1).padStart(2, '0')}` })
+    if (inc.exists()) batch.update(inc.ref, {
+      date: Timestamp.fromDate(data.date), month: monthOf(data.date),
+      ...(data.accountId !== undefined ? { accountId: data.accountId ?? deleteField() } : {}),
+    })
   }
+  await applyAccountDeltas(batch, deltas)
+  await batch.commit()
+}
+
+/**
+ * Replaces a whole payment by a new version of it (another amount: it is split over the debts again), in ONE batch:
+ * the old rows go, the money they took out of my account comes back (or the income they gave me goes), and the new rows
+ * move the accounts as a new payment would. The payment keeps its id.
+ */
+export async function replaceHouseholdPayment(
+  oldIds: string[],
+  rows: (NewHouseholdDebt & { receivedByMe?: boolean })[],
+  received?: { userId: string; fromName: string; accountId: string | null },
+) {
+  const uid = auth.currentUser?.uid
+  const snaps = (await Promise.all(oldIds.map((id) => getDoc(doc(db, 'householdDebts', id))))).filter((x) => x.exists())
+  const batch = writeBatch(db)
+  const deltas = new Map<string, number>()
+  const add = (id: string | null | undefined, v: number) => { if (id) deltas.set(id, (deltas.get(id) ?? 0) + v) }
+  const oldIncomes = new Map<string, number>()
+  for (const s of snaps) {
+    const r = s.data()
+    batch.delete(s.ref)
+    if (r.tipo !== 'Abono' || r.registeredBy !== uid) continue
+    if (r.accountId) add(r.accountId as string, Number(r.amount))
+    else if (r.creditor === uid && r.incomeId) {
+      oldIncomes.set(r.incomeId as string, (oldIncomes.get(r.incomeId as string) ?? 0) + Number(r.amount))
+      add(r.receivedAccountId as string | null, -Number(r.amount))
+    }
+  }
+  for (const [id, amount] of oldIncomes) {
+    const inc = await getDoc(doc(db, 'incomes', id))
+    if (!inc.exists()) continue
+    const left = Number(inc.data().amount) - amount
+    if (left > 0) batch.update(inc.ref, { amount: left }); else batch.delete(inc.ref)
+  }
+  const incoming = rows.filter((r) => r.receivedByMe)
+  const incomeRef = incoming.length > 0 && received ? doc(collection(db, 'incomes')) : null
+  for (const { receivedByMe, ...data } of rows) {
+    const toMe = !!receivedByMe && !!incomeRef
+    batch.set(doc(collection(db, 'householdDebts')), {
+      ...data,
+      ...(toMe ? { accountId: null, receiptStatus: 'confirmed', receivedAccountId: received!.accountId, incomeId: incomeRef!.id, receivedAt: serverTimestamp() } : {}),
+      crossedAmount: 0, date: Timestamp.fromDate(data.date), createdAt: serverTimestamp(),
+    })
+    if (!toMe && data.tipo === 'Abono' && data.accountId) add(data.accountId, -data.amount)
+  }
+  if (incomeRef && received) {
+    const total = incoming.reduce((sum, r) => sum + r.amount, 0)
+    const date = incoming[0].date
+    batch.set(incomeRef, {
+      userId: received.userId, concept: `Pago recibido de ${received.fromName}`, amount: total, month: monthOf(date), date: Timestamp.fromDate(date),
+      kind: 'extra', ...(received.accountId ? { accountId: received.accountId } : {}), createdAt: serverTimestamp(),
+    })
+    add(received.accountId, total)
+  }
+  await applyAccountDeltas(batch, deltas)
   await batch.commit()
 }
 

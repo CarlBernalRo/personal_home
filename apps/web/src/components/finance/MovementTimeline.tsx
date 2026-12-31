@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from 'react'
 import { AttachmentButton } from '@/components/pending/AttachmentButton'
 import { format, startOfDay } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { ArrowLeftRight, Banknote, CalendarCheck, Coins, GitMerge, Home, Receipt, Trash2 } from 'lucide-react'
+import { ArrowLeftRight, Banknote, CalendarCheck, Coins, GitMerge, Home, Pencil, Receipt, Trash2 } from 'lucide-react'
 import { clsx } from 'clsx'
 import { formatCOP } from '@/shared'
 import { AccountChip, type AccountLite } from '@/components/ui/AccountChip'
@@ -50,6 +50,8 @@ interface Props {
   accounts: AccountLite[]
   /** When given, each row gets a delete button (e.g. the Ingresos screen, where entries are the user's own to remove). */
   onDelete?: (m: Movement) => void
+  /** When given, each row gets a correct button (rows with `canDelete === false` get none). */
+  onEdit?: (m: Movement) => void
 }
 
 /**
@@ -57,7 +59,7 @@ interface Props {
  * with its chip on the right), here for movements and newest first. The border and chip take the color of
  * the zone each movement belongs to.
  */
-export function MovementTimeline({ items, accounts, onDelete }: Props) {
+export function MovementTimeline({ items, accounts, onDelete, onEdit }: Props) {
   const today = startOfDay(new Date())
 
   const byDay = new Map<number, Movement[]>()
@@ -135,6 +137,17 @@ export function MovementTimeline({ items, accounts, onDelete }: Props) {
                             >
                               {zone.label}
                             </span>
+                            {onEdit && m.canDelete !== false && (
+                              <button
+                                type="button"
+                                onClick={() => onEdit(m)}
+                                className="p-1.5 rounded-lg text-t2 hover:text-brand-300 hover:bg-brand-500/10 transition flex-shrink-0"
+                                title="Corregir"
+                                aria-label={`Corregir ${m.concept}`}
+                              >
+                                <Pencil size={14} />
+                              </button>
+                            )}
                             {onDelete && m.canDelete !== false && (
                               <button
                                 type="button"

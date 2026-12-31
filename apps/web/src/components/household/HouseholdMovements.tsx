@@ -38,6 +38,8 @@ interface Props {
   onConfirmReceipt?: (m: Movement) => void
   /** Deletes a loan or a debt registered by hand (those that come from a shared expense go with it). */
   onDeleteDebt?: (d: Rec) => void
+  /** Correct a debt registered by hand (a loan installment). */
+  onEditDebt?: (d: Rec) => void
   accountName?: (id: string) => string | null
 }
 
@@ -55,7 +57,7 @@ const PATH_ICON = { 'cross-pair': GitMerge, 'pay': Coins, 'cross-household': Net
  * see how the accounts would be left, confirm — and below, the book of every movement with where each pair stood after
  * it, so anyone can follow how the debts got where they are.
  */
-export function HouseholdMovements({ report, netReport, expenses, debts, crossings, members, me, isGuest, nameOf, photoOf, colorOf, onRun, onEditExpense, onDeleteExpense, onEditPayment, onDeletePayment, onConfirmReceipt, onDeleteDebt, accountName }: Props) {
+export function HouseholdMovements({ report, netReport, expenses, debts, crossings, members, me, isGuest, nameOf, photoOf, colorOf, onRun, onEditExpense, onDeleteExpense, onEditPayment, onDeletePayment, onConfirmReceipt, onDeleteDebt, onEditDebt, accountName }: Props) {
   // everyone by their own name (the viewer too): "Tú" read badly in sentences like "Ale le debe a Tú"; the amber / blue colours already say which side is the viewer's
   const name = (uid: string) => nameOf(uid)
   const paths = useMemo(() => householdPaths({ report, netReport, me, isGuest, nameOf: (u) => nameOf(u), members }), [report, netReport, me, isGuest, nameOf, members])
@@ -407,6 +409,7 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
       // it can only be deleted while it has made no debts (otherwise it is corrected, which keeps the payments made)
       if (onDeleteExpense && m.lines.length === 0) out.push(btn('Eliminar gasto (aún no tiene movimientos)', Trash2, () => onDeleteExpense(m.expenseId!, m.title), 'danger'))
     }
+    if (m.kind === 'debt' && m.debt && onEditDebt && m.debt.registeredBy === me && !m.debt.expenseId) out.push(btn('Corregir este registro', Pencil, () => onEditDebt(m.debt!), 'edit'))
     if (m.kind === 'debt' && m.debt && onDeleteDebt) out.push(btn('Eliminar este registro', Trash2, () => onDeleteDebt(m.debt!), 'danger'))
     return out.length > 0 ? <span className="flex items-center gap-1">{out}</span> : null
   }

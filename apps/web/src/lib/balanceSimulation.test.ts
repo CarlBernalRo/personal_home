@@ -224,6 +224,36 @@ describe('every movement keeps the account balance equal to its records', () => 
     expect(stored()).toEqual(OPENING)
   })
 
+  it('group abonos paid TO me: income in, corrected (date, account, amount), deleted — and mine corrected too', async () => {
+    const abono = (over: Record<string, unknown>) => ({ householdId: HH, concept: 'Abono: Funerario', tipo: 'Abono', debtor: 'A', creditor: 'U', accountId: null, registeredBy: 'U', date: day(23), paymentId: 'R', category: 'otro', estado: '', saldaId: null, notas: '', cruzado: false, receivedByMe: true, ...over }) as any
+    await api.addHouseholdDebtsBatch([abono({ amount: 20_880 }), abono({ amount: 20_500 })], { userId: 'U', fromName: 'Ale', accountId: 'DAV' })
+    balanced('received')
+    expect(stored().DAV).toBe(OPENING.DAV + 41_380)
+    expect(rows('incomes')).toHaveLength(1)
+    const ids = () => [...fake.store.entries()].filter(([p, d]) => p.startsWith('householdDebts/') && d.paymentId === 'R').map(([p]) => p.split('/')[1])
+    await api.editHouseholdPayment(ids(), { date: day(20), notas: 'transferencia', accountId: 'NEQ' })
+    balanced('moved to another account and date')
+    expect(rows('incomes')[0].accountId).toBe('NEQ')
+    expect(rows('incomes')[0].month).toBe('2026-12')
+    await api.replaceHouseholdPayment(ids(), [abono({ amount: 30_000, receivedByMe: true })], { userId: 'U', fromName: 'Ale', accountId: 'NEQ' })
+    balanced('another amount')
+    expect(stored().NEQ).toBe(OPENING.NEQ + 30_000)
+    expect(rows('incomes')).toHaveLength(1)
+    await api.deleteHouseholdPayment(ids(), HH)
+    balanced('deleted')
+    expect(rows('incomes')).toHaveLength(0)
+    expect(stored()).toEqual(OPENING)
+
+    // my own payment: corrected to another account, then to another amount
+    await api.addHouseholdDebtsBatch([abono({ debtor: 'U', creditor: 'A', accountId: 'DAV', amount: 15_000, paymentId: 'M', receivedByMe: false })])
+    const mine = () => [...fake.store.entries()].filter(([p, d]) => p.startsWith('householdDebts/') && d.paymentId === 'M').map(([p]) => p.split('/')[1])
+    await api.editHouseholdPayment(mine(), { date: day(22), notas: '', accountId: 'NEQ' })
+    balanced('mine to another account')
+    await api.replaceHouseholdPayment(mine(), [abono({ debtor: 'U', creditor: 'A', accountId: 'DAV', amount: 9_000, paymentId: 'M', receivedByMe: false })])
+    balanced('mine another amount')
+    expect(stored()).toEqual({ DAV: OPENING.DAV - 9_000, NEQ: OPENING.NEQ })
+  })
+
   it('group expenses: paid by me from an account, corrected to another account, then deleted', async () => {
     const base = {
       householdId: HH, description: 'Compras temu', amount: 115_398, category: 'otros_hogar', date: day(21), splitMode: 'equal' as const,

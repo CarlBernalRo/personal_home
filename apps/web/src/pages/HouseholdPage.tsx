@@ -20,11 +20,11 @@ import { useToast } from '@/components/ui/Toast'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { useAuth } from '@/hooks/useAuth'
 import { useAuthStore } from '@/store/auth'
-import { saveAttachment } from '@/lib/attachments'
+import { saveAttachment, removeAttachment } from '@/lib/attachments'
 import { useDisplayName } from '@/hooks/useDisplayName'
 import {
   createHousehold, joinHousehold, getHouseholds, syncMemberPhotos, deleteHouseholdLoan,
-  setSettlementPlan, uncrossHousehold, addHouseholdDebt, getHouseholdDebts, deleteHouseholdDebt, deleteHouseholdPayment, deleteHouseholdExpense, editHouseholdPayment,
+  setSettlementPlan, uncrossHousehold, addHouseholdDebt, getHouseholdDebts, deleteHouseholdDebt, deleteHouseholdPayment, deleteHouseholdExpense, editHouseholdPayment, replaceHouseholdPayment, correctHouseholdDebt,
   renameHousehold, deleteHousehold, getHouseholdIds, setHouseholdArchived,
   addHouseholdCrossing, getHouseholdCrossings, notifyHouseholdMembers, getAccounts,
   addGuestMember, removeGuestMember, addHouseholdDebtsBatch, getHouseholdExpenses, confirmExpenseContribution, declineExpenseContribution,
@@ -48,6 +48,8 @@ import { InviteModal } from '@/components/household/InviteModal'
 import { AddGuestModal } from '@/components/household/AddGuestModal'
 import { PendingContributionsCard } from '@/components/household/PendingContributionsCard'
 import { CrossingModal } from '@/components/household/CrossingModal'
+import { DebtEditModal, type DebtEditTarget, type DebtEditValues } from '@/components/household/DebtEditModal'
+import { PaymentEditModal, type PaymentEditTarget, type PaymentEditValues } from '@/components/household/PaymentEditModal'
 import { AbonoModal, debtSchema, type DebtForm, type ExtraAbonoLine } from '@/components/household/AbonoModal'
 import { buildLedger, nestByDebt, groupByExpense, statusOf, toDate, type LedgerRow } from '@/components/household/ledger'
 import { MovementTimeline, type Movement } from '@/components/finance/MovementTimeline'
@@ -128,8 +130,9 @@ export default function HouseholdPage() {
   // a payment I received and still have to confirm
   const [receiptToConfirm, setReceiptToConfirm] = useState<any | null>(null)
   /** A payment being corrected: its rows, and the date and notes being edited. */
-  const [payEdit, setPayEdit] = useState<{ ids: string[]; title: string; amount: number; date: string; notas: string } | null>(null)
+  const [payEdit, setPayEdit] = useState<PaymentEditTarget | null>(null)
   const [payEditSaving, setPayEditSaving] = useState(false)
+  const [debtEdit, setDebtEdit] = useState<DebtEditTarget | null>(null)
   // my accounts: an abono is paid from one of them
   const [accounts, setAccounts] = useState<{ id: string; name: string; balance: number; isDefault?: boolean }[]>([])
   const loadAccounts = () => { if (user) getAccounts(user.uid).then((a) => setAccounts(a as any)).catch(() => {}) }
@@ -808,6 +811,78 @@ export default function HouseholdPage() {
       amount: Math.abs(pay.delta),
     })
   }
+  /** Opens the correction of a payment I registered: its rows decide what can change and which account it is about. */
+  function openPayEdit(ids: string[], title: string) {
+    if (!user || ids.length === 0) return
+    const rows = storedDebts.filter((d) => ids.includes(d.id as string))
+    if (rows.length === 0) return
+    const first = rows[0]
+    const debtors = [...new Set(rows.map((r) => r.debtor as string))]
+    const creditors = [...new Set(rows.map((r) => (r.creditor as string | null) ?? ''))]
+    const role = first.debtor === user.uid ? 'out' as const : rows.some((r) => r.creditor === user.uid) ? 'in' as const : 'none' as const
+    const confirmedByOther = rows.find((r) => r.receiptStatus === 'confirmed' && r.creditor && r.creditor !== user.uid)
+    const amountLock = debtors.length > 1 || creditors.length > 1
+      ? 'Este pago cubre a varias personas: para cambiar el monto, elimínalo y regístralo de nuevo.'
+      : confirmedByOther
+      ? `${nameOf(confirmedByOther.creditor as string)} ya confirmó que lo recibió: para cambiar el monto, elimínalo y regístralo de nuevo.`
+      : null
+    const date = first.date instanceof Date ? first.date : new Date(first.date as any)
+    setPayEdit({
+      ids, title, who: `${nameOf(first.debtor as string)} → ${first.creditor ? nameOf(first.creditor as string) : 'sin definir'}`,
+      amount: rows.reduce((sum, r) => sum + Number(r.amount), 0), date: format(date, 'yyyy-MM-dd'), notas: (first.notas as string | undefined) ?? '',
+      role, accountId: ((role === 'out' ? first.accountId : role === 'in' ? first.receivedAccountId : '') as string | null | undefined) ?? '',
+      attachmentId: (first.attachmentId as string | undefined) ?? null, amountLock,
+    })
+  }
+
+  async function savePayEdit(v: PaymentEditValues) {
+    if (!user || !payEdit || !activeId) return
+    const target = payEdit
+    setPayEditSaving(true)
+    let newAttachment: string | undefined
+    try {
+      const rows = storedDebts.filter((d) => target.ids.includes(d.id as string))
+      const first = rows[0]
+      if (v.file) newAttachment = await saveAttachment(user.uid, v.file, members.filter((m) => m !== user.uid))
+      const date = new Date(v.date + 'T12:00:00')
+      if (v.amount !== target.amount && !target.amountLock) {
+        // another amount: the payment is split over the debts again, as if it were registered now without its old self
+        const without = householdBalances(storedDebts.filter((d) => !target.ids.includes(d.id as string)), members, { netted: nettedHousehold }).rows as any[]
+        const saldas = [...new Set(rows.map((r) => r.saldaId as string | null))]
+        const debtor = first.debtor as string
+        const plan = planAbono({
+          debts: without, members, debtor, creditor: (first.creditor as string | null) ?? null,
+          targetDebtId: saldas.length === 1 ? saldas[0] : null, amount: v.amount, concept: undefined, category: (first.category as string) ?? 'otro',
+        })
+        const keepAttachment = newAttachment ?? (v.dropAttachment ? undefined : target.attachmentId ?? undefined)
+        await replaceHouseholdPayment(target.ids, plan.rows.map((r) => ({
+          householdId: activeId, concept: r.concept, tipo: 'Abono', amount: r.amount, debtor, creditor: r.creditor,
+          paymentId: first.paymentId as string, accountId: debtor === user.uid ? v.accountId || null : null,
+          receiptStatus: r.creditor && r.creditor !== user.uid && !isGuest(r.creditor) ? 'pending' : null,
+          category: r.category, date, registeredBy: user.uid, estado: '', saldaId: r.saldaId, notas: v.notas, cruzado: false,
+          receivedByMe: debtor !== user.uid && r.creditor === user.uid,
+          ...(keepAttachment ? { attachmentId: keepAttachment } : {}),
+        })) as any, { userId: user.uid, fromName: nameOf(debtor), accountId: v.accountId || null })
+      } else {
+        await editHouseholdPayment(target.ids, {
+          date, notas: v.notas,
+          ...(target.role !== 'none' ? { accountId: v.accountId || null } : {}),
+          ...(newAttachment ? { attachmentId: newAttachment } : v.dropAttachment ? { attachmentId: null } : {}),
+        })
+      }
+      if (target.attachmentId && (newAttachment || v.dropAttachment)) await removeAttachment(target.attachmentId)
+      loadAccounts()
+      showToast('Pago corregido', 'success')
+      setPayEdit(null)
+    } catch (err) {
+      console.error('No se pudo corregir el pago:', err)
+      if (newAttachment) await removeAttachment(newAttachment).catch(() => {})
+      showToast('Error al corregir el pago', 'error')
+    } finally {
+      setPayEditSaving(false)
+    }
+  }
+
   /** The same, from a payment of the book. */
   const handleDeleteBookPayment = (m: { abonoIds?: string[]; registrants?: string[]; accountId?: string; receipt?: string; amount: number }) =>
     deletePayment({ ids: m.abonoIds ?? [], registrant: m.registrants?.[0], touchesAccount: !!m.accountId, received: m.receipt === 'confirmed', amount: m.amount })
@@ -1330,12 +1405,16 @@ export default function HouseholdPage() {
                           onEditExpense={handleEditExpense}
                           onDeleteExpense={handleDeleteExpense}
                           onDeletePayment={handleDeleteBookPayment}
-                          onEditPayment={(m) => {
-                            const ids = m.abonoIds ?? []
-                            const first = debts.find((d) => d.id === ids[0])
-                            setPayEdit({ ids, title: m.title, amount: m.amount, date: format(m.date, 'yyyy-MM-dd'), notas: (first?.notas as string | undefined) ?? '' })
-                          }}
+                          onEditPayment={(m) => openPayEdit(m.abonoIds ?? [], m.title)}
                           onDeleteDebt={handleDelete}
+                          onEditDebt={(d) => {
+                            const ymd = (x: unknown) => (x ? format(x instanceof Date ? x : new Date(x as any), 'yyyy-MM-dd') : '')
+                            setDebtEdit({
+                              id: d.id as string, who: `${nameOf(d.debtor as string)} le debe a ${nameOf((d.creditor ?? d.lender) as string)}`,
+                              concept: (d.concept as string) ?? '', amount: Number(d.amount), paid: Math.max(0, Number(d.amount) - remainingOf(d as any)),
+                              date: ymd(d.date), dueDate: ymd(d.dueDate), notas: (d.notas as string | undefined) ?? '', attachmentId: (d.attachmentId as string | undefined) ?? null,
+                            })
+                          }}
                           accountName={(id) => accounts.find((a) => a.id === id)?.name ?? null}
                           onConfirmReceipt={(m) => setReceiptToConfirm({
                             householdId: activeId, paymentId: m.paymentId, amount: m.amount, fromName: nameOf(m.from),
@@ -1359,6 +1438,12 @@ export default function HouseholdPage() {
                           items={paymentMovements}
                           accounts={accounts}
                           onDelete={(m) => { const row = payRowById.get(m.id); if (row && row.kind === 'abono') handleDeletePayment(row) }}
+                          onEdit={(m) => {
+                            const row = payRowById.get(m.id) as any
+                            if (!row || row.kind !== 'abono') return
+                            const ids = ((row.children ?? []) as any[]).map((k) => k.debt?.id as string | undefined).filter((x): x is string => !!x)
+                            if (ids.length > 0 && ((row.children ?? []) as any[]).every((k) => k.debt?.registeredBy === user?.uid)) openPayEdit(ids, m.concept)
+                          }}
                         />
                         {olderCount > 0 && (
                           <div className="flex justify-center pt-3">
@@ -1465,37 +1550,29 @@ export default function HouseholdPage() {
         />
       )}
 
-      <Modal open={!!payEdit} onClose={() => setPayEdit(null)} title="Corregir el pago">
-        {payEdit && (
-          <form
-            className="space-y-4"
-            onSubmit={async (e) => {
-              e.preventDefault()
-              if (!payEdit.date) return
-              setPayEditSaving(true)
-              try {
-                await editHouseholdPayment(payEdit.ids, { date: new Date(payEdit.date + 'T12:00:00'), notas: payEdit.notas.trim() })
-                showToast('Pago corregido', 'success')
-                setPayEdit(null)
-              } catch (err) {
-                console.error('No se pudo corregir el pago:', err)
-                showToast('Error al corregir el pago', 'error')
-              } finally {
-                setPayEditSaving(false)
-              }
-            }}
-          >
-            <p className="text-sm text-t1">{payEdit.title} · <strong className="font-mono">{formatCOP(payEdit.amount)}</strong></p>
-            <Input label="Fecha del pago" type="date" value={payEdit.date} onChange={(e) => setPayEdit({ ...payEdit, date: e.target.value })} />
-            <Input label="Notas (opcional)" value={payEdit.notas} onChange={(e) => setPayEdit({ ...payEdit, notas: e.target.value })} />
-            <p className="text-[11px] leading-snug text-t2">Cambia la fecha en el grupo y, si era plata que te llegó, también la del ingreso. Para cambiar el monto o a quién se le pagó, elimina el pago y regístralo de nuevo.</p>
-            <div className="modal-actions flex gap-2 pt-1">
-              <Button type="button" variant="secondary" className="flex-1" onClick={() => setPayEdit(null)}>Cancelar</Button>
-              <Button type="submit" className="flex-1" disabled={payEditSaving || !payEdit.date}>{payEditSaving ? 'Guardando…' : 'Guardar cambios'}</Button>
-            </div>
-          </form>
-        )}
-      </Modal>
+      <DebtEditModal target={debtEdit} saving={payEditSaving} onClose={() => setDebtEdit(null)} onSave={async (v: DebtEditValues) => {
+        if (!user || !debtEdit) return
+        const target = debtEdit
+        setPayEditSaving(true)
+        let newAttachment: string | undefined
+        try {
+          if (v.file) newAttachment = await saveAttachment(user.uid, v.file, members.filter((m) => m !== user.uid))
+          await correctHouseholdDebt(target.id, {
+            concept: v.concept, amount: v.amount, date: new Date(v.date + 'T12:00:00'), dueDate: v.dueDate ? new Date(v.dueDate + 'T12:00:00') : null, notas: v.notas,
+            ...(newAttachment ? { attachmentId: newAttachment } : v.dropAttachment ? { attachmentId: null } : {}),
+          })
+          if (target.attachmentId && (newAttachment || v.dropAttachment)) await removeAttachment(target.attachmentId)
+          showToast('Registro corregido', 'success')
+          setDebtEdit(null)
+        } catch (err) {
+          console.error('No se pudo corregir el registro:', err)
+          if (newAttachment) await removeAttachment(newAttachment).catch(() => {})
+          showToast('Error al corregir el registro', 'error')
+        } finally {
+          setPayEditSaving(false)
+        }
+      }} />
+      <PaymentEditModal target={payEdit} accounts={accounts as any} saving={payEditSaving} onClose={() => setPayEdit(null)} onSave={savePayEdit} />
       <ConfirmReceiptModal
         open={!!receiptToConfirm}
         onClose={() => setReceiptToConfirm(null)}
