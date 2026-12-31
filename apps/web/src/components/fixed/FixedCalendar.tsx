@@ -17,6 +17,7 @@ import {
 import { STATUS_META, entryDisplayDate, entryStatusKey, type StatusKey } from './status'
 import { moveImpact, type Dated, type Impact } from './moveImpact'
 import { MoveImpactModal, type MoveKind, type Scope, type Series } from './MoveImpactModal'
+import { shortCOP } from '@/components/money/PeriodCalendar'
 
 interface Props {
   month: string
@@ -270,6 +271,10 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
   const dayTotal = (items: DayItem[]) =>
     items.reduce((sum, it) => sum + (it.kind === 'fixed' ? entryAmount(it.entry) : it.kind === 'debt' ? it.row.amount : 0), 0)
 
+  /** What leaves your accounts that day: fixed payments, group debts and registered spends (not a relative's). */
+  const dayOut = (items: DayItem[]) =>
+    items.reduce((sum, it) => sum + (it.kind === 'fixed' ? entryAmount(it.entry) : it.kind === 'debt' ? it.row.amount : it.kind === 'spend' || it.kind === 'additional' ? it.x.amount : 0), 0)
+
   const cells: (number | null)[] = [
     ...Array(leading).fill(null),
     ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
@@ -474,6 +479,7 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
             key={item.key}
             entry={item.entry}
             viewMonth={month}
+            dense={canDrag}
             isDragging={!!movable && drag?.item.key === movable.key}
             canDrag={canDrag && !!movable}
             onOpen={() => { if (!justDragged.current) onSelect(item.entry) }}
@@ -489,9 +495,10 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
           <NoteChip
             key={item.key}
             icon={Home}
-            title={`${row.household} · ${row.debt} · ${row.detail} (${b.concept})`}
+            title={`${row.household} · ${row.debt} · ${formatCOP(row.amount)} · ${row.detail} (${b.concept})`}
             label={`${row.household} · ${row.debt}`}
-            sub={`${formatCOP(row.amount)} · ${row.detail === 'fecha acordada' ? 'acordada' : 'día de pago'}`}
+            amount={row.amount}
+            dense={canDrag}
           />
         )
       }
@@ -500,9 +507,10 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
           <NoteChip
             key={item.key}
             icon={CalendarClock}
-            title={`${item.b.concept} · ocasional · aproximado`}
+            title={`${item.b.concept} · ~${formatCOP(item.b.amount)} · ocasional · aproximado`}
             label={item.b.concept}
-            sub={`~${formatCOP(item.b.amount)} · ocasional`}
+            amount={item.b.amount}
+            dense={canDrag}
           />
         )
       case 'note': {
@@ -512,7 +520,7 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
         return (
           <div
             key={item.key}
-            className={clsx('flex items-stretch min-w-0 w-full rounded-md overflow-hidden', r.owner ? 'family-row' : 'border border-dashed border-slate-300/40 hover:border-slate-200/80', r.done && 'opacity-60', movable && drag?.item.key === movable.key && 'opacity-40')}
+            className={clsx('flex items-stretch min-w-0 w-full rounded-md overflow-hidden', r.owner ? 'family-row' : 'border border-dashed border-line hover:border-acc/50', r.done && 'opacity-60', movable && drag?.item.key === movable.key && 'opacity-40')}
           >
             <button
               type="button"
@@ -520,25 +528,25 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
               onPointerDown={drags ? (e) => startHold(e, movable!) : undefined}
               style={drags ? { touchAction: 'none' } : undefined}
               title={`${r.title} · recordatorio${r.owner ? ` de ${r.owner.name}` : ''} · ${r.done ? 'hecho' : 'pendiente'}${r.moved ? ' · movido' : ''}${drags ? ' · arrastra para mover' : ''}`}
-              className={clsx('interactive-icon flex flex-1 items-center gap-1 min-w-0 px-1.5 py-1 text-left', drags && 'cursor-grab active:cursor-grabbing', FOCUS, 'focus-visible:ring-inset')}
+              className={clsx('interactive-icon flex flex-1 items-center gap-1 min-w-0 px-1.5 py-[3px] text-left', drags && 'cursor-grab active:cursor-grabbing', FOCUS, 'focus-visible:ring-inset')}
             >
               {r.owner
                 ? <span className="family-ring shrink-0 !p-[1.5px]"><Avatar name={r.owner.name} photoURL={r.owner.photo} size={12} className="!ring-0" /></span>
-                : (r.done ? <Check size={11} className="shrink-0 text-brand-300" /> : <Bell size={11} className="shrink-0 text-slate-300" />)}
-              <span className={clsx('truncate text-[11px] font-semibold text-slate-200', r.done && 'line-through')}>{r.title}</span>
-              {r.moved && <CornerUpRight size={10} className="shrink-0 text-slate-300" aria-label="Movido" />}
+                : (r.done ? <Check size={10} className="shrink-0 text-pos" /> : <Bell size={10} className="shrink-0 text-t3" />)}
+              <span className={clsx('truncate text-[11px] font-semibold text-t1', r.done && 'line-through text-t3')}>{r.title}</span>
+              {r.moved && <CornerUpRight size={10} className="shrink-0 text-t3" aria-label="Movido" />}
             </button>
             {movable && (
               <button type="button" onClick={(e) => openMenu(e, movable)} title="Mover fecha" aria-label={`Mover ${r.title}`}
-                className={clsx('px-1.5 border-l border-slate-300/20 text-slate-200 opacity-70 hover:opacity-100 hover:bg-white/10 transition', FOCUS, 'focus-visible:ring-inset')}>
-                <ChevronDown size={12} />
+                className={clsx(moveBtn(canDrag), 'text-t2')}>
+                <ChevronDown size={11} />
               </button>
             )}
           </div>
         )
       }
       case 'shared':
-        return <SharedChip key={item.key} entry={item.entry} owner={item.owner} onOpen={() => onSelectShared?.({ ...item.entry, owner: item.owner })} />
+        return <SharedChip key={item.key} entry={item.entry} owner={item.owner} dense={canDrag} onOpen={() => onSelectShared?.({ ...item.entry, owner: item.owner })} />
       case 'additional':
       case 'spend': {
         const additionalOne = item.kind === 'additional'
@@ -555,8 +563,10 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
             icon={additionalOne ? ShoppingBag : Receipt}
             accent={additionalOne ? 'orange' : 'amber'}
             concept={item.x.concept}
-            amount={`−${formatCOP(item.x.amount)}${cash ? ' · efectivo' : ''}`}
-            title={`${item.x.concept} · gasto ${additionalOne ? 'adicional' : 'ocasional'}${cash ? ' · en efectivo' : ''}${item.x.notes ? ` · ${item.x.notes}` : ''}${drags ? ' · arrastra para mover' : ''}`}
+            amount={item.x.amount}
+            cash={cash}
+            dense={canDrag}
+            title={`${item.x.concept} · −${formatCOP(item.x.amount)} · gasto ${additionalOne ? 'adicional' : 'ocasional'}${cash ? ' · en efectivo' : ''}${item.x.notes ? ` · ${item.x.notes}` : ''}${drags ? ' · arrastra para mover' : ''}`}
             isDragging={!!movable && drag?.item.key === movable.key}
             canDrag={drags}
             onOpen={abono || !onOpenSpend ? undefined : () => { if (!justDragged.current) onOpenSpend(item.x.id) }}
@@ -582,13 +592,23 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
 
   return (
     <div className="space-y-3">
-      {/* Month summary (kept light: the full progress lives elsewhere on the screen) */}
+      {/* The month at a glance: what the fixed expenses add up to, what is paid and what is left, with the progress */}
       {entries.length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-[11px] text-t2">
-          <span className="font-pixel text-[11px] text-t2">Resumen del mes</span>
-          <span>Total <b className="font-mono font-semibold text-t1">{formatCOP(monthTotal)}</b></span>
-          <span>Pagado <b className="font-mono font-semibold text-brand-300">{formatCOP(monthPaid)}</b></span>
-          <span className="text-t2">{paidEntries.length}/{entries.length} gastos</span>
+        <div className="grid gap-3 rounded-2xl border border-line bg-s1 p-3 shadow-card sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-6 sm:px-4">
+          <dl className="flex gap-5">
+            <div><dt className="text-[11px] text-t3">Fijos del mes</dt><dd className="font-sans text-sm font-bold tabular-nums text-t1">{formatCOP(monthTotal)}</dd></div>
+            <div><dt className="text-[11px] text-t3">Pagado</dt><dd className="font-sans text-sm font-bold tabular-nums text-pos">{formatCOP(monthPaid)}</dd></div>
+            <div><dt className="text-[11px] text-t3">Falta</dt><dd className={clsx('font-sans text-sm font-bold tabular-nums', monthTotal - monthPaid > 0 ? 'text-warn' : 'text-t3')}>{formatCOP(Math.max(0, monthTotal - monthPaid))}</dd></div>
+          </dl>
+          <div>
+            <div className="flex items-baseline justify-between text-[11px] text-t3">
+              <span><b className="text-t1">{paidEntries.length} de {entries.length}</b> fijos pagados</span>
+              <span className="tabular-nums">{monthTotal ? Math.round((monthPaid / monthTotal) * 100) : 0} %</span>
+            </div>
+            <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-s3">
+              <span className="grow-x block h-full rounded-full bg-pos" style={{ width: `${monthTotal ? Math.min(100, (monthPaid / monthTotal) * 100) : 0}%` }} />
+            </div>
+          </div>
         </div>
       )}
 
@@ -605,11 +625,11 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
                   'flex items-center gap-2 py-3 px-3 text-xs font-semibold rounded-xl border-2 border-dashed transition-all duration-150 capitalize',
                   dir === -1 ? 'justify-start' : 'flex-row-reverse justify-start',
                   hot
-                    ? 'border-brand-400 bg-brand-500/25 text-white scale-[1.02] shadow-[0_0_24px_-4px_rgba(82,182,154,0.55)]'
-                    : 'border-white/20 bg-white/[0.02] text-t2 animate-pulse',
+                    ? 'border-acc bg-acc/15 text-acc-fg scale-[1.02] shadow-[0_0_24px_-6px_rgb(var(--acc)/0.6)]'
+                    : 'border-line bg-s1 text-t2 animate-pulse',
                 )}
               >
-                <Arrow size={16} className={hot ? 'text-brand-300' : 'text-t2'} />
+                <Arrow size={16} className={hot ? 'text-acc-fg' : 'text-t2'} />
                 <span className="truncate">{monthLabel(shiftMonth(month, dir), true)}</span>
               </div>
             )
@@ -617,74 +637,59 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
         </div>
       )}
 
-      <div className="bg-s1 border border-white/10 notch-sm overflow-hidden">
-        <div className="grid grid-cols-7 border-b border-white/10 bg-s2">
-          {WEEKDAYS.map((d, i) => (
-            <div
-              key={d}
-              className={clsx(
-                'py-2 text-center font-pixel text-[11px] sm:text-[11px]',
-                i >= 5 ? 'text-brand-300/60' : 'text-t2',
-              )}
-            >
-              {d}
-            </div>
-          ))}
-        </div>
-        <div className="grid grid-cols-7">
-          {cells.map((day, i) => {
-            const isToday = day === todayDay
-            const weekend = i % 7 >= 5
-            const over = drag && day !== null && drag.over?.kind === 'day' && drag.over.day === day
-            const items = day !== null ? itemsOf(day) : []
-            const folds = items.length > CELL_FOLD_AT
-            const open = day !== null && expanded.has(day)
-            const shown = folds && !open ? items.slice(0, CELL_FOLDED_VISIBLE) : items
-            const total = dayTotal(items)
-            const priced = items.filter((it) => it.kind === 'fixed' || it.kind === 'debt').length
-            const isPicked = day !== null && day === pickedDay
-            return (
-              <div
-                key={i}
-                data-drop-day={day ?? undefined}
-                className={clsx(
-                  'relative flex flex-col gap-1 min-w-0 min-h-[64px] sm:min-h-[116px] p-1 sm:p-1.5 border-b border-r border-white/[0.06] transition-all duration-150',
-                  day === null && 'bg-s2/70',
-                  day !== null && weekend && 'bg-white/[0.02]',
-                  day !== null && drag && !over && 'bg-white/[0.025]',
-                  isToday && 'bg-brand-500/[0.08] ring-1 ring-inset ring-brand-400/50 shadow-[inset_0_0_22px_-8px_rgba(82,182,154,0.55)]',
-                  isPicked && !isToday && 'bg-white/[0.05] sm:bg-transparent',
-                  over && 'z-10 bg-brand-500/25 ring-2 ring-inset ring-brand-400 shadow-[0_0_22px_-2px_rgba(82,182,154,0.6)]',
-                )}
-              >
-                {day !== null && (
-                  <>
-                    {/* Day number (tap target on mobile) */}
-                    <button
-                      type="button"
-                      onClick={() => setPicked(day)}
-                      aria-label={`Ver detalle del día ${day}`}
-                      className={clsx('sm:hidden flex flex-col items-center gap-1 w-full rounded-md py-0.5', FOCUS)}
-                    >
+      {/* the month, week by week: every day the same height (so the whole month fits), one line per payment and the
+          week's total at the end, read like "Período" */}
+      <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-t3 sm:grid-cols-[repeat(7,minmax(0,1fr))_4.75rem] sm:gap-1.5">
+        {WEEKDAYS.map((d, i) => <span key={d} className={clsx(i >= 5 && 'text-hot-fg')}>{d}</span>)}
+        <span className="max-sm:hidden">Semana</span>
+      </div>
+      <div className="flex flex-col gap-1 sm:gap-1.5">
+        {Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7)).map((week, w) => {
+          const weekOut = week.reduce<number>((sum, day) => sum + (day !== null ? dayOut(itemsOf(day)) : 0), 0)
+          return (
+            <div key={w} className="grid grid-cols-7 gap-1 sm:grid-cols-[repeat(7,minmax(0,1fr))_4.75rem] sm:gap-1.5">
+              {week.map((day, di) => {
+                const i = w * 7 + di
+                if (day === null) return <span key={i} className="rounded-xl border border-dashed border-line/60 opacity-40" aria-hidden="true" />
+                const isToday = day === todayDay
+                const weekend = di >= 5
+                const over = drag && drag.over?.kind === 'day' && drag.over.day === day
+                const items = itemsOf(day)
+                const folds = items.length > CELL_FOLD_AT
+                const open = expanded.has(day)
+                const shown = folds && !open ? items.slice(0, CELL_FOLDED_VISIBLE) : items
+                const out = dayOut(items)
+                const isPicked = day === pickedDay
+                return (
+                  <div
+                    key={i}
+                    data-drop-day={day}
+                    className={clsx(
+                      'relative flex min-w-0 flex-col gap-1 rounded-lg border p-1 transition sm:rounded-xl sm:p-1.5',
+                      open ? 'sm:min-h-[96px]' : 'h-[58px] sm:h-[96px]',
+                      isToday ? 'border-acc bg-acc/[0.07] shadow-[0_0_0_1px_rgb(var(--acc))]' : 'border-line',
+                      !isToday && (weekend ? 'bg-s2/60' : 'bg-s1'),
+                      drag && !over && 'opacity-90',
+                      isPicked && !isToday && 'max-sm:ring-2 max-sm:ring-acc',
+                      over && 'z-10 border-acc bg-acc/15 ring-2 ring-acc',
+                    )}
+                  >
+                    {/* phone: the number, the dots and the day's amount; tapping it opens the day below */}
+                    <button type="button" onClick={() => setPicked(day)} aria-label={`Ver detalle del día ${day}`}
+                      className={clsx('flex h-full w-full flex-col items-start gap-0.5 rounded-md sm:hidden', FOCUS)}>
                       <DayNumber day={day} isToday={isToday} weekend={weekend} />
-                      <span className="flex flex-wrap justify-center gap-[3px] min-h-[8px]">
-                        {items.slice(0, DOTS_MAX).map((it) => (
-                          <span key={it.key} className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: itemDot(it) }} />
-                        ))}
-                        {items.length > DOTS_MAX && (
-                          <span className="text-[8px] leading-[6px] font-mono text-t2">+{items.length - DOTS_MAX}</span>
-                        )}
+                      <span className="flex min-h-[6px] flex-wrap gap-[3px]">
+                        {items.slice(0, DOTS_MAX).map((it) => <span key={it.key} className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: itemDot(it) }} />)}
+                        {items.length > DOTS_MAX && <span className="text-[8px] font-bold leading-[6px] text-t3">+{items.length - DOTS_MAX}</span>}
                       </span>
+                      {out > 0 && <span className="mt-auto text-[10px] font-bold tabular-nums text-t1">{shortCOP(out)}</span>}
                     </button>
 
-                    <div className="hidden sm:flex items-center justify-between">
+                    <div className="hidden items-center justify-between gap-1 sm:flex">
                       <DayNumber day={day} isToday={isToday} weekend={weekend} />
-                      {items.length > 0 && (
-                        <span className="font-mono text-[9px] text-t2">{items.length}</span>
-                      )}
+                      {out > 0 && <span className="truncate text-[11px] font-bold tabular-nums text-t2" title={`Sale ese día: ${formatCOP(out)}`}>−{shortCOP(out)}</span>}
                     </div>
-
-                    <div className="hidden sm:flex flex-col gap-1 min-w-0">
+                    <div className="hidden min-w-0 flex-col gap-[3px] sm:flex">
                       {shown.map((it) => renderItem(it, true))}
                       {folds && (
                         <button
@@ -692,41 +697,32 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
                           onClick={() => toggleExpanded(day)}
                           aria-expanded={open}
                           aria-label={open ? `Ocultar gastos del día ${day}` : `Ver ${items.length - CELL_FOLDED_VISIBLE} gastos más del día ${day}`}
-                          className={clsx(
-                            'w-full rounded-md border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-semibold text-t3',
-                            'hover:bg-white/10 hover:border-white/25 transition', FOCUS,
-                          )}
+                          className={clsx('w-full rounded-md bg-s2 py-[2px] text-[10px] font-bold text-acc-fg transition hover:bg-acc/15', FOCUS)}
                         >
                           {open ? 'Ver menos' : `+${items.length - CELL_FOLDED_VISIBLE} más`}
                         </button>
                       )}
                     </div>
-
-                    {priced >= 2 && (
-                      <div
-                        title={`Total del día: ${formatCOP(total)}`}
-                        className="hidden sm:flex mt-auto items-center justify-between gap-1 border-t border-white/10 pt-0.5 text-[9px] text-t2"
-                      >
-                        <span className="font-pixel">Total</span>
-                        <span className="font-mono font-semibold text-t3 truncate">{formatCOP(total)}</span>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-            )
-          })}
-        </div>
+                  </div>
+                )
+              })}
+              <span className="flex flex-col items-end justify-center rounded-xl bg-s2 px-1.5 text-right max-sm:hidden">
+                <span className="whitespace-nowrap font-sans text-[12px] font-bold tabular-nums text-t1">{weekOut ? `−${shortCOP(weekOut)}` : '—'}</span>
+                <span className="text-[10px] text-t3">semana</span>
+              </span>
+            </div>
+          )
+        })}
       </div>
 
       {/* Mobile: detail of the tapped day */}
       <div className="sm:hidden">
         {pickedDate ? (
-          <div className="bg-s1 border border-white/10 notch-sm p-3 space-y-2">
+          <div className="space-y-2 rounded-2xl border border-line bg-s1 p-3 shadow-card">
             <div className="flex items-baseline justify-between gap-2">
               <p className="text-xs font-semibold text-t1 first-letter:uppercase">{format(pickedDate, "EEEE d 'de' MMMM", { locale: es })}</p>
               {dayTotal(pickedItems) > 0 && (
-                <span className="font-mono text-[11px] font-semibold text-t3">{formatCOP(dayTotal(pickedItems))}</span>
+                <span className="text-[11px] font-bold tabular-nums text-t2">{formatCOP(dayTotal(pickedItems))}</span>
               )}
             </div>
             {pickedItems.length > 0
@@ -741,8 +737,8 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
 
       {(noDay.length > 0 || noDayBudgets.length > 0) && (
         <div className="space-y-1.5">
-          <p className="font-pixel text-[11px] text-t2">Sin día de pago definido</p>
-          <div className="flex flex-col gap-1.5 max-w-xs">
+          <p className="text-[11px] font-semibold text-t3">Sin día de pago definido</p>
+          <div className="grid gap-1.5 sm:grid-cols-3 xl:grid-cols-4">
             {noDay.map((entry) => renderItem({ kind: 'fixed', key: `${entry.fe.id}|${entry.hostMonth}`, entry }, true))}
             {noDayBudgets.map((b) => renderItem({ kind: 'reminder', key: b.id, b }, true))}
           </div>
@@ -753,7 +749,7 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
 
       {drag && (
         <div
-          className="fixed z-50 pointer-events-none flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-brand-600 text-on text-[11px] font-semibold shadow-2xl border border-brand-300/50 rotate-[-2deg]"
+          className="fixed z-50 pointer-events-none flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-acc text-on text-[11px] font-semibold shadow-2xl rotate-[-2deg]"
           style={{ left: drag.x + 12, top: drag.y + 12 }}
         >
           <GripVertical size={12} className="opacity-70" />
@@ -793,12 +789,8 @@ export function FixedCalendar({ month, expenses, paymentIndex, onSelect, onMove,
 function DayNumber({ day, isToday, weekend }: { day: number; isToday: boolean; weekend: boolean }) {
   return (
     <span
-      className={clsx(
-        'inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full font-mono text-[11px] leading-none',
-        isToday
-          ? 'bg-brand-400 text-s1 font-bold shadow-[0_0_10px_rgba(82,182,154,0.7)]'
-          : weekend ? 'text-brand-300/70' : 'text-t2',
-      )}
+      className={clsx('rounded-full font-display text-[12px] font-bold leading-none sm:text-[13px]', isToday ? 'px-1.5 py-1 text-on' : clsx('py-0.5', weekend ? 'text-hot-fg' : 'text-t1'))}
+      style={isToday ? { background: 'var(--grad-hero)' } : undefined}
       aria-label={isToday ? `Hoy, día ${day}` : undefined}
     >
       {day}
@@ -806,10 +798,18 @@ function DayNumber({ day, isToday, weekend }: { day: number; isToday: boolean; w
   )
 }
 
-/** A fixed expense: status bar + icon, concept, amount and small markers; arrow opens the move menu. */
-function FixedChip({ entry, viewMonth, isDragging, canDrag, onOpen, onPointerDown, onSuppressMenu, onMenu }: {
+/** The move-date arrow of a line: only on hover in the month grid (it would eat the name), always in the day's list. */
+const moveBtn = (dense: boolean) => clsx(
+  'shrink-0 items-center px-1 opacity-70 transition hover:bg-white/10 hover:opacity-100', FOCUS, 'focus-visible:ring-inset',
+  dense ? 'hidden group-hover:flex group-focus-within:flex' : 'flex border-l border-current/20 px-1.5',
+)
+
+/** A fixed expense in one line: its state's colour, icon, name and amount (short in the grid). Arrow: move its date. */
+function FixedChip({ entry, viewMonth, dense, isDragging, canDrag, onOpen, onPointerDown, onSuppressMenu, onMenu }: {
   entry: MonthEntry<any>
   viewMonth: string
+  /** In the month grid: short amount, the arrow only on hover. */
+  dense: boolean
   isDragging: boolean
   canDrag: boolean
   onOpen: () => void
@@ -823,67 +823,46 @@ function FixedChip({ entry, viewMonth, isDragging, canDrag, onOpen, onPointerDow
   const key = entryKey(entry)
   const meta = STATUS_META[key]
   const Icon = STATUS_ICON[key]
-  const amount = formatCOP(entryAmount(entry))
+  const value = entryAmount(entry)
   const moved = !!fe.dueOverrides?.[occMonth]
   const autoPending = !payment && isAutoDebit(fe, occMonth)
   const fromOther = !hasArrears && occMonth !== viewMonth
-
   return (
-    <div
-      className={clsx(
-        'group relative flex items-stretch min-w-0 rounded-md border overflow-hidden transition-all duration-150',
-        'hover:shadow-[0_2px_10px_-2px_rgba(0,0,0,0.6)]', meta.chip, meta.hover,
-        isDragging && 'opacity-40',
-      )}
-    >
+    <div className={clsx('group relative flex min-w-0 items-stretch overflow-hidden rounded-md border transition', meta.chip, meta.hover, isDragging && 'opacity-40')}>
       <span className="w-[3px] shrink-0" style={{ backgroundColor: meta.dot }} aria-hidden />
       <button
+        type="button"
         onClick={onOpen}
         onPointerDown={canDrag ? onPointerDown : undefined}
         onContextMenu={onSuppressMenu}
         style={canDrag ? { touchAction: 'none' } : undefined}
-        title={`${fe.concept} · ${hasArrears ? 'total a pagar ' : ''}${amount} · ${hasArrears ? 'atrasado' : STATUS_META[status].label}${autoPending ? ' · automático' : ''}${moved ? ' · movido' : ''}${canDrag ? ' · arrastra para mover' : ''}`}
-        className={clsx(
-          'flex-1 min-w-0 text-left pl-1.5 pr-1 py-1 leading-tight transition hover:brightness-125',
-          canDrag && 'cursor-grab active:cursor-grabbing', FOCUS, 'focus-visible:ring-inset',
-        )}
+        title={`${fe.concept} · ${hasArrears ? 'total a pagar ' : ''}${formatCOP(value)} · ${hasArrears ? `atrasado (+${arrears.length})` : STATUS_META[status].label}${fromOther ? ` · de ${monthLabel(occMonth)}` : ''}${autoPending ? ' · automático' : ''}${moved ? ' · movido' : ''}${(payment as any)?.attachmentId ? ' · con comprobante' : ''}${canDrag ? ' · arrastra para mover' : ''}`}
+        className={clsx('flex min-w-0 flex-1 items-center gap-1 py-[3px] pl-1.5 pr-1 text-left leading-tight transition hover:brightness-110', canDrag && 'cursor-grab active:cursor-grabbing', FOCUS, 'focus-visible:ring-inset')}
       >
-        <span className="flex items-center gap-1 min-w-0">
-          <Icon size={11} strokeWidth={2.5} className="shrink-0" />
-          <span className="truncate text-[11px] font-semibold">{fe.concept}</span>
-        </span>
-        <span className="flex items-center gap-1 min-w-0 mt-0.5">
-          <span className="font-mono text-[11px] font-semibold tabular-nums truncate">{amount}</span>
-          {autoPending && <Zap size={10} className="shrink-0 text-cyan-300" aria-label="Automático" />}
-          {moved && <CornerUpRight size={10} className="shrink-0 opacity-80" aria-label="Movido" />}
-          {(payment as any)?.attachmentId && <Paperclip size={10} className="shrink-0 text-brand-300" aria-label="Tiene comprobante: ábrelo para verlo" />}
-        </span>
-        {(hasArrears || fromOther) && (
-          <span className="block truncate text-[10px] opacity-80">
-            {hasArrears ? `+${arrears.length} atrasado${arrears.length > 1 ? 's' : ''}` : `de ${monthLabel(occMonth)}`}
+        <Icon size={10} strokeWidth={2.5} className="shrink-0" />
+        <span className="min-w-0 flex-1 truncate text-[11px] font-semibold">{fe.concept}</span>
+        {(autoPending || moved || hasArrears) && !dense && (
+          <span className="flex shrink-0 items-center gap-0.5 opacity-80">
+            {autoPending && <Zap size={10} aria-label="Automático" />}
+            {moved && <CornerUpRight size={10} aria-label="Movido" />}
+            {hasArrears && <span className="text-[10px] font-bold">+{arrears.length}</span>}
           </span>
         )}
+        {!dense && <span className="shrink-0 text-[10px] font-bold tabular-nums">{formatCOP(value)}</span>}
       </button>
-      {onMenu && (
-        <button
-          onClick={onMenu}
-          title="Mover fecha"
-          aria-label={`Mover ${fe.concept}`}
-          className={clsx('px-1.5 border-l border-current/20 opacity-70 hover:opacity-100 hover:bg-white/10 transition', FOCUS, 'focus-visible:ring-inset')}
-        >
-          <ChevronDown size={12} />
-        </button>
-      )}
+      {onMenu && <button type="button" onClick={onMenu} title="Mover fecha" aria-label={`Mover ${fe.concept}`} className={moveBtn(dense)}><ChevronDown size={11} /></button>}
     </div>
   )
 }
 
-/** A registered spend: built and handled like a payment chip, in the colour and icon of its kind. */
-function SpendChip({ icon: Icon, accent, concept, amount, title, isDragging, canDrag, onOpen, onPointerDown, onSuppressMenu, onMenu }: {
+/** A registered spend, in one line like a payment, in the colour and icon of its kind. */
+function SpendChip({ icon: Icon, accent, concept, amount, cash, dense, title, isDragging, canDrag, onOpen, onPointerDown, onSuppressMenu, onMenu }: {
   icon: IconType
   accent: 'orange' | 'amber'
   concept: string
-  amount: string
+  amount: number
+  cash: boolean
+  dense: boolean
   title: string
   isDragging: boolean
   canDrag: boolean
@@ -894,11 +873,11 @@ function SpendChip({ icon: Icon, accent, concept, amount, title, isDragging, can
   onMenu?: (e: React.MouseEvent<HTMLButtonElement>) => void
 }) {
   const c = accent === 'orange'
-    ? { chip: 'border-orange-500/45 bg-orange-500/10 text-orange-300', hover: 'hover:border-orange-400/80', bar: 'bg-orange-500/70' }
-    : { chip: 'border-amber-400/40 bg-amber-500/10 text-amber-200', hover: 'hover:border-amber-300/80', bar: 'bg-amber-400/60' }
+    ? { chip: 'border-hot/40 bg-hot/10 text-hot-fg', bar: 'rgb(var(--hot))' }
+    : { chip: 'border-warn/40 bg-warn/10 text-warn', bar: 'rgb(var(--warn))' }
   return (
-    <div className={clsx('group relative flex items-stretch min-w-0 rounded-md border overflow-hidden transition-all duration-150 hover:shadow-[0_2px_10px_-2px_rgba(0,0,0,0.6)]', c.chip, c.hover, isDragging && 'opacity-40')}>
-      <span className={clsx('w-[3px] shrink-0', c.bar)} aria-hidden />
+    <div className={clsx('group relative flex min-w-0 items-stretch overflow-hidden rounded-md border transition', c.chip, isDragging && 'opacity-40')}>
+      <span className="w-[3px] shrink-0" style={{ backgroundColor: c.bar }} aria-hidden />
       <button
         type="button"
         onClick={onOpen}
@@ -906,103 +885,90 @@ function SpendChip({ icon: Icon, accent, concept, amount, title, isDragging, can
         onContextMenu={onSuppressMenu}
         style={canDrag ? { touchAction: 'none' } : undefined}
         title={title}
-        className={clsx('flex-1 min-w-0 text-left pl-1.5 pr-1 py-1 leading-tight transition', onOpen ? 'hover:brightness-125' : 'cursor-default', canDrag && 'cursor-grab active:cursor-grabbing', FOCUS, 'focus-visible:ring-inset')}
+        className={clsx('flex min-w-0 flex-1 items-center gap-1 py-[3px] pl-1.5 pr-1 text-left leading-tight transition', onOpen ? 'hover:brightness-110' : 'cursor-default', canDrag && 'cursor-grab active:cursor-grabbing', FOCUS, 'focus-visible:ring-inset')}
       >
-        <span className="flex items-center gap-1 min-w-0">
-          <Icon size={11} strokeWidth={2.5} className="shrink-0" />
-          <span className="truncate text-[11px] font-semibold">{concept}</span>
-        </span>
-        <span className="block truncate font-mono text-[11px] font-semibold tabular-nums mt-0.5">{amount}</span>
+        <Icon size={10} strokeWidth={2.5} className="shrink-0" />
+        <span className="min-w-0 flex-1 truncate text-[11px] font-semibold">{concept}</span>
+        {!dense && <span className="shrink-0 text-[10px] font-bold tabular-nums">−{formatCOP(amount)}{cash ? ' · efectivo' : ''}</span>}
       </button>
-      {onMenu && (
-        <button type="button" onClick={onMenu} title="Mover fecha" aria-label={`Mover ${concept}`}
-          className={clsx('px-1.5 border-l border-current/20 opacity-70 hover:opacity-100 hover:bg-white/10 transition', FOCUS, 'focus-visible:ring-inset')}>
-          <ChevronDown size={12} />
-        </button>
-      )}
+      {onMenu && <button type="button" onClick={onMenu} title="Mover fecha" aria-label={`Mover ${concept}`} className={moveBtn(dense)}><ChevronDown size={11} /></button>}
     </div>
   )
 }
 
-/** A family member's shared fixed expense: the family gradient, their face and the state; read only (no drag, no move). */
-function SharedChip({ entry, owner, onOpen }: { entry: MonthEntry<any>; owner: { name: string; photo: string | null }; onOpen: () => void }) {
-  const key = entryKey(entry)
-  const meta = STATUS_META[key]
+/** A family member's shared fixed expense: the family look, their face and the amount; read only (no drag, no move). */
+function SharedChip({ entry, owner, dense, onOpen }: { entry: MonthEntry<any>; owner: { name: string; photo: string | null }; dense: boolean; onOpen: () => void }) {
+  const meta = STATUS_META[entryKey(entry)]
+  const value = entryAmount(entry)
   return (
     <button
       type="button"
       onClick={onOpen}
-      title={`${entry.fe.concept} · de ${owner.name} · ${formatCOP(entryAmount(entry))} · ${meta.label}`}
-      className={clsx('family-row interactive-icon flex items-stretch min-w-0 w-full rounded-md overflow-hidden text-left', FOCUS)}
+      title={`${entry.fe.concept} · de ${owner.name} · ${formatCOP(value)} · ${meta.label}`}
+      className={clsx('family-row interactive-icon flex w-full min-w-0 items-stretch overflow-hidden rounded-md text-left', FOCUS)}
     >
       <span className="w-[3px] shrink-0" style={{ backgroundColor: meta.dot }} aria-hidden />
-      <span className="min-w-0 flex-1 pl-1.5 pr-1 py-1 leading-tight">
-        <span className="flex items-center gap-1 min-w-0">
-          <span className="family-ring shrink-0 !p-[1.5px]"><Avatar name={owner.name} photoURL={owner.photo} size={12} className="!ring-0" /></span>
-          <span className="truncate text-[11px] font-semibold text-t1">{entry.fe.concept}</span>
-        </span>
-        <span className="flex items-center gap-1 min-w-0 mt-0.5">
-          <span className="font-mono text-[11px] font-semibold tabular-nums truncate text-t1">{formatCOP(entryAmount(entry))}</span>
-          <span className="truncate text-[10px]" style={{ color: meta.dot }}>{meta.label}</span>
-          {(entry.payment as any)?.attachmentId && <Paperclip size={10} className="shrink-0 text-brand-300" aria-label="Tiene comprobante: ábrelo para verlo" />}
-        </span>
+      <span className="flex min-w-0 flex-1 items-center gap-1 py-[3px] pl-1.5 pr-1 leading-tight">
+        <span className="family-ring shrink-0 !p-[1.5px]"><Avatar name={owner.name} photoURL={owner.photo} size={11} className="!ring-0" /></span>
+        <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-t1">{entry.fe.concept}</span>
+        {!dense && <span className="shrink-0 text-[10px] font-bold tabular-nums text-t1">{formatCOP(value)}</span>}
       </span>
     </button>
   )
 }
 
-/** Occasional reminders and household debts: estimates, so informative only (dashed, amber). */
-function NoteChip({ icon: Icon, title, label, sub }: {
+/** Occasional estimates and group debts: informative only (dashed amber), in one line. */
+function NoteChip({ icon: Icon, title, label, amount, dense }: {
   icon: IconType
   title: string
   label: string
-  sub: string
+  amount: number
+  dense: boolean
 }) {
   return (
-    <div title={title} className="flex items-stretch min-w-0 rounded-md border border-dashed border-amber-400/40 bg-transparent text-amber-200 overflow-hidden">
-      <span className="w-[3px] shrink-0 bg-amber-400/60" aria-hidden />
-      <div className="min-w-0 flex-1 pl-1.5 pr-1.5 py-1 leading-tight">
-        <span className="flex items-center gap-1 min-w-0">
-          <Icon size={11} className="shrink-0" />
-          <span className="truncate text-[11px] font-semibold">{label}</span>
-        </span>
-        <span className="block font-mono text-[10px] opacity-85 truncate mt-0.5">{sub}</span>
-      </div>
+    <div title={title} className="flex min-w-0 items-stretch overflow-hidden rounded-md border border-dashed border-warn/50 text-warn">
+      <span className="flex min-w-0 flex-1 items-center gap-1 px-1.5 py-[3px] leading-tight">
+        <Icon size={10} className="shrink-0" />
+        <span className="min-w-0 flex-1 truncate text-[11px] font-semibold">{label}</span>
+        {!dense && <span className="shrink-0 text-[10px] font-bold tabular-nums opacity-90">~{formatCOP(amount)}</span>}
+      </span>
     </div>
   )
 }
 
 function Legend() {
   const states = ['paid', 'auto', 'due-soon', 'pending', 'overdue', 'arrears', 'upcoming'] as const
-  const pill = 'inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5'
+  const pill = 'inline-flex items-center gap-1.5 rounded-full border border-line bg-s1 px-2 py-0.5'
   return (
-    <div className="space-y-2 text-[10px] text-t2">
-      <div className="flex flex-wrap gap-1.5">
-        {states.map((s) => (
-          <span key={s} className={pill}>
-            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: STATUS_META[s].dot }} />
-            {STATUS_META[s].label}
-          </span>
-        ))}
+    <details className="group text-[11px] text-t2">
+      <summary className="flex cursor-pointer list-none items-center gap-1.5 font-semibold text-t3 hover:text-t1">
+        <ChevronRight size={13} className="transition group-open:rotate-90" aria-hidden="true" />
+        Qué significa cada color · <span className="font-normal">arrastra un pago a otro día para cambiarle la fecha</span>
+      </summary>
+      <div className="mt-2 space-y-2">
+        <div className="flex flex-wrap gap-1.5">
+          {states.map((s) => (
+            <span key={s} className={pill}><span className="h-2 w-2 rounded-full" style={{ backgroundColor: STATUS_META[s].dot }} />{STATUS_META[s].label}</span>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          <span className={pill}><CornerUpRight size={10} /> Movido</span>
+          <span className={pill}><Zap size={10} /> Débito automático</span>
+          <span className={clsx(pill, 'border-dashed border-warn/50 text-warn')}><CalendarClock size={10} /> Ocasional (aproximado)</span>
+          <span className={clsx(pill, 'border-warn/40 bg-warn/10 text-warn')}><Receipt size={10} /> Gasto ocasional</span>
+          <span className={clsx(pill, 'border-hot/40 bg-hot/10 text-hot-fg')}><ShoppingBag size={10} /> Gasto adicional</span>
+          <span className={clsx(pill, 'border-dashed border-warn/50 text-warn')}><Home size={10} /> Deuda de grupo</span>
+          <span className={clsx(pill, 'family-row text-t1')}>Compartido por tu familia</span>
+        </div>
+        <p className="flex items-center gap-1.5">
+          <GripVertical size={12} className="hidden sm:block" />
+          <span className="hidden sm:inline">Arrastra un pago o gasto a otro día, o pasa el mouse y usa</span>
+          <span className="sm:hidden">En el detalle del día usa</span>
+          <ChevronDown size={11} className="inline" />
+          <span>para cambiar su fecha.</span>
+        </p>
       </div>
-      <div className="flex flex-wrap gap-1.5">
-        <span className={pill}><CornerUpRight size={10} /> Movido</span>
-        <span className={pill}><Zap size={10} className="text-cyan-300" /> Débito automático</span>
-        <span className={clsx(pill, 'border-dashed border-amber-400/40 text-amber-200')}><CalendarClock size={10} /> Ocasional (recordatorio)</span>
-        <span className={clsx(pill, 'border-amber-400/40 bg-amber-500/10 text-amber-200')}><Receipt size={10} /> Gasto ocasional registrado</span>
-        <span className={clsx(pill, 'border-orange-500/45 bg-orange-500/10 text-orange-300')}><ShoppingBag size={10} /> Gasto adicional</span>
-        <span className={clsx(pill, 'border-dashed border-amber-400/40 text-amber-200')}><Home size={10} /> Deuda de grupo</span>
-        <span className={clsx(pill, 'border-dashed border-slate-300/40 text-slate-200')}><Bell size={10} /> Recordatorio</span>
-        <span className={clsx(pill, 'family-row text-t1')}>Compartido por tu familia</span>
-      </div>
-      <p className="flex items-center gap-1.5 text-t2">
-        <GripVertical size={12} className="hidden sm:block" />
-        <span className="hidden sm:inline">Arrastra un pago, gasto o recordatorio a otro día, o usa el botón</span>
-        <span className="sm:hidden">Usa el botón</span>
-        <ChevronDown size={11} className="inline" />
-        <span>para cambiar su fecha.</span>
-      </p>
-    </div>
+    </details>
   )
 }
 

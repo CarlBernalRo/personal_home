@@ -83,8 +83,6 @@ export function PeriodSchedule({ data }: { data: DashboardData }) {
         <p className="py-6 text-center text-sm text-t3">Aún no hay movimientos en este período.</p>
       ) : (
         <ol ref={listRef} className="relative -mx-1 mb-3 max-h-[420px] min-h-0 overflow-y-auto px-1 xl:max-h-none xl:flex-1">
-          {/* the spine */}
-          <span className="pointer-events-none absolute bottom-2 left-[52px] top-2 w-0.5 rounded-full bg-line" aria-hidden="true" />
           {stops.map((d) => {
             const isToday = d.day === today.getTime()
             const future = d.day > today.getTime()
@@ -100,13 +98,14 @@ export function PeriodSchedule({ data }: { data: DashboardData }) {
                   onClick={() => setOpen(expanded ? null : d.day)}
                   disabled={all.length === 0}
                   aria-expanded={all.length ? expanded : undefined}
-                  className={clsx('group flex w-full items-center gap-3 rounded-2xl py-2 pr-2 text-left transition', all.length && 'hover:bg-s2', expanded && 'bg-s2')}
+                  aria-current={isToday ? 'date' : undefined}
+                  className={clsx('group flex w-full items-center gap-3 rounded-2xl py-2 pr-2 text-left transition', all.length && 'hover:bg-s2', expanded && 'bg-s2', isToday && !expanded && 'bg-acc/10 ring-1 ring-inset ring-acc/30 hover:bg-acc/15')}
                 >
                   <span className={clsx('w-10 flex-shrink-0 text-right leading-tight', future ? 'text-t3' : 'text-t1')}>
                     <span className="block font-display text-sm font-bold">{format(d.date, 'd')}</span>
                     <span className="block text-[10px] uppercase">{format(d.date, 'MMM', { locale: es }).replace('.', '')}</span>
                   </span>
-                  {/* the stop on the spine */}
+                  {/* the day's marker */}
                   <span
                     className={clsx(
                       'relative z-[1] h-3.5 w-3.5 flex-shrink-0 rounded-full border-2',
@@ -115,7 +114,6 @@ export function PeriodSchedule({ data }: { data: DashboardData }) {
                     aria-hidden="true"
                   />
                   <span className="min-w-0 flex-1">
-                    {isToday && <span className="mb-0.5 block text-[11px] font-bold text-acc-fg">Hoy</span>}
                     {all.length === 0 ? (
                       <span className="text-xs text-t3">Sin movimientos</span>
                     ) : (
