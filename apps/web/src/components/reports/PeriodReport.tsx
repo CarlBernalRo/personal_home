@@ -15,7 +15,7 @@ function Part({ title, hint, children }: { title: string; hint: string; children
   return (
     <section className="space-y-3">
       <div>
-        <h2 className="font-display text-lg font-semibold text-t1">{title}</h2>
+        <h2 className="font-display text-base font-semibold text-t1">{title}</h2>
         <p className="text-sm text-t3">{hint}</p>
       </div>
       {children}
@@ -46,7 +46,7 @@ export function PeriodReport() {
             ].map((x) => (
               <div key={x.label} className="min-w-0 rounded-2xl border border-line bg-s1 p-4">
                 <dt className="text-xs text-t3">{x.label}</dt>
-                <dd className="mt-1 truncate font-display text-xl font-bold tabular-nums text-t1">
+                <dd className="mt-1 truncate font-sans text-lg font-bold tabular-nums text-t1">
                   {x.value === null ? '—' : <AnimatedNumber value={x.value} format={money} fromZero duration={900} />}
                 </dd>
               </div>

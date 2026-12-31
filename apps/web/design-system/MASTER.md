@@ -51,9 +51,24 @@ Todos los pares texto/superficie cumplen AA (4,5:1) o más en los dos temas.
 
 ## Tipografía
 
-- **Unbounded** (`font-display`, `h1`, `h2`): títulos y cifras grandes, con números tabulares.
-- **Manrope**: todo lo demás. El texto base mide 14–16 px. Las pistas nunca bajan de 11 px.
+- **Unbounded** (`font-display`): títulos y las cifras que mandan en una vista. Es ancha y pesada: a igual tamaño se ve más grande que Manrope, así que se usa poco.
+- **Manrope**: todo lo demás, incluidas las cifras secundarias (`font-sans font-bold tabular-nums`). El texto base mide 14–16 px. Las pistas nunca bajan de 11 px.
 - Las etiquetas no van en mayúsculas sostenidas.
+
+### Escala de tamaños
+
+La relevancia se marca con el tamaño, de mayor a menor. Cada nivel tiene un uso; no se inventan tamaños intermedios.
+
+| Nivel | Uso | Clase |
+|---|---|---|
+| 1 | La cifra principal de la vista, una sola (proyección en Inicio, total en Finanzas) | `font-display text-3xl sm:text-4xl` |
+| 2 | Título de página (`h1`) | `font-display text-xl font-bold` |
+| 3 | Cifra destacada de un bloque (neto del período, lo que se debe en Compartidas) | `font-display text-xl` o `text-2xl sm:text-3xl` en la franja de Compartidas |
+| 4 | Título de panel o tarjeta (`h2`) | `font-display text-sm` |
+| 5 | Cifras de tarjetas y filas | `font-sans text-base`–`text-lg font-bold tabular-nums` |
+| — | Texto | `text-sm` · pistas `text-[11px]` |
+
+Los controles (filtros, selector de período, pestañas) van en `text-[13px]`–`text-[15px]`: visibles por su borde y sombra, no por su tamaño.
 
 ## Forma
 

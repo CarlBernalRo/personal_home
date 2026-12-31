@@ -62,7 +62,7 @@ function Actions({ onDone }: { onDone: () => void }) {
           <Tile icon={ShoppingBag} color="#ff7a59" title="Gasto" hint="Almuerzo, compras…" onClick={() => go('/dinero?nuevo=gasto')} />
           <Tile icon={Banknote} color="#65a30d" title="Ingreso" hint="Bono, venta, extra" onClick={() => go('/dinero?nuevo=ingreso')} />
           <Tile icon={CalendarPlus} color="#7c3aed" title="Programar pago" hint="Uno en una fecha" onClick={() => go('/dinero?nuevo=programar')} />
-          <Tile icon={Bell} color="#d61f69" title="Recordatorio" hint="Sin dinero" onClick={() => go('/dinero?nuevo=recordatorio')} />
+          <Tile icon={Bell} color="#d61f69" title="Recordatorio" hint="Sin dinero" onClick={() => go('/recordatorios?nuevo=1')} />
           <Tile icon={ArrowLeftRight} color="#0ea5e9" title="Traslado" hint="Entre tus cuentas" onClick={() => go('/dinero?nuevo=traslado')} />
           <Tile icon={Scale} color="#db2777" title="Descuadre" hint="Cuadrar con el banco" onClick={() => go('/dinero?nuevo=descuadre')} />
           {family && family.members.length > 1 && <Tile icon={Heart} color="#ec4899" title="A un familiar" hint="Transferirle dinero" onClick={() => go('/dinero?nuevo=familia')} />}

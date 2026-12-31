@@ -2,7 +2,7 @@ import { usePrivacyStore } from '@/store/privacy'
 import { setMoneyMasked } from '@/shared'
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { UserPhoto } from '@/components/ui/UserPhoto'
-import { LayoutDashboard, CircleDollarSign, UsersRound, Wallet, User, LogOut, ShieldCheck, ChartPie, Palette, type LucideIcon } from 'lucide-react'
+import { LayoutDashboard, CircleDollarSign, UsersRound, Wallet, User, LogOut, ShieldCheck, ChartPie, Palette, CalendarClock, Ellipsis, ChevronRight, type LucideIcon } from 'lucide-react'
 import { clsx } from 'clsx'
 import { Fragment, useRef, useState, useEffect, useLayoutEffect } from 'react'
 import { useAuth } from '@/hooks/useAuth'
@@ -34,8 +34,10 @@ interface NavItemDef {
   shortLabel?: string
   icon: LucideIcon
   end?: boolean
-  /** Not in the phone's bottom bar (it is full): reached from the profile menu or the header. */
-  desktopOnly?: boolean
+  /** On the phone it is not in the bottom bar (it is full) but in the "Más" sheet. */
+  more?: boolean
+  /** One line for the "Más" sheet. */
+  hint?: string
 }
 
 /** The places of the app, in the order of the top bar. Each one answers its own question (see design-system/MASTER.md). */
@@ -43,8 +45,9 @@ const BASE_NAV: NavItemDef[] = [
   { to: '/', label: 'Inicio', icon: LayoutDashboard, end: true },
   { to: '/dinero', label: 'Mi dinero', shortLabel: 'Dinero', icon: CircleDollarSign },
   { to: '/hogar', label: 'Cuentas compartidas', shortLabel: 'Compartidas', icon: UsersRound },
-  { to: '/finanzas', label: 'Finanzas', icon: Wallet },
-  { to: '/reportes', label: 'Reportes', icon: ChartPie, desktopOnly: true },
+  { to: '/recordatorios', label: 'Recordatorios', icon: CalendarClock, more: true, hint: 'Citas, vencimientos y cosas por hacer' },
+  { to: '/finanzas', label: 'Finanzas', icon: Wallet, more: true, hint: 'Tus cuentas, metas y traslados' },
+  { to: '/reportes', label: 'Reportes', icon: ChartPie, more: true, hint: 'Cómo vas a lo largo del tiempo' },
 ]
 const ADMIN_NAV: NavItemDef = { to: '/usuarios', label: 'Usuarios', icon: ShieldCheck }
 const TITLES: Record<string, string> = { '/perfil': 'Perfil', '/notificaciones': 'Notificaciones', '/pendientes': 'Pendientes', '/reportes': 'Reportes', '/usuarios': 'Usuarios' }
@@ -110,7 +113,6 @@ function ProfileMenu() {
       </div>
       <div className="my-1 h-px bg-line" />
       <button type="button" onClick={() => go('/perfil')} className={item}><User size={16} aria-hidden="true" /> Mi perfil</button>
-      {isMobile && <button type="button" onClick={() => go('/reportes')} className={item}><ChartPie size={16} aria-hidden="true" /> Reportes</button>}
       {isAdmin && <button type="button" onClick={() => go('/usuarios')} className={item}><ShieldCheck size={16} aria-hidden="true" /> Usuarios</button>}
       <button type="button" onClick={() => { setOpen(false); logout() }} className={clsx(item, 'text-danger hover:text-danger')}><LogOut size={16} aria-hidden="true" /> Cerrar sesión</button>
     </>
@@ -147,6 +149,61 @@ function ProfileMenu() {
   )
 }
 
+/**
+ * The phone's last tab: the places that don't fit in the bar (Recordatorios, Finanzas, Reportes) in a sheet from the
+ * bottom. It lights up while you are in one of them.
+ */
+function MoreButton({ isAdmin }: { isAdmin: boolean }) {
+  const [open, setOpen] = useState(false)
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const items = [...BASE_NAV.filter((i) => i.more), ...(isAdmin ? [{ ...ADMIN_NAV, hint: 'Quién usa la app' }] : [])]
+  const here = items.find((i) => pathname.startsWith(i.to))
+  useEffect(() => { setOpen(false) }, [pathname])
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        className={clsx('flex flex-1 flex-col items-center gap-1 pb-1 pt-1.5 text-[11px] font-semibold transition', here ? 'text-acc-fg' : 'text-t3 hover:text-t1')}
+      >
+        <span className={clsx('flex h-8 w-12 items-center justify-center rounded-full transition', here && 'bg-acc/20')}>
+          {here ? <here.icon size={19} aria-hidden="true" /> : <Ellipsis size={19} aria-hidden="true" />}
+        </span>
+        <span className="tracking-tight">{here ? (here.shortLabel ?? here.label) : 'Más'}</span>
+      </button>
+      {open && (
+        <Modal open onClose={() => setOpen(false)} title="Más">
+          <ul className="stagger space-y-2">
+            {items.map(({ to, label, hint, icon: Icon }) => {
+              const active = pathname.startsWith(to)
+              return (
+                <li key={to}>
+                  <button
+                    type="button"
+                    onClick={() => { setOpen(false); navigate(to) }}
+                    aria-current={active ? 'page' : undefined}
+                    className={clsx('lift flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition', active ? 'border-acc bg-acc/10' : 'border-line bg-s1')}
+                  >
+                    <span className={clsx('flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl', active ? 'bg-acc text-on' : 'bg-acc/10 text-acc-fg')}><Icon size={19} aria-hidden="true" /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-bold text-t1">{label}</span>
+                      {hint && <span className="block text-xs text-t3">{hint}</span>}
+                    </span>
+                    <ChevronRight size={16} className="flex-shrink-0 text-t3" aria-hidden="true" />
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </Modal>
+      )}
+    </>
+  )
+}
+
 export default function Layout() {
   // "Ocultar saldos": every amount is written masked while it is on; the screen is drawn again when it changes
   const hideBalances = usePrivacyStore((st) => st.hideBalances)
@@ -159,7 +216,7 @@ export default function Layout() {
   // a theme chosen on another device follows the person here
   useThemeSync()
   const { pathname } = useLocation()
-  const wideScreen = ['/', '/dinero', '/hogar', '/notificaciones', '/pendientes', '/perfil', '/finanzas', '/reportes'].includes(pathname)
+  const wideScreen = ['/', '/dinero', '/hogar', '/notificaciones', '/pendientes', '/perfil', '/finanzas', '/reportes', '/recordatorios'].includes(pathname)
   const here = BASE_NAV.find((i) => i.to === pathname)
   const title = here?.shortLabel ?? here?.label ?? TITLES[pathname] ?? 'Gastos Hogar'
   // where the sliding pill sits: measured from the active link, again when the bar changes size
@@ -253,7 +310,7 @@ export default function Layout() {
           {/* Phone bottom bar: four places and the "+" to register in the middle */}
           <nav aria-label="Secciones" className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-line/70 bg-canvas/90 backdrop-blur-xl safe-area-bottom">
             <div className="mx-auto flex max-w-md py-1">
-              {BASE_NAV.filter((item) => !item.desktopOnly).map(({ to, label, shortLabel, icon: Icon, end }, index) => (
+              {BASE_NAV.filter((item) => !item.more).map(({ to, label, shortLabel, icon: Icon, end }, index) => (
                 <Fragment key={to}>
                   {index === 2 && <QuickActionButton />}
                   <NavLink
@@ -275,6 +332,7 @@ export default function Layout() {
                   </NavLink>
                 </Fragment>
               ))}
+              <MoreButton isAdmin={isAdmin} />
             </div>
           </nav>
         </div>

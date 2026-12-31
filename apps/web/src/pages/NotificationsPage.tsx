@@ -89,7 +89,7 @@ export default function NotificationsPage() {
       {/* what it is, how it stands, and what can be done with all of it at once */}
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-t1 sm:text-3xl">Notificaciones</h1>
+          <h1 className="font-display text-xl font-bold text-t1">Notificaciones</h1>
           <p className="mt-1 text-sm text-t2" aria-live="polite">
             {loading && notifications.length === 0 ? 'Cargando…' : view === 'history' ? `${history.length} en el historial` : notifications.length === 0 ? 'Estás al día' : [`${notifications.length} ${notifications.length === 1 ? 'activa' : 'activas'}`, unread > 0 && `${unread} sin leer`, lanes.now.length > 0 ? `${lanes.now.length} ${lanes.now.length === 1 ? 'pide' : 'piden'} acción ya` : 'nada urgente'].filter(Boolean).join(' · ')}
           </p>
@@ -139,7 +139,7 @@ export default function NotificationsPage() {
       ) : visible.length === 0 ? (
         <div className="rounded-3xl border border-line bg-s1 px-6 py-14 text-center shadow-card">
           <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl text-on shadow-card" style={{ background: 'var(--grad-hero)' }}><BellOff size={26} aria-hidden="true" /></span>
-          <p className="font-display text-base font-bold text-t1">
+          <p className="font-display text-sm font-bold text-t1">
             {view === 'history' ? 'Aún no hay historial' : filter === 'all' ? 'Todo en orden' : `Sin avisos de ${ZONE_LABEL[filter]}`}
           </p>
           <p className="mx-auto mt-1 max-w-sm text-sm text-t2">{EMPTY_TEXT[filter]}</p>
@@ -150,7 +150,7 @@ export default function NotificationsPage() {
           <section key={x.k} aria-label={x.title} className="space-y-2.5">
             <h2 className="flex items-center gap-2.5">
               <span className={clsx('h-2.5 w-2.5 rounded-full', x.dot)} aria-hidden="true" />
-              <span className="font-display text-base font-bold text-t1">{x.title}</span>
+              <span className="font-display text-sm font-bold text-t1">{x.title}</span>
               <span className="rounded-full bg-s2 px-2 py-0.5 font-mono text-[11px] text-t2">{lanes[x.k].length}</span>
               <span className="text-xs text-t3 max-sm:hidden">{x.hint}</span>
               <span className="h-px flex-1 bg-line" aria-hidden="true" />

@@ -124,7 +124,7 @@ export default function ProfilePage() {
           <div className="flex items-center gap-4 min-w-0">
             <UserPhoto name={displayName} photoURL={user?.photoURL} sizeClass="w-20 h-20" textClass="text-2xl" className="!ring-4 !ring-on/40" />
             <div className="min-w-0">
-              <h1 className="truncate text-3xl text-on">{displayName}</h1>
+              <h1 className="truncate font-display text-xl font-bold text-on">{displayName}</h1>
               {((profile as any)?.firstName || (profile as any)?.lastName) && (
                 <p className="truncate text-sm text-on/85">{[(profile as any)?.firstName, (profile as any)?.lastName].filter(Boolean).join(' ')}</p>
               )}
@@ -142,7 +142,7 @@ export default function ProfilePage() {
 
       {/* Every setting as a tile with what it is set to now; the chosen one opens below */}
       <section aria-labelledby="perfil-ajustes">
-        <h2 id="perfil-ajustes" className="mb-3 text-base font-display text-t1">Tu configuración</h2>
+        <h2 id="perfil-ajustes" className="mb-3 text-sm font-display text-t1">Tu configuración</h2>
         <div role="tablist" aria-label="Ajustes del perfil" className="stagger grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
           {TABS.map((t) => {
             const { icon: Icon, value } = TILE[t.id]
@@ -171,7 +171,7 @@ export default function ProfilePage() {
           <div key={tab} className="swap-in space-y-5">
           {tab === 'datos' && (
             <div className="space-y-4">
-              <h2 className="text-base font-display text-t1">Tus datos</h2>
+              <h2 className="text-sm font-display text-t1">Tus datos</h2>
 
               <form onSubmit={handleSubmit(onSave)} className="space-y-4">
                 {/* Read-only fields */}

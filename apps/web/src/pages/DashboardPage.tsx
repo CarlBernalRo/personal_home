@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -22,6 +23,8 @@ function greeting(d = new Date()) {
 export default function DashboardPage() {
   const data = useDashboardData()
   const name = useDisplayName()
+  // a day picked in the week strip: "Vienen estos pagos" shows only that day
+  const [day, setDay] = useState<Date | null>(null)
   useDefaultAccount(data.salary, data.outlook ? data.outlook.computedCash : null)
 
   if (data.loading) return <DashboardSkeleton />
@@ -36,13 +39,13 @@ export default function DashboardPage() {
         <header className="flex flex-shrink-0 items-end justify-between gap-4 xl:block">
           <div>
             <p className="text-sm text-t3 first-letter:uppercase">{format(new Date(), "EEEE d 'de' MMMM", { locale: es })}</p>
-            <h1 className="font-display text-2xl font-bold text-t1 sm:text-3xl">{greeting()}, {first}</h1>
+            <h1 className="font-display text-xl font-bold text-t1">{greeting()}, {first}</h1>
           </div>
           <Link to="/reportes?vista=periodo" className="inline-flex flex-shrink-0 items-center gap-1.5 text-xs font-semibold text-acc-fg hover:underline xl:mt-1">
             <ChartPie size={14} aria-hidden="true" /> A dónde se fue el sueldo
           </Link>
         </header>
-        <div className="min-w-0 xl:flex-1"><WeekStrip items={items} /></div>
+        <div className="min-w-0 xl:flex-1"><WeekStrip items={items} selected={day} onPick={setDay} /></div>
       </div>
 
       {/* a salary that arrived and is not confirmed yet asks for an action before anything else */}
@@ -58,7 +61,7 @@ export default function DashboardPage() {
           <AccountCards data={data} />
         </div>
         <div className="flex flex-col gap-4 lg:col-span-5 lg:min-h-0 xl:col-span-4 [&>*:last-child]:h-auto [&>*:last-child]:shrink-0">
-          <UpcomingTickets items={items} fill />
+          <UpcomingTickets items={items} fill day={day} onClearDay={() => setDay(null)} />
           <SharedSummary data={data} />
         </div>
         <div className="lg:col-span-12 lg:min-h-0 xl:col-span-3"><PeriodSchedule data={data} /></div>

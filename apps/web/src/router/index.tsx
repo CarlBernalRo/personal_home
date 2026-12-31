@@ -12,6 +12,7 @@ import ProfilePage from '@/pages/ProfilePage'
 import AdminUsersPage from '@/pages/AdminUsersPage'
 import NotificationsPage from '@/pages/NotificationsPage'
 import PendingMovementsPage from '@/pages/PendingMovementsPage'
+import RemindersPage from '@/pages/RemindersPage'
 
 // The seeding tool holds personal data (e-mails, account numbers, the original Excel): it exists only in development.
 // `import.meta.env.DEV` is false in a production build, so this branch, the page and its data never reach the bundle.
@@ -69,6 +70,7 @@ export const router = createBrowserRouter([
       { path: 'fijos',        element: <ToMoney /> },
       { path: 'hogar',        element: <HouseholdPage /> },
       { path: 'finanzas',     element: <FinancesPage /> },
+      { path: 'recordatorios', element: <RemindersPage /> },
       { path: 'ingresos',     element: <ToMoney kind="income" /> },
       ...(SeedPage ? [{ path: 'seed', element: <Suspense fallback={null}><SeedPage /></Suspense> }] : []),
       { path: 'reportes',      element: <Suspense fallback={<AppLoader />}><ReportsPage /></Suspense> },

@@ -203,7 +203,7 @@ export async function createReminderNotices(d: JobDeps, apply = true): Promise<{
                 title, body: `${r.notes ? `${r.notes}\n` : ''}Recordatorio${owner}. Márcalo como hecho en la app.`,
                 // a plain notice (no `derivedKey`: the app does not work these out, so it must not treat it as a solved alert);
                 // the document id alone keeps each alert from being told twice
-                link: '/dinero', read: false, createdAt: new Date(now), eventAt: event !== null ? new Date(event) : null,
+                link: '/recordatorios', read: false, createdAt: new Date(now), eventAt: event !== null ? new Date(event) : null,
               },
             }])
           } catch (e: any) {

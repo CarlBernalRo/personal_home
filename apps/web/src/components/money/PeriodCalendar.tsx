@@ -124,7 +124,7 @@ export function PeriodCalendar({ bounds, entries, items, activeDay, onPickDay }:
                 <span className="truncate font-display text-sm font-bold capitalize text-t1">{m.label}</span>
                 <span className="whitespace-nowrap text-[11px] text-t3">del {m.from} al {m.to}</span>
               </span>
-              {m.out > 0 && <span className="whitespace-nowrap font-display text-xs font-bold tabular-nums text-t2 max-sm:hidden">−{shortCOP(m.out)}</span>}
+              {m.out > 0 && <span className="whitespace-nowrap font-sans text-xs font-bold tabular-nums text-t2 max-sm:hidden">−{shortCOP(m.out)}</span>}
             </div>
           )
         })}
@@ -177,7 +177,7 @@ export function PeriodCalendar({ bounds, entries, items, activeDay, onPickDay }:
                       </span>
                       {x && x.count > 1 && <span className="text-[10px] font-semibold text-t3 max-sm:hidden">{x.count}</span>}
                     </span>
-                    <span className="mt-auto truncate font-display text-[10px] font-bold tabular-nums sm:text-[12px]">
+                    <span className="mt-auto truncate font-sans text-[10px] font-bold tabular-nums sm:text-[12px]">
                       {x?.out ? <span className={ahead && x.due ? 'text-warn' : 'text-t1'}><span className="max-sm:hidden">−{shortCOP(x.out)}</span><span className="sm:hidden">{tinyCOP(x.out)}</span></span> : x?.inn ? <span className="text-pos"><span className="max-sm:hidden">+{shortCOP(x.inn)}</span><span className="sm:hidden">+{tinyCOP(x.inn)}</span></span> : null}
                     </span>
                     {x && (
@@ -189,7 +189,7 @@ export function PeriodCalendar({ bounds, entries, items, activeDay, onPickDay }:
                 )
               })}
               <span className="flex flex-col items-end justify-center rounded-xl bg-s2 px-1.5 text-right max-sm:hidden">
-                <span className="whitespace-nowrap font-display text-[12px] font-bold tabular-nums text-t1">{weekOut ? `−${shortCOP(weekOut)}` : '—'}</span>
+                <span className="whitespace-nowrap font-sans text-[12px] font-bold tabular-nums text-t1">{weekOut ? `−${shortCOP(weekOut)}` : '—'}</span>
                 <span className="text-[10px] text-t3">{format(week[0], 'd MMM', { locale: es }).replace('.', '')}</span>
               </span>
             </div>

@@ -102,6 +102,10 @@ O todo junto: `firebase deploy`.
 
 > Cloud Functions no se puede desplegar en el plan gratuito (Spark) de Firebase — hay que subir a Blaze desde la consola del proyecto primero. El resto (hosting, rules, indexes) funciona en el plan gratuito.
 
+## Diseño
+
+La app usa el sistema de diseño "Fiesta" (tema claro y oscuro), documentado en [apps/web/design-system/MASTER.md](apps/web/design-system/MASTER.md). Qué cambió con el rediseño de diciembre de 2026, las ramas y cómo volver al diseño anterior (rama `diseno-anterior`): [docs/rediseno.md](docs/rediseno.md).
+
 ## Módulos de la app
 
 1. **Login** — Google Auth, restringido por whitelist (`allowedUsers`)

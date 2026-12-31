@@ -1131,7 +1131,7 @@ export default function HouseholdPage() {
           <button type="button" onClick={() => handleToggleArchive(activeId as string, false)} className="font-semibold text-brand-300 hover:text-brand-200 whitespace-nowrap">Reactivar</button>
         </div>
       )}
-      <h1 className="font-display text-2xl font-bold text-t1 break-words">{household.name as string}</h1>
+      <h1 className="font-display text-xl font-bold text-t1 break-words">{household.name as string}</h1>
       <p className="hidden lg:block text-sm text-t3 mt-1">Quién le debe a quién y por qué: gastos que se dividen, abonos y cruces.</p>
     </div>
   )
@@ -1338,9 +1338,9 @@ export default function HouseholdPage() {
           <div className={clsx('min-w-0 flex flex-col gap-5 lg:flex-1 lg:min-h-0', mobileView === 'personas' && !selectedDebt && 'max-lg:hidden')}>
             <div className="max-lg:hidden flex flex-wrap items-center justify-between gap-3 flex-shrink-0">
               {!selectedDebt ? (
-                <h2 className="font-display text-base font-semibold text-t1">Historial del grupo</h2>
+                <h2 className="font-display text-sm font-semibold text-t1">Historial del grupo</h2>
               ) : (
-                <h2 className="font-display text-base font-semibold text-t1">Detalle de la deuda</h2>
+                <h2 className="font-display text-sm font-semibold text-t1">Detalle de la deuda</h2>
               )}
 
               <div className="flex items-center gap-2">{toolsOf(false)}</div>

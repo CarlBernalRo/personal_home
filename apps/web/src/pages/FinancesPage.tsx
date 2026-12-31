@@ -261,7 +261,7 @@ export default function FinancesPage() {
       <div className={clsx('space-y-5', sections.only('cuentas'))}>
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div className="max-lg:hidden">
-            <h1 className="text-2xl text-t1">Finanzas</h1>
+            <h1 className="font-display text-xl font-bold text-t1">Finanzas</h1>
             <p className="mt-1 text-sm text-t2">Dónde está tu dinero: cuentas, traslados entre ellas y metas.</p>
           </div>
           <div className="flex items-center gap-2">
@@ -274,7 +274,7 @@ export default function FinancesPage() {
           <span className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-on/10" aria-hidden="true" />
           <p className="relative text-sm font-semibold text-on/85">Dinero en tus cuentas</p>
           {loadingAcc ? <Skeleton className="relative mt-2 h-10 w-56" /> : (
-            <p className="relative font-display text-4xl font-bold tabular-nums sm:text-5xl">
+            <p className="relative font-display text-3xl font-bold tabular-nums sm:text-4xl">
               <AnimatedNumber value={totalBalance} format={cop} sensitive={false} fromZero duration={900} />
             </p>
           )}
@@ -300,7 +300,7 @@ export default function FinancesPage() {
 
         {/* The wallet: each account as a card; tapping one opens its movements in Mi dinero */}
         <section aria-labelledby="fin-cuentas">
-          <h2 id="fin-cuentas" className="mb-3 text-base font-display text-t1">Tus cuentas</h2>
+          <h2 id="fin-cuentas" className="mb-3 text-sm font-display text-t1">Tus cuentas</h2>
           {loadingAcc ? (
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-[136px] rounded-2xl" />)}</div>
           ) : accounts.length === 0 ? (
@@ -336,7 +336,7 @@ export default function FinancesPage() {
                         <span className={clsx('block text-[11px] font-semibold', pocket ? 'text-t2' : 'text-on/80')}>
                           {pocket ? `Cuenta hija${parentName ? ` de ${parentName}` : ''}` : (typeInfo?.label ?? acc.type)}{acc.isDefault ? ' · por defecto' : ''}
                         </span>
-                        <span className="block font-display text-2xl font-bold tabular-nums">
+                        <span className="block font-sans text-lg font-bold tabular-nums">
                           {pocket ? (acc.balance < 0 ? `Te deben ${cop(-(acc.balance as number))}` : acc.balance > 0 ? cop(acc.balance as number) : 'En cero') : cop(acc.balance as number)}
                         </span>
                         {kids.length > 0 && <span className="block text-[11px] text-on/80">Incluye {kids.length === 1 ? 'su cuenta hija' : `sus ${kids.length} cuentas hijas`}</span>}

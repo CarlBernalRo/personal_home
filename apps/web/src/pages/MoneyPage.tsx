@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { createPortal } from 'react-dom'
-import { format } from 'date-fns'
+import { format, startOfDay } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { clsx } from 'clsx'
 import {
@@ -35,7 +35,7 @@ import {
   deleteAccountAdjustment, getAccountAdjustments, getAccountTransfers, getAllFixedExpensePayments, getFixedExpenses, materializeAutoPayments, updateFixedExpense,
 } from '@/lib/firestore'
 import {
-  ADJUSTMENT_CAUSES, PERSONAL_CATEGORIES, formatCOP, formatReminderTime, reminderDates, moveReminderDate, moveReminderSeries, moveSeriesDay, type Reminder, entryKey, indexPayments, isPaused, monthBounds, monthKey, periodEntries, planAutoPayments, settingsFor, shiftMonth, withAutoPayments,
+  ADJUSTMENT_CAUSES, PERSONAL_CATEGORIES, formatCOP, moveSeriesDay, entryKey, indexPayments, isPaused, monthBounds, monthKey, periodEntries, planAutoPayments, settingsFor, shiftMonth, withAutoPayments,
   type DueOverride, type MonthEntry,
 } from '@/shared'
 import { SalaryPanel } from '@/components/salary/SalaryPanel'
@@ -57,9 +57,7 @@ import { IncomeFormModal } from '@/components/money/IncomeFormModal'
 import { SpendDetailModal } from '@/components/money/SpendDetailModal'
 import { MovementDetailModal } from '@/components/money/MovementDetailModal'
 import { SharedFixedModal } from '@/components/money/SharedFixedModal'
-import { ReminderDetailModal, ReminderFormModal } from '@/components/money/ReminderModals'
 import { syncFixedHouseholdShares } from '@/lib/fixedHousehold'
-import { saveReminderMove, subscribeReminders } from '@/lib/reminders'
 import { Avatar } from '@/components/ui/Avatar'
 import { useFamily } from '@/hooks/useFamily'
 import { useDisplayName } from '@/hooks/useDisplayName'
@@ -101,11 +99,6 @@ export default function MoneyPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, familyKey])
   const [sharedSel, setSharedSel] = useState<TimelineEntry | null>(null)
-  // reminders: mine and the ones family members share with me (live)
-  const [reminders, setReminders] = useState<Reminder[]>([])
-  useEffect(() => { if (user) return subscribeReminders(user.uid, setReminders) }, [user])
-  const [reminderForm, setReminderForm] = useState<{ editing: Reminder | null } | null>(null)
-  const [reminderSel, setReminderSel] = useState<{ reminder: Reminder; date: string } | null>(null)
 
   // ── Fixed expenses and their payments ───────────────────────────────────────
   const [expenses, setExpenses] = useState<any[]>([])
@@ -236,7 +229,8 @@ export default function MoneyPage() {
     if (wanted === 'gasto') setSpendForm({ editing: null })
     else if (wanted === 'ingreso') setIncomeOpen(true)
     else if (wanted === 'programar') setProgramming({ editing: null })
-    else if (wanted === 'recordatorio') setReminderForm({ editing: null })
+    // reminders have their own section now: old links still land on its form
+    else if (wanted === 'recordatorio') { navigate('/recordatorios?nuevo=1', { replace: true }); return }
     else if (wanted === 'traslado') setTransferOpen(true)
     else if (wanted === 'familia') setFamilyTransferOpen(true)
     else if (wanted === 'descuadre') setAdjustOpen(true)
@@ -362,20 +356,9 @@ export default function MoneyPage() {
         onDelete: () => undoAdjustment(j.id, j.difference),
       })
     }
-    // each date of a reminder that falls in the period (a shared one carries its owner's face)
-    for (const r of reminders) {
-      const owner = user && r.userId !== user.uid ? { uid: r.userId, name: r.ownerName || 'Familiar', photo: r.ownerPhoto } : undefined
-      for (const k of reminderDates(r, bounds.start, bounds.end)) {
-        const [yy, mo, dd] = k.split('-').map(Number)
-        out.push({
-          id: `rem|${r.id}|${k}`, kind: 'reminder', date: new Date(yy, mo - 1, dd, 12), concept: r.title, amount: 0, owner,
-          sub: `${r.time ? `${formatReminderTime(r.time)} · ` : ''}${r.every ? 'Recordatorio que se repite' : 'Recordatorio'}`, notes: r.notes, done: !!r.done[k],
-        })
-      }
-    }
     return out
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reminders, salary.salaries, salary.allExtras, salary.movesMoney, salary.personal, salary.budgets, household.abonos, householdList, transfers, adjustments, bounds])
+  }, [salary.salaries, salary.allExtras, salary.movesMoney, salary.personal, salary.budgets, household.abonos, householdList, transfers, adjustments, bounds])
 
   const cashSpends = useMemo(
     () => salary.personal.flatMap((e) => {
@@ -430,28 +413,6 @@ export default function MoneyPage() {
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shared, familyKey, people])
-  // the calendar month's reminders (the calendar shows calendar months, not pay periods)
-  const calendarReminders = useMemo(() => {
-    const [cy, cm] = month.split('-').map(Number)
-    const start = new Date(cy, cm - 1, 1)
-    const end = new Date(cy, cm, 1)
-    return reminders.flatMap((r) => {
-      const theirs = !!user && r.userId !== user.uid
-      if (!wantPerson(theirs ? r.userId : 'me')) return []
-      return reminderDates(r, start, end).map((k) => ({
-        key: `rem|${r.id}|${k}`, day: Number(k.slice(8)), title: r.time ? `${formatReminderTime(r.time)} · ${r.title}` : r.title, done: !!r.done[k],
-        owner: theirs ? { name: r.ownerName || 'Familiar', photo: r.ownerPhoto } : undefined,
-        date: k,
-        moved: Object.values(r.moved ?? {}).includes(k),
-        // only its owner can move it, and a date already done stays where it was done
-        every: r.every,
-        onMove: theirs || r.done[k] ? undefined : (to: string | null, scope?: 'one' | 'all') => handleReminderMove(r, k, to, scope),
-        datesIn: (s: Date, e: Date, to?: string | null, scope?: 'one' | 'all') => reminderDates(to === undefined ? r : { ...r, ...(scope === 'all' && to ? moveReminderSeries(r, k, to) : moveReminderDate(r, k, to)) }, s, e),
-        onOpen: () => setReminderSel({ reminder: r, date: k }),
-      }))
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reminders, month, people, user])
   const entries: TimelineEntry[] = [...rows
     .filter(() => wantPerson('me'))
     .filter(() => wantKind('fixed') && categories.length === 0)
@@ -504,20 +465,6 @@ export default function MoneyPage() {
     .filter((c) => c.count > 0 || categories.includes(c.value))
 
   // ── Calendar: moving a fixed expense's date ────────────────────────────────
-  async function handleReminderMove(r: Reminder, from: string, to: string | null, scope?: 'one' | 'all') {
-    const change = scope === 'all' && to ? moveReminderSeries(r, from, to) : moveReminderDate(r, from, to)
-    if (!change) {
-      if (to && to !== from) showToast('Ese recordatorio ya cae ese día', 'error')
-      return
-    }
-    try {
-      await saveReminderMove(r.id, change)
-      showToast(to ? 'Fecha movida' : 'Fecha restablecida', 'edit')
-    } catch (err) {
-      showToast('Error al mover la fecha', 'error')
-      throw err
-    }
-  }
 
   async function handleMove(fe: any, occMonth: string, target: DueOverride | null, scope?: 'one' | 'all') {
     if (scope === 'all' && target) {
@@ -567,6 +514,16 @@ export default function MoneyPage() {
   }
 
   const loading = loadingFixed || salary.loading || !salary.accountsLoaded || household.loading
+  // ?dia=yyyy-mm-dd (from a day picked in Inicio): the list goes to that day and the calendar marks it
+  const dayParam = params.get('dia')
+  useEffect(() => {
+    if (!dayParam || loading) return
+    const d = new Date(dayParam + 'T00:00:00')
+    if (Number.isNaN(d.getTime())) return
+    const k = startOfDay(d).getTime()
+    setListTab('days'); pickedAt.current = Date.now(); setVisibleDay(k); setFocusDay((f) => ({ day: k, n: (f?.n ?? 0) + 1 }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dayParam, loading])
   // a notice's "Pagar" opens that very payment (?pagar=expenseId|month); if it is no longer owed, the list of what is
   const payParam = params.get('pagar')
   useEffect(() => {
@@ -601,7 +558,7 @@ export default function MoneyPage() {
     { label: 'Gasto adicional', hint: 'Almuerzo, compras, salidas…', icon: ShoppingBag, color: flowKind('additional').color, onClick: () => setSpendForm({ editing: null }) },
     { label: 'Ingreso', hint: 'Bono, venta, trabajo extra…', icon: Banknote, color: flowKind('income').color, onClick: () => setIncomeOpen(true) },
     { label: 'Programar un pago', hint: 'Un pago único en una fecha', icon: CalendarPlus, color: flowKind('fixed').color, onClick: () => setProgramming({ editing: null }) },
-    { label: 'Recordatorio', hint: 'Algo que hacer en una fecha, sin dinero', icon: Bell, color: '#cbd5e1', onClick: () => setReminderForm({ editing: null }) },
+    { label: 'Recordatorio', hint: 'Algo que hacer en una fecha, sin dinero', icon: Bell, color: '#cbd5e1', onClick: () => navigate('/recordatorios?nuevo=1') },
     ...(family && family.members.length > 1 ? [{ label: 'Transferir a un familiar', hint: 'Le llega para confirmarla como ingreso', icon: Heart, color: '#fb7185', onClick: () => setFamilyTransferOpen(true) }] : []),
     ...(salary.accounts.length > 0 ? [{ label: 'Descuadre', hint: 'Cuadrar una cuenta con lo que dice el banco', icon: Scale, color: flowKind('adjustment').color, onClick: () => setAdjustOpen(true) }] : []),
     ...(salary.accounts.length > 1 ? [{ label: 'Traslado entre cuentas', hint: 'Mover dinero de una cuenta a otra', icon: ArrowLeftRight, color: flowKind('transfer').color, onClick: () => setTransferOpen(true) }] : []),
@@ -642,12 +599,12 @@ export default function MoneyPage() {
       />
 
       {/* Title, period and view on one line: the period is the subject of everything below */}
-      <header className={clsx('flex flex-col gap-3 flex-shrink-0 lg:flex-row lg:items-end lg:justify-between', sections.only('movimientos'))}>
+      <header className={clsx('flex flex-col gap-3 flex-shrink-0 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center', sections.only('movimientos'))}>
         <div className="max-lg:hidden">
-          <h1 className="font-display text-2xl font-bold text-t1">Mi dinero</h1>
-          <p className="mt-1 text-sm text-t2">Lo que entró y salió en el período: a la izquierda día por día, a la derecha en el calendario.</p>
+          <h1 className="font-display text-xl font-bold text-t1">Mi dinero</h1>
+          <p className="mt-1 text-sm text-t2">Lo que entró y salió en el período: a la izquierda en el calendario, a la derecha día por día.</p>
         </div>
-        <div className="flex flex-wrap items-center justify-center gap-3 flex-shrink-0 sm:flex-nowrap lg:justify-end">
+        <div className="flex flex-wrap items-center justify-center gap-3 flex-shrink-0 sm:flex-nowrap lg:contents">
           <div className="flex gap-1 p-1 basis-full justify-center sm:basis-auto sm:justify-self-start bg-s1 border border-line rounded-full text-xs lg:hidden" role="group" aria-label="Vista">
             {([['list', 'Lista', List], ['calendar', 'Calendario', CalendarDays]] as const).map(([id, label, Icon]) => (
               <button
@@ -663,14 +620,14 @@ export default function MoneyPage() {
           </div>
 
           {view !== 'config' ? (
-            <div className="flex items-center justify-center gap-1.5">
-              <button onClick={() => setMonth(shiftMonth(month, -1))} className="p-2 rounded-lg bg-s2 border border-white/10 hover:bg-white/10 transition" aria-label="Período anterior">
-                <ChevronLeft size={16} />
+            <div className="flex items-center justify-center gap-2 rounded-full border border-line bg-s1 px-1.5 py-1 shadow-card lg:justify-self-center">
+              <button onClick={() => setMonth(shiftMonth(month, -1))} className="rounded-full p-2 text-t1 transition hover:bg-acc/10 hover:text-acc-fg" aria-label="Período anterior">
+                <ChevronLeft size={18} />
               </button>
-              <span className="min-w-[150px] text-center">
-                <span className="block text-sm font-semibold capitalize">{monthLabel}</span>
+              <span className="min-w-[180px] text-center">
+                <span className="block font-display text-[15px] font-bold capitalize text-t1">{monthLabel}</span>
                 {bounds.period && (
-                  <span className="block text-[10px] text-t2">
+                  <span className="block text-xs text-t2">
                     {format(bounds.start, 'd MMM', { locale: es })} al {format(new Date(bounds.end.getTime() - 86_400_000), 'd MMM', { locale: es })}
                   </span>
                 )}
@@ -680,13 +637,13 @@ export default function MoneyPage() {
                   </button>
                 )}
               </span>
-              <button onClick={() => setMonth(shiftMonth(month, 1))} className="p-2 rounded-lg bg-s2 border border-white/10 hover:bg-white/10 transition" aria-label="Período siguiente">
-                <ChevronRight size={16} />
+              <button onClick={() => setMonth(shiftMonth(month, 1))} className="rounded-full p-2 text-t1 transition hover:bg-acc/10 hover:text-acc-fg" aria-label="Período siguiente">
+                <ChevronRight size={18} />
               </button>
             </div>
           ) : <span className="hidden sm:block" />}
 
-          <div className="flex items-center gap-2 sm:justify-self-end">
+          <div className="flex items-center gap-2 lg:justify-self-end">
             <button
               type="button"
               onClick={() => setView(view === 'config' ? 'list' : 'config')}
@@ -708,11 +665,11 @@ export default function MoneyPage() {
         {loading ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" aria-hidden="true">
             {[0, 1, 2, 3, 4].map((i) => (
-              <div key={i} className="flex h-[88px] flex-col justify-between rounded-2xl border border-line bg-s1 px-4 pb-3 pt-4 shadow-card">
+              <div key={i} className="flex h-[76px] flex-col justify-between rounded-2xl border border-line bg-s1 px-4 py-3 shadow-card">
                 <Skeleton className="h-3 w-20" /><Skeleton className="h-5 w-24" />
               </div>
             ))}
-            <div className="col-span-2 h-[88px] rounded-2xl opacity-60 max-sm:order-first sm:col-span-1" style={{ background: 'var(--grad-hero)' }} />
+            <div className="col-span-2 h-[76px] rounded-2xl opacity-60 max-sm:order-first sm:col-span-1" style={{ background: 'var(--grad-hero)' }} />
           </div>
         ) : (
           <ul className="stagger grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
@@ -726,14 +683,14 @@ export default function MoneyPage() {
                     onClick={() => { setKinds(on ? [] : [r.kind]); if (!on) sections.open('movimientos') }}
                     aria-pressed={on}
                     title={on ? 'Ver todos los movimientos' : `Ver solo ${r.label.toLowerCase()}`}
-                    className={clsx('lift relative flex h-full w-full flex-col justify-between gap-2 overflow-hidden rounded-2xl border bg-s1 px-4 pb-3 pt-4 text-left shadow-card', on ? 'border-acc ring-2 ring-acc/40' : 'border-line hover:border-acc/50')}
+                    className={clsx('lift relative flex h-full w-full flex-col justify-between gap-1.5 overflow-hidden rounded-2xl border bg-s1 px-4 py-3 text-left shadow-card', on ? 'border-acc ring-2 ring-acc/40' : 'border-line hover:border-acc/50')}
                   >
                     <span className="absolute inset-x-0 top-0 h-1" style={{ backgroundColor: k.color }} aria-hidden="true" />
                     <span className="flex items-center gap-2 text-xs font-semibold text-t2">
                       <k.icon size={14} style={{ color: k.color }} aria-hidden="true" /> {r.label}
                     </span>
                     <span>
-                      <span className={clsx('block font-display text-lg font-bold tabular-nums', r.sign === '+' ? 'text-pos' : 'text-t1')}>{r.sign}{formatCOP(r.value)}</span>
+                      <span className={clsx('block font-sans text-lg font-bold tabular-nums', r.sign === '+' ? 'text-pos' : 'text-t1')}>{r.sign}{formatCOP(r.value)}</span>
                       {r.hint && <span className="block text-[11px] font-semibold text-warn">{r.hint}</span>}
                     </span>
                   </button>
@@ -741,10 +698,10 @@ export default function MoneyPage() {
               )
             })}
             <li className="col-span-2 max-sm:order-first sm:col-span-1">
-              <div className="flex h-full flex-col justify-between gap-2 rounded-2xl px-4 pb-3 pt-4 text-on shadow-card" style={{ background: 'var(--grad-hero)' }}>
+              <div className="flex h-full flex-col justify-between gap-1.5 rounded-2xl px-4 py-3 text-on shadow-card" style={{ background: 'var(--grad-hero)' }}>
                 <span className="text-xs font-semibold text-on/85">Neto del período</span>
                 <span>
-                  <span className="block font-display text-2xl font-bold tabular-nums">{net < 0 ? '−' : '+'}<AnimatedNumber value={Math.abs(net)} format={formatCOP} sensitive={false} fromZero duration={900} /></span>
+                  <span className="block font-display text-xl font-bold tabular-nums">{net < 0 ? '−' : '+'}<AnimatedNumber value={Math.abs(net)} format={formatCOP} sensitive={false} fromZero duration={900} /></span>
                   <span className="block text-[11px] text-on/80">Entró menos salió de tus cuentas</span>
                 </span>
               </div>
@@ -780,11 +737,11 @@ export default function MoneyPage() {
         {/* the filters act on both halves */}
         <div className="flex-shrink-0">
           {loading ? (
-            <div className="flex flex-wrap gap-2" aria-hidden="true">
-              {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-9 w-24" />)}
+            <div className="flex flex-wrap justify-center gap-2.5" aria-hidden="true">
+              {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-10 w-28 rounded-full" />)}
             </div>
           ) : (
-              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtros">
+              <div className="flex flex-wrap items-center justify-center gap-2.5" role="group" aria-label="Filtros">
                 {family && user && others.length > 0 && (
                   <MultiSelect
                     label="Personas"
@@ -824,33 +781,31 @@ export default function MoneyPage() {
                   options={progressParts.map((p) => ({ value: p.key, label: p.label, color: p.color, count: p.count }))}
                 />
                 {filtering && (
-                  <button type="button" onClick={clearFilters} className="ml-auto inline-flex items-center gap-1 text-[11px] font-semibold text-brand-300 hover:text-brand-200 transition">
-                    <X size={11} aria-hidden="true" /> Quitar filtros
+                  <button type="button" onClick={clearFilters} className="inline-flex items-center gap-1 rounded-full px-3 py-2 text-xs font-semibold text-acc-fg transition hover:bg-acc/10">
+                    <X size={13} aria-hidden="true" /> Quitar filtros
                   </button>
                 )}
               </div>
           )}
         </div>
 
-        {/* one period, two ways to read it: day by day on the left, the whole month at a glance on the right */}
+        {/* one period, two ways to read it: the whole month at a glance on the left, day by day on the right */}
         <div className="grid gap-4 lg:flex-1 lg:min-h-0 lg:grid-cols-2">
           {(wide || view === 'list') && (
             <div className={clsx('min-w-0 flex flex-col lg:min-h-0', framed)}>
               <div className={clsx('flex flex-shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3', !occTab && 'max-lg:hidden')}>
                 <div role="tablist" aria-label="Movimientos" className="flex items-center gap-2">
                   <button type="button" role="tab" aria-selected={tabNow === 'days'} onClick={() => setListTab('days')}
-                    className={clsx('rounded-full px-3.5 py-1.5 font-display text-sm font-bold transition', tabNow === 'days' ? 'bg-acc text-on' : 'text-t2 hover:text-t1')}>
+                    className={clsx('rounded-full px-3 py-1 font-display text-[13px] font-bold transition', tabNow === 'days' ? 'bg-acc text-on' : 'text-t2 hover:text-t1')}>
                     Día por día
                   </button>
                   {occTab && (
                     // dashed amber like the occasionals themselves, with a "+": this is where they get registered
                     <button type="button" role="tab" aria-selected={tabNow === 'occasional'} onClick={() => { setListTab('occasional'); setOccSeen(true) }}
                       title="Gastos sin fecha ni valor fijo: regístralos aquí cuando pasen"
-                      className={clsx('relative inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1 font-display text-sm font-bold transition',
+                      className={clsx('relative inline-flex items-center gap-1.5 rounded-full border-2 px-2.5 py-0.5 font-display text-[13px] font-bold transition',
                         tabNow === 'occasional' ? 'border-solid border-warn bg-warn/20 text-warn shadow-[0_0_16px_-4px_rgb(var(--warn)/0.7)]' : 'border-dashed border-warn/70 bg-warn/10 text-warn hover:bg-warn/20')}>
-                      <PlusCircle size={15} aria-hidden="true" /> Ocasionales
-                      <span className={clsx('rounded-full px-1.5 font-sans text-[10px]', tabNow === 'occasional' ? 'bg-warn/30' : 'bg-warn/20')}>{occCount}</span>
-                      {!occSeen && tabNow !== 'occasional' && (
+                      <PlusCircle size={15} aria-hidden="true" /> Ocasionales                      {!occSeen && tabNow !== 'occasional' && (
                         <span className="absolute -right-1 -top-1 flex h-3 w-3" aria-hidden="true">
                           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-warn opacity-70" />
                           <span className="relative inline-flex h-3 w-3 rounded-full bg-warn" />
@@ -879,12 +834,7 @@ export default function MoneyPage() {
                 items={items}
                 showBudgets={showBudgets}
                 onSelect={(e) => (e.owner ? openShared(e) : setPayEntry(e))}
-                onOpenItem={(f) => {
-                  if (f.kind !== 'reminder') { setDetail(f); return }
-                  const [, id, k] = f.id.split('|')
-                  const r = reminders.find((x) => x.id === id)
-                  if (r) setReminderSel({ reminder: r, date: k })
-                }}
+                onOpenItem={(f) => setDetail(f)}
                 periods={salary.periods}
                 extras={salary.extras}
                 variable={salary.variable}
@@ -900,11 +850,11 @@ export default function MoneyPage() {
           )}
 
           {(wide || view === 'calendar') && (
-            <div className={clsx('min-w-0 flex flex-col lg:min-h-0', framed)}>
+            <div className={clsx('min-w-0 flex flex-col lg:order-first lg:min-h-0', framed)}>
               {(
                 <div className="flex flex-shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
                   <div>
-                    <h2 className="font-display text-base font-bold text-t1">{mode === 'period' ? 'El período en el calendario' : 'El mes completo'}</h2>
+                    <h2 className="font-display text-sm font-bold text-t1">{mode === 'period' ? 'El período en el calendario' : 'El mes completo'}</h2>
                     <p className="text-[11px] text-t3">{mode === 'period' ? 'Toca un día para verlo en la lista' : 'Arrastra un pago para cambiarle la fecha'}</p>
                   </div>
                   <div className="flex gap-1 rounded-full border border-line bg-s1 p-1 text-[11px]" role="group" aria-label="Calendario">
@@ -927,7 +877,7 @@ export default function MoneyPage() {
                     onPickDay={(day) => { setListTab('days'); pickedAt.current = Date.now(); setVisibleDay(day); setFocusDay((f) => ({ day, n: (f?.n ?? 0) + 1 })); if (!wide) setView('list') }}
                   /></div>
                 ) : (
-                  <div key="month" className="swap-in"><FixedCalendar month={month} expenses={wantPerson('me') ? expenses : []} paymentIndex={paymentIndex} onSelect={setPayEntry} onMove={handleMove} variable={wantPerson('me') ? salary.variable : undefined} cashSpends={wantPerson('me') ? cashSpends : undefined} additional={wantPerson('me') ? calendarAdditional : undefined} onOpenSpend={setSpendDetail} onMoveSpend={handleSpendMove} shared={sharedGroups} onSelectShared={openShared} reminders={calendarReminders} periods={salary.periods} /></div>
+                  <div key="month" className="swap-in"><FixedCalendar month={month} expenses={wantPerson('me') ? expenses : []} paymentIndex={paymentIndex} onSelect={setPayEntry} onMove={handleMove} variable={wantPerson('me') ? salary.variable : undefined} cashSpends={wantPerson('me') ? cashSpends : undefined} additional={wantPerson('me') ? calendarAdditional : undefined} onOpenSpend={setSpendDetail} onMoveSpend={handleSpendMove} shared={sharedGroups} onSelectShared={openShared} periods={salary.periods} /></div>
                 )}
               </CurvedScrollContainer>
             </div>
@@ -954,7 +904,7 @@ export default function MoneyPage() {
                           <span className="block text-[11px] text-t2">{r.due ? `vence el ${format(r.due, "d 'de' MMMM", { locale: es })}` : 'sin fecha'}</span>
                         </span>
                         <span className="flex flex-shrink-0 flex-col items-end gap-1">
-                          <span className="font-display text-sm font-bold tabular-nums text-t1">{formatCOP(r.total)}</span>
+                          <span className="font-sans text-sm font-bold tabular-nums text-t1">{formatCOP(r.total)}</span>
                           <span className={clsx('rounded-full border px-2 py-0.5 text-[10px] font-bold', STATUS_META[sk].chip)}>{STATUS_META[sk].label}</span>
                         </span>
                       </button>
@@ -984,8 +934,6 @@ export default function MoneyPage() {
           return null
         })()}
       </Modal>
-      <ReminderFormModal open={!!reminderForm} onClose={() => setReminderForm(null)} editing={reminderForm?.editing ?? null} family={family} />
-      <ReminderDetailModal item={reminderSel} onClose={() => setReminderSel(null)} onEdit={(r) => setReminderForm({ editing: r })} family={family} />
       <SharedFixedModal entry={sharedSel} onClose={() => setSharedSel(null)} />
       <MovementDetailModal item={detail} onClose={() => setDetail(null)} accounts={salary.accounts} />
       <FixedPaymentModal

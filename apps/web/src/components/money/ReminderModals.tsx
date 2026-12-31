@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { FactGrid, PaymentHero } from '@/components/ui/PaymentDetail'
-import { Repeat, UserRound, Users } from 'lucide-react'
+import { Clock, Repeat, UserRound, Users } from 'lucide-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { clsx } from 'clsx'
@@ -8,6 +8,7 @@ import { Bell, Check, Pencil, RotateCcw, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { Input } from '@/components/ui/Input'
+import { TimePicker } from '@/components/ui/TimePicker'
 import { Avatar } from '@/components/ui/Avatar'
 import { ChipSelect } from '@/components/ui/ChipSelect'
 import { IconActionButton } from '@/components/ui/IconActionButton'
@@ -93,13 +94,7 @@ export function ReminderFormModal({ open, onClose, editing, family }: { open: bo
               options={REMINDER_REPEATS.filter((r) => r.value > 0).map((r) => ({ value: String(r.value), label: r.label }))} />
           </div>
         </div>
-        <div className="space-y-1.5">
-          <div className="flex items-end gap-2">
-            <div className="flex-1"><Input label="Hora (opcional)" type="time" value={time} onChange={(e) => changeTime(e.target.value)} /></div>
-            {time && <Button type="button" variant="secondary" onClick={() => changeTime('')}>Sin hora</Button>}
-          </div>
-          {time && <p className="text-[11px] text-t2">A las {formatReminderTime(time)}, hora de Colombia.</p>}
-        </div>
+        <TimePicker label="Hora (opcional)" value={time} onChange={changeTime} />
         <div className="space-y-1.5">
           <p className="text-xs font-semibold text-t2">¿Cuándo te avisamos? <span className="font-normal text-t2">(puedes elegir varios)</span></p>
           <div className="flex flex-wrap gap-2">
@@ -182,6 +177,7 @@ export function ReminderDetailModal({ item, onClose, onEdit, family }: { item: {
           caption={<span className="inline-block first-letter:uppercase">{done ? `Lo marcó hecho ${done.by === user.uid ? 'tú' : done.name} el ${format(new Date(done.at), "d 'de' MMMM", { locale: es })}` : format(fromDayKey(date), 'EEEE yyyy', { locale: es })}</span>}
         />
         <FactGrid facts={[
+          { label: 'Hora', value: r.time ? `${formatReminderTime(r.time)}, hora de Colombia` : 'Sin hora: es para todo el día', icon: <Clock size={17} /> },
           { label: 'Se repite', value: repeat, icon: <Repeat size={17} /> },
           { label: 'Avisos', value: reminderAlerts(r).map((a) => REMINDER_ALERTS.find((x) => x.id === a)?.label).filter(Boolean).join(' · ') || 'Sin avisos', icon: <Bell size={17} /> },
           !mine && { label: 'De', value: <span className="inline-flex items-center gap-2"><Avatar name={r.ownerName} photoURL={r.ownerPhoto} size={18} /> {r.ownerName}</span>, icon: <UserRound size={17} /> },

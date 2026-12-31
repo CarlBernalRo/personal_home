@@ -28,7 +28,7 @@ export function SettleHero({ plan, nameOf, photoOf, me, movements, total, progre
           <div className="flex items-center gap-3">
             <CheckCircle2 size={34} aria-hidden="true" />
             <div>
-              <p className="font-display text-2xl font-bold">Están a paz y salvo</p>
+              <p className="font-display text-xl font-bold">Están a paz y salvo</p>
               <p className="text-sm text-on/85">Nadie le debe nada a nadie en este grupo.</p>
             </div>
           </div>
@@ -45,7 +45,7 @@ export function SettleHero({ plan, nameOf, photoOf, me, movements, total, progre
                   <span className="block text-sm font-semibold text-on/90">
                     {p.from === me ? `Le debes a ${label(p.to)}` : p.to === me ? `${label(p.from)} te debe` : `${label(p.from)} le debe a ${label(p.to)}`}
                   </span>
-                  <span className="block font-display text-3xl font-bold tabular-nums sm:text-4xl">{formatCOP(p.amount)}</span>
+                  <span className="block font-display text-2xl font-bold tabular-nums sm:text-3xl">{formatCOP(p.amount)}</span>
                 </span>
               </li>
             ))}

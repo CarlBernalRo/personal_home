@@ -331,7 +331,7 @@ export default function PendingMovementsPage() {
     <div className="mx-auto flex w-full max-w-[980px] flex-col gap-4 fade-in text-t1">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-t1 sm:text-3xl">Pendientes por confirmar</h1>
+          <h1 className="font-display text-xl font-bold text-t1">Pendientes por confirmar</h1>
           <p className="mt-1 text-sm text-t2" aria-live="polite">
             {loading && counts.total === 0 ? 'Cargando…' : counts.total > 0 ? `${counts.total} ${counts.total === 1 ? 'movimiento espera' : 'movimientos esperan'} tu confirmación. Nada de esto está registrado todavía.` : 'Estás al día: no hay nada por confirmar.'}
           </p>
@@ -370,7 +370,7 @@ export default function PendingMovementsPage() {
           <div className="flex items-center gap-4 px-6 py-6 text-on" style={{ background: 'var(--grad-hero)' }}>
             <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-on/20"><CheckCircle2 size={24} aria-hidden="true" /></span>
             <div>
-              <p className="font-display text-lg font-bold">Todo confirmado</p>
+              <p className="font-display text-base font-bold">Todo confirmado</p>
               <p className="text-sm text-on/85">Cuando registres algo desde Telegram o te llegue un pago del grupo, aparecerá aquí para que lo revises.</p>
             </div>
           </div>

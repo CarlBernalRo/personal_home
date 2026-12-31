@@ -14,6 +14,9 @@ const asReminder = (id: string, d: Record<string, any>): Reminder => ({
   title: d.title ?? '',
   notes: d.notes || undefined,
   date: d.date,
+  // the hour and the chosen alerts: without them here they were saved but read back as "no hour" and the default alerts
+  time: typeof d.time === 'string' && d.time ? d.time : undefined,
+  alerts: Array.isArray(d.alerts) ? d.alerts : undefined,
   every: d.every ?? 0,
   sharedWith: d.sharedWith ?? [],
   moved: d.moved ?? {},

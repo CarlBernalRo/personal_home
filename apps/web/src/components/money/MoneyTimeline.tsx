@@ -262,16 +262,25 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
   useEffect(() => {
     const ol = listRef.current
     if (!focusDay || !ol) return
+    // a picked day wins over the glide to today, even if that glide already started (a day linked from Inicio)
+    job.current?.(); job.current = null; landed.current = rangeKey
     const rows = [...ol.querySelectorAll<HTMLElement>('li[data-day]')]
     if (rows.length === 0) return
     const target = rows.reduce((best, r) => (Math.abs(Number(r.dataset.day) - focusDay.day) < Math.abs(Number(best.dataset.day) - focusDay.day) ? r : best))
     const pane = paneOf(ol)
     const margin = 16 // room for the highlight around the day
-    if (pane) pane.scrollTo({ top: pane.scrollTop + target.getBoundingClientRect().top - pane.getBoundingClientRect().top - margin, behavior: 'smooth' })
-    else target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    const aim = (behavior: ScrollBehavior) => {
+      if (!target.isConnected) return
+      if (pane) pane.scrollTo({ top: pane.scrollTop + target.getBoundingClientRect().top - pane.getBoundingClientRect().top - margin, behavior })
+      else target.scrollIntoView({ behavior, block: 'start' })
+    }
+    aim('smooth')
+    // the list may still be filling in around it: aim once more when it has settled, so the day ends on top
+    const again = window.setTimeout(() => aim('smooth'), 900)
     target.classList.add('day-flash')
-    const t = window.setTimeout(() => target.classList.remove('day-flash'), 1400)
-    return () => window.clearTimeout(t)
+    const t = window.setTimeout(() => target.classList.remove('day-flash'), 1800)
+    return () => { window.clearTimeout(t); window.clearTimeout(again) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusDay])
 
   // tell the calendar which day is on top while the list scrolls
@@ -355,7 +364,7 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
                     >
                       <span className="h-1.5 w-full" style={{ backgroundColor: isToday ? 'transparent' : nodeColor }} aria-hidden="true" />
                       <span className="mt-1 text-[11px] font-semibold first-letter:uppercase">{date ? format(date, 'EEE', { locale: es }).replace('.', '') : 'Sin'}</span>
-                      <span className="font-display text-2xl font-bold leading-none">{date ? date.getDate() : '·'}</span>
+                      <span className="font-display text-xl font-bold leading-none">{date ? date.getDate() : '·'}</span>
                       <span className="text-[11px] font-semibold">{date ? format(date, 'MMM', { locale: es }).replace('.', '') : 'día'}</span>
                     </div>
                   )
@@ -437,7 +446,7 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
                           {(payment as any)?.attachmentId && <AttachmentButton compact attachmentId={(payment as any).attachmentId} />}
                           <span className="flex flex-col items-end gap-1 text-right leading-tight">
                             {hasArrears && <span className="text-[11px] text-red-300">Total a pagar</span>}
-                            <span className={clsx('whitespace-nowrap font-display text-base font-bold tabular-nums', hasArrears ? 'text-red-200' : 'text-t1')}>
+                            <span className={clsx('whitespace-nowrap font-sans text-base font-bold tabular-nums', hasArrears ? 'text-red-200' : 'text-t1')}>
                               −{formatCOP(shown(entry))}
                             </span>
                             <span className={clsx('whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-bold', STATUS_META[sk].chip)}>
@@ -530,7 +539,7 @@ function FlowRow({ item, accounts, onOpen, tags }: { item: FlowItem; accounts: A
               {item.done ? <><Check size={12} aria-hidden="true" /> Hecho</> : 'Pendiente'}
             </span>
           ) : (
-            <span className={clsx('whitespace-nowrap font-display text-base font-bold tabular-nums', isTransfer || item.cash ? 'text-t3' : item.amount >= 0 ? 'text-pos' : 'text-t1')} title={item.cash ? 'En efectivo: no se suma ni se resta de tus cuentas' : undefined}>
+            <span className={clsx('whitespace-nowrap font-sans text-base font-bold tabular-nums', isTransfer || item.cash ? 'text-t3' : item.amount >= 0 ? 'text-pos' : 'text-t1')} title={item.cash ? 'En efectivo: no se suma ni se resta de tus cuentas' : undefined}>
               {isTransfer ? '' : item.amount >= 0 ? '+' : '−'}{formatCOP(Math.abs(item.amount))}
             </span>
           )}

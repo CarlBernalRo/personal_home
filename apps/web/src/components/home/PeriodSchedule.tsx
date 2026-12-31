@@ -103,7 +103,7 @@ export function PeriodSchedule({ data }: { data: DashboardData }) {
                   className={clsx('group flex w-full items-center gap-3 rounded-2xl py-2 pr-2 text-left transition', all.length && 'hover:bg-s2', expanded && 'bg-s2')}
                 >
                   <span className={clsx('w-10 flex-shrink-0 text-right leading-tight', future ? 'text-t3' : 'text-t1')}>
-                    <span className="block font-display text-base font-bold">{format(d.date, 'd')}</span>
+                    <span className="block font-display text-sm font-bold">{format(d.date, 'd')}</span>
                     <span className="block text-[10px] uppercase">{format(d.date, 'MMM', { locale: es }).replace('.', '')}</span>
                   </span>
                   {/* the stop on the spine */}
@@ -144,7 +144,7 @@ export function PeriodSchedule({ data }: { data: DashboardData }) {
                     )}
                   </span>
                   {all.length > 0 && (
-                    <span className={clsx('flex-shrink-0 text-right text-xs font-bold tabular-nums', net >= 0 ? 'text-pos' : 'text-t1')}>
+                    <span className={clsx('flex-shrink-0 whitespace-nowrap text-right text-xs font-bold tabular-nums', net >= 0 ? 'text-pos' : 'text-t1')}>
                       {net >= 0 ? '+' : '−'}{money(Math.abs(net)).replace('-', '')}
                     </span>
                   )}
@@ -160,7 +160,7 @@ export function PeriodSchedule({ data }: { data: DashboardData }) {
                           <span className="block truncate font-semibold text-t1">{i.label}</span>
                           <span className="block truncate text-[11px] text-t3">{[i.sub, i.state, i.note].filter(Boolean).join(' · ')}</span>
                         </span>
-                        <span className={clsx('flex-shrink-0 font-bold tabular-nums', t.track === 'income' ? 'text-pos' : 'text-t1')}>
+                        <span className={clsx('flex-shrink-0 whitespace-nowrap font-bold tabular-nums', t.track === 'income' ? 'text-pos' : 'text-t1')}>
                           {t.track === 'income' ? '+' : '−'}{money(i.amount)}
                         </span>
                       </li>
@@ -173,15 +173,15 @@ export function PeriodSchedule({ data }: { data: DashboardData }) {
         </ol>
       )}
 
-      <dl className="mt-auto grid grid-cols-3 gap-2 border-t border-line pt-3 text-center xl:grid-cols-1 xl:text-left">
+      <dl className="mt-auto grid grid-cols-1 gap-1.5 border-t border-line pt-3 sm:grid-cols-3 sm:gap-2 sm:text-center xl:grid-cols-1 xl:text-left">
         {[
           { k: 'Entró', v: came, cls: 'text-pos' },
           { k: 'Salió', v: went, cls: 'text-t1' },
           { k: 'Falta pagar', v: ahead, cls: 'text-warn' },
         ].map((x) => (
-          <div key={x.k} className="rounded-2xl bg-s2 px-2 py-2 xl:flex xl:items-baseline xl:justify-between xl:px-3">
+          <div key={x.k} className="flex items-baseline justify-between gap-2 rounded-2xl bg-s2 px-3 py-2 sm:block sm:px-2 xl:flex xl:px-3">
             <dt className="text-[11px] text-t3">{x.k}</dt>
-            <dd className={clsx('font-display text-sm font-bold tabular-nums', x.cls)}>{money(x.v)}</dd>
+            <dd className={clsx('whitespace-nowrap font-sans text-sm font-bold tabular-nums', x.cls)}>{money(x.v)}</dd>
           </div>
         ))}
       </dl>

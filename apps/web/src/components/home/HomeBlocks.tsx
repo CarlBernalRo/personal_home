@@ -4,7 +4,7 @@ import { addDays, differenceInCalendarDays, format, isSameDay, startOfDay } from
 import { es } from 'date-fns/locale'
 import { clsx } from 'clsx'
 import { SERIES } from '@/components/dashboard/shared'
-import { ArrowRight, CircleCheck, TriangleAlert } from 'lucide-react'
+import { ArrowRight, CircleCheck, TriangleAlert, X } from 'lucide-react'
 import type { DashboardData } from '@/hooks/useDashboardData'
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
 import { Avatar } from '@/components/ui/Avatar'
@@ -18,7 +18,7 @@ export function Tile({ title, link, className, children }: { title: string; link
   return (
     <section className={clsx('h-full min-w-0 rounded-3xl border border-line bg-s1 p-4 shadow-[var(--shadow-card)] sm:p-5', className)}>
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="font-display text-[15px] font-semibold text-t1">{title}</h2>
+        <h2 className="font-display text-sm font-semibold text-t1">{title}</h2>
         {link && (
           <Link to={link.to} className="group inline-flex flex-shrink-0 items-center gap-1 text-xs font-semibold text-acc-fg hover:underline">
             {link.label} <ArrowRight size={13} className="nudge" aria-hidden="true" />
@@ -58,8 +58,9 @@ export function dueItems(data: DashboardData, today = new Date()): Due[] {
   })
 }
 
-/** The coming week at a glance: a dot under each day that has a payment, red when one of them is late. */
-export function WeekStrip({ items }: { items: Due[] }) {
+/** The coming week at a glance: a dot under each day that has a payment, red when one of them is late. Tapping a day
+ *  shows only its payments in "Vienen estos pagos"; tapping it again goes back to the whole week. */
+export function WeekStrip({ items, selected, onPick }: { items: Due[]; selected?: Date | null; onPick?: (d: Date | null) => void }) {
   const today = startOfDay(new Date())
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i))
   const late = items.filter((t) => t.overdue).length
@@ -70,23 +71,29 @@ export function WeekStrip({ items }: { items: Due[] }) {
           const due = items.filter((t) => t.date && !t.overdue && isSameDay(t.date, d))
           const isToday = i === 0
           const alert = isToday && late > 0
+          const on = !!selected && isSameDay(selected, d)
           return (
-            <li
-              key={d.toISOString()}
+            <li key={d.toISOString()} className="flex min-w-[56px] flex-1">
+            <button
+              type="button"
+              onClick={() => onPick?.(on ? null : d)}
+              aria-pressed={on}
               className={clsx(
-                'flex min-w-[64px] flex-1 flex-col items-center gap-0.5 rounded-2xl border px-2 py-2.5 text-center',
-                isToday ? 'border-transparent bg-[image:var(--grad-hero)] text-on shadow-[0_10px_24px_-12px_rgb(214_31_105/0.8)]' : 'border-line bg-s1 text-t1',
+                'lift flex w-full flex-col items-center gap-0.5 rounded-xl border px-2 py-1.5 text-center outline-none transition focus-visible:ring-2 focus-visible:ring-acc',
+                isToday ? 'border-transparent bg-[image:var(--grad-hero)] text-on shadow-[0_10px_24px_-12px_rgb(214_31_105/0.8)]' : on ? 'border-acc bg-acc/10 text-t1' : 'border-line bg-s1 text-t1 hover:border-acc/50',
+                on && 'ring-2 ring-acc ring-offset-2 ring-offset-canvas',
               )}
-              aria-label={`${format(d, "EEEE d 'de' MMMM", { locale: es })}: ${due.length === 0 ? 'sin pagos' : `${due.length} ${due.length === 1 ? 'pago' : 'pagos'}`}${alert ? `, y ${late} atrasados` : ''}`}
+              aria-label={`${format(d, "EEEE d 'de' MMMM", { locale: es })}: ${due.length === 0 ? 'sin pagos' : `${due.length} ${due.length === 1 ? 'pago' : 'pagos'}`}${alert ? `, y ${late} atrasados` : ''}. ${on ? 'Toca para ver toda la semana' : 'Toca para ver sus pagos'}`}
             >
               <span className={clsx('text-[11px] font-semibold capitalize', isToday ? 'text-on/85' : 'text-t3')}>{isToday ? 'Hoy' : format(d, 'EEE', { locale: es }).replace('.', '')}</span>
-              <span className="font-display text-lg font-bold tabular-nums leading-tight">{format(d, 'd')}</span>
+              <span className="font-sans text-base font-bold tabular-nums leading-tight">{format(d, 'd')}</span>
               <span className="flex h-2 items-center gap-1" aria-hidden="true">
                 {alert && <span className="h-1.5 w-1.5 rounded-full bg-sun" />}
                 {due.slice(0, 3).map((t) => (
                   <span key={t.key} className={clsx('h-1.5 w-1.5 rounded-full', isToday && 'bg-on')} style={isToday ? undefined : { background: t.shared ? SERIES.household : SERIES.fixed }} />
                 ))}
               </span>
+            </button>
             </li>
           )
         })}
@@ -142,7 +149,7 @@ export function FreeHero({ data }: { data: DashboardData }) {
       <p className="text-sm font-semibold text-on/90">
         {pay ? `Llegarías al sueldo del ${format(pay.date, "d 'de' MMMM", { locale: es })} con` : left < 0 ? 'Te falta para cerrar el período' : 'Te queda libre'}
       </p>
-      <p className="mt-1 break-words font-display text-[40px] font-bold leading-none tabular-nums sm:text-5xl">
+      <p className="mt-1 break-words font-display text-3xl font-bold leading-none tabular-nums sm:text-4xl">
         {end < 0 && '−'}<AnimatedNumber value={Math.abs(end)} format={money} fromZero duration={900} />
       </p>
       {proj && expected > 0 && (
@@ -167,7 +174,7 @@ export function FreeHero({ data }: { data: DashboardData }) {
             ))}
             <div className="flex items-baseline gap-2 border-t border-white/30 pt-1.5">
               <dt className="flex-1 font-semibold">Llegarías con</dt>
-              <dd className="whitespace-nowrap font-display font-bold tabular-nums">{end < 0 && '− '}{money(Math.abs(end))}</dd>
+              <dd className="whitespace-nowrap font-sans font-bold tabular-nums">{end < 0 && '− '}{money(Math.abs(end))}</dd>
             </div>
           </dl>
           {proj?.shortfallOn && (
@@ -224,19 +231,36 @@ function when(t: Due, today: Date): string {
 
 /** What is due in the next week (and anything late), as tickets: the warmer, the closer. */
 /** `fill`: the card is as tall as its column, so every payment of the week is listed and the list scrolls inside. */
-export function UpcomingTickets({ items, fill = false }: { items: Due[]; fill?: boolean }) {
+export function UpcomingTickets({ items, fill = false, day = null, onClearDay }: { items: Due[]; fill?: boolean; day?: Date | null; onClearDay?: () => void }) {
   const money = useMoneyMask()
   const [all, setAll] = useState(false)
   const today = new Date()
-  const soon = items.filter((t) => t.overdue || !t.date || differenceInCalendarDays(t.date, today) <= 7)
+  const isToday = !!day && isSameDay(day, today)
+  // a picked day shows only its payments (today also what is already late); otherwise the next 7 days
+  const soon = day
+    ? items.filter((t) => (t.date && isSameDay(t.date, day)) || (isToday && t.overdue))
+    : items.filter((t) => t.overdue || !t.date || differenceInCalendarDays(t.date, today) <= 7)
+  const dayName = day ? format(day, "EEEE d 'de' MMMM", { locale: es }) : ''
   const shown = all || fill ? soon : soon.slice(0, 4)
   const total = soon.reduce((s, t) => s + t.amount, 0)
 
   return (
-    <Tile title="Vienen estos pagos" link={{ to: '/dinero', label: 'Ver todos' }} className={fill ? 'flex flex-col lg:h-auto lg:min-h-0 lg:flex-1' : undefined}>
+    <Tile
+      title={day ? (isToday ? 'Para pagar hoy' : 'Pagos de ese día') : 'Vienen estos pagos'}
+      link={day ? { to: `/dinero?dia=${format(day, 'yyyy-MM-dd')}`, label: 'Ver el día en Mi dinero' } : { to: '/dinero', label: 'Ver todos' }}
+      className={fill ? 'flex flex-col lg:h-auto lg:min-h-0 lg:flex-1' : undefined}
+    >
+      {day && (
+        <div className="swap-in -mt-1 mb-3 flex items-center justify-between gap-2 rounded-xl bg-acc/10 px-3 py-1.5">
+          <span className="text-xs font-semibold text-t1 first-letter:uppercase">{dayName}</span>
+          <button type="button" onClick={onClearDay} className="inline-flex items-center gap-1 text-xs font-semibold text-acc-fg hover:underline">
+            <X size={12} aria-hidden="true" /> Ver la semana
+          </button>
+        </div>
+      )}
       {soon.length === 0 ? (
         <p className="flex items-center gap-2 rounded-2xl bg-s2 px-3 py-3 text-sm font-semibold text-pos">
-          <CircleCheck size={17} aria-hidden="true" /> Nada por pagar en los próximos 7 días.
+          <CircleCheck size={17} aria-hidden="true" /> {day ? `Nada por pagar ${isToday ? 'hoy' : `el ${dayName}`}.` : 'Nada por pagar en los próximos 7 días.'}
         </p>
       ) : (
         <>
@@ -262,7 +286,7 @@ export function UpcomingTickets({ items, fill = false }: { items: Due[]; fill?: 
                     >
                       {t.date ? (
                         <>
-                          <span className="font-display text-base font-bold tabular-nums">{format(t.date, 'd')}</span>
+                          <span className="font-sans text-base font-bold tabular-nums">{format(t.date, 'd')}</span>
                           <span className="text-[10px] font-semibold capitalize">{format(t.date, 'MMM', { locale: es }).replace('.', '')}</span>
                         </>
                       ) : <TriangleAlert size={16} />}
@@ -273,7 +297,7 @@ export function UpcomingTickets({ items, fill = false }: { items: Due[]; fill?: 
                         {when(t, today)}{t.shared ? ' · Compartido' : ''}
                       </span>
                     </span>
-                    <span className="flex-shrink-0 font-display text-sm font-bold tabular-nums">{money(t.amount)}</span>
+                    <span className="flex-shrink-0 whitespace-nowrap font-sans text-sm font-bold tabular-nums">{money(t.amount)}</span>
                   </Link>
                 </li>
               )
@@ -299,21 +323,21 @@ export function AccountCards({ data }: { data: DashboardData }) {
   const total = accounts.reduce((s, a) => s + a.balance, 0)
   return (
     <Tile title="Tus cuentas" link={{ to: '/finanzas', label: 'Finanzas' }}>
-      <p className="-mt-1 mb-3 text-xs text-t3">En total <b className="font-display text-sm tabular-nums text-t1">{money(total)}</b></p>
+      <p className="-mt-1 mb-3 text-xs text-t3">En total <b className="font-sans text-sm tabular-nums text-t1">{money(total)}</b></p>
       <ul className="stagger no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1 pt-1 sm:-mx-5 sm:px-5">
         {accounts.map((a) => {
           const base = a.color ?? '#7c3aed'
           return (
             <li
               key={a.id}
-              className="lift relative flex h-[118px] min-w-[160px] flex-1 flex-col justify-between overflow-hidden rounded-2xl p-3.5 text-on shadow-[0_14px_28px_-16px_rgb(0_0_0/0.6)] [text-shadow:0_1px_2px_rgb(0_0_0/0.45)]"
+              className="lift relative flex h-[96px] min-w-[150px] flex-[1_0_auto] flex-col justify-between overflow-hidden rounded-2xl p-3.5 text-on shadow-[0_14px_28px_-16px_rgb(0_0_0/0.6)] [text-shadow:0_1px_2px_rgb(0_0_0/0.45)]"
               style={{ background: `linear-gradient(135deg, color-mix(in srgb, ${base} 50%, #140b24), color-mix(in srgb, ${base} 30%, #140b24))` } as CSSProperties}
             >
               <span className="absolute -right-6 -top-8 h-24 w-24 rounded-full bg-on/15" aria-hidden="true" />
               <span className="relative truncate text-sm font-bold">{a.name}</span>
               <span className="relative">
                 <span className="block text-[11px] font-semibold text-on/80">Saldo</span>
-                <span className={clsx('block font-display text-lg font-bold tabular-nums', a.balance < 0 && 'underline decoration-2')}>{money(a.balance)}</span>
+                <span className={clsx('block whitespace-nowrap font-sans text-base font-bold tabular-nums', a.balance < 0 && 'underline decoration-2')}>{money(a.balance)}</span>
               </span>
             </li>
           )

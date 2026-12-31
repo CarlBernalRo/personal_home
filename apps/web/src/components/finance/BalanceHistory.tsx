@@ -59,7 +59,7 @@ export function BalanceHistory({ userId, accounts, reloadKey }: { userId: string
     <div className="space-y-5">
       {tally.length > 0 && (
         <section aria-labelledby="descuadre-causas" className="rounded-3xl border border-line bg-s1 p-4 sm:p-5">
-          <h2 id="descuadre-causas" className="text-base font-display text-t1">Por qué se descuadran tus cuentas</h2>
+          <h2 id="descuadre-causas" className="text-sm font-display text-t1">Por qué se descuadran tus cuentas</h2>
           <p className="mt-0.5 text-xs text-t2">Cada descuadre guardó su causa; así ves cuál se repite.</p>
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {tally.map(([c, t]) => (
@@ -78,7 +78,7 @@ export function BalanceHistory({ userId, accounts, reloadKey }: { userId: string
       )}
 
       <section aria-labelledby="historial-saldos">
-        <h2 id="historial-saldos" className="mb-2 text-base font-display text-t1">Historial</h2>
+        <h2 id="historial-saldos" className="mb-2 text-sm font-display text-t1">Historial</h2>
         <ul className="space-y-2">
           {rows.map(r => (
             <li key={r.id} className="flex items-start gap-3 rounded-2xl border border-line bg-s1 px-4 py-3">

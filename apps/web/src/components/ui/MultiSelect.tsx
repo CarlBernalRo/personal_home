@@ -56,8 +56,8 @@ export function MultiSelect({ label, options, value, onChange, allLabel = 'Todos
         aria-expanded={open}
         aria-controls={id}
         className={clsx(
-          'inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs transition',
-          picked.length > 0 ? 'border-brand-400/60 bg-brand-500/10 text-white' : 'border-white/10 bg-s2 text-t3 hover:text-white hover:border-white/25',
+          'inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[13px] shadow-card transition',
+          picked.length > 0 ? 'border-acc bg-acc/10 text-t1 ring-1 ring-acc/30' : 'border-line bg-s1 text-t1 hover:border-acc/50',
         )}
       >
         <span className="text-[11px] text-t2">{label}</span>
@@ -67,7 +67,7 @@ export function MultiSelect({ label, options, value, onChange, allLabel = 'Todos
       </button>
 
       {open && (
-        <div id={id} role="listbox" aria-multiselectable="true" aria-label={label} className="absolute left-0 z-40 mt-1.5 w-64 max-h-80 overflow-y-auto rounded-xl border border-white/10 bg-s2 p-1.5 shadow-2xl">
+        <div id={id} role="listbox" aria-multiselectable="true" aria-label={label} className="absolute left-0 z-40 mt-1.5 w-64 max-h-80 overflow-y-auto rounded-xl border border-line bg-s1 p-1.5 shadow-2xl">
           {options.map((o) => {
             const on = value.includes(o.value)
             return (
@@ -77,7 +77,7 @@ export function MultiSelect({ label, options, value, onChange, allLabel = 'Todos
                 role="option"
                 aria-selected={on}
                 onClick={() => toggle(o.value)}
-                className={clsx('w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs transition', on ? 'bg-white/[0.07] text-white' : 'text-t3 hover:bg-white/5')}
+                className={clsx('w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs transition', on ? 'bg-acc/10 text-t1' : 'text-t2 hover:bg-s2 hover:text-t1')}
               >
                 <span className={clsx('flex h-4 w-4 flex-shrink-0 items-center justify-center rounded border', on ? 'border-brand-400 bg-brand-500 text-on' : 'border-white/25')} aria-hidden="true">
                   {on && <Check size={11} strokeWidth={3} />}

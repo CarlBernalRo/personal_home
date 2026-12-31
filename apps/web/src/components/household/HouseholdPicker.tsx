@@ -141,7 +141,7 @@ export function HouseholdPicker({
     <div className="fade-in space-y-5 text-t1">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-t1">Cuentas compartidas</h1>
+          <h1 className="font-display text-xl font-bold text-t1">Cuentas compartidas</h1>
           <p className="text-sm text-t3 mt-1">Cada grupo con lo que falta por pagar y quién lo debe.</p>
         </div>
         {households.length > 0 && (

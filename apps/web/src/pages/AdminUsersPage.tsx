@@ -160,7 +160,7 @@ export default function AdminUsersPage() {
             <ShieldCheck size={12} />
             <span>Panel de Administración</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-t1">
+          <h1 className="font-display text-xl font-bold text-t1">
             Gestión de Usuarios Autorizados
           </h1>
           <p className="text-xs text-t2 mt-0.5">

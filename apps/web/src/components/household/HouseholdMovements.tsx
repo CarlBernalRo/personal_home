@@ -233,7 +233,7 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
           <Check size={24} strokeWidth={2.5} className="check-draw" data-static />
         </span>
         <div className="min-w-0 flex-1 space-y-1">
-          <p className="font-display text-base font-bold text-t1">Todo saldado, nada pendiente</p>
+          <p className="font-display text-sm font-bold text-t1">Todo saldado, nada pendiente</p>
           {last ? (
             <p className="text-sm leading-snug text-t2">
               Las cuentas quedaron en cero con {lastKind} <b className="text-t1">{last.title.replace(/^(Pago|Cruce|Deuda|Gasto):\s*/i, "")}</b> del {format(last.date, "d 'de' MMMM yyyy", { locale: es })}.
