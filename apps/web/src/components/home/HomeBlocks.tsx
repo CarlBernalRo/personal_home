@@ -66,7 +66,7 @@ export function WeekStrip({ items, selected, onPick }: { items: Due[]; selected?
   const late = items.filter((t) => t.overdue).length
   return (
     <section aria-label="Esta semana" className="min-w-0">
-      <ol className="stagger no-scrollbar -mx-3 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:grid sm:grid-cols-7 sm:px-0">
+      <ol className="stagger no-scrollbar -mx-3 -my-1.5 flex gap-2 overflow-x-auto px-3 py-1.5 sm:-mx-1 sm:grid sm:grid-cols-7 sm:px-1">
         {days.map((d, i) => {
           const due = items.filter((t) => t.date && !t.overdue && isSameDay(t.date, d))
           const isToday = i === 0
@@ -81,17 +81,19 @@ export function WeekStrip({ items, selected, onPick }: { items: Due[]; selected?
               className={clsx(
                 'lift flex w-full flex-col items-center gap-0.5 rounded-xl border px-2 py-1.5 text-center outline-none transition focus-visible:ring-2 focus-visible:ring-acc',
                 isToday ? 'border-transparent bg-[image:var(--grad-hero)] text-on shadow-[0_10px_24px_-12px_rgb(214_31_105/0.8)]' : on ? 'border-acc bg-acc/10 text-t1' : 'border-line bg-s1 text-t1 hover:border-acc/50',
-                on && 'ring-2 ring-acc ring-offset-2 ring-offset-canvas',
+                on && 'ring-2 ring-acc',
               )}
               aria-label={`${format(d, "EEEE d 'de' MMMM", { locale: es })}: ${due.length === 0 ? 'sin pagos' : `${due.length} ${due.length === 1 ? 'pago' : 'pagos'}`}${alert ? `, y ${late} atrasados` : ''}. ${on ? 'Toca para ver toda la semana' : 'Toca para ver sus pagos'}`}
             >
               <span className={clsx('text-[11px] font-semibold capitalize', isToday ? 'text-on/85' : 'text-t3')}>{isToday ? 'Hoy' : format(d, 'EEE', { locale: es }).replace('.', '')}</span>
               <span className="font-sans text-base font-bold tabular-nums leading-tight">{format(d, 'd')}</span>
-              <span className="flex h-2 items-center gap-1" aria-hidden="true">
+              <span className="flex h-3 items-center gap-1" aria-hidden="true">
                 {alert && <span className="h-1.5 w-1.5 rounded-full bg-sun" />}
                 {due.slice(0, 3).map((t) => (
                   <span key={t.key} className={clsx('h-1.5 w-1.5 rounded-full', isToday && 'bg-on')} style={isToday ? undefined : { background: t.shared ? SERIES.household : SERIES.fixed }} />
                 ))}
+                {/* more than three payments that day: say how many more there are */}
+                {due.length > 3 && <span className={clsx('text-[10px] font-bold leading-none tabular-nums', isToday ? 'text-on' : 'text-acc-fg')}>+{due.length - 3}</span>}
               </span>
             </button>
             </li>
