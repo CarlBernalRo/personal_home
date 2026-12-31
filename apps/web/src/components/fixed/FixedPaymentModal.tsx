@@ -23,7 +23,7 @@ import { useToast } from '@/components/ui/Toast'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { useAuth } from '@/hooks/useAuth'
 import { removeAttachment, saveAttachment, withAttachment } from '@/lib/attachments'
-import { addFixedExpensePayments, deleteFixedExpensePayment, deleteFixedExpense, archiveFixedExpense, updateFixedExpensePayment } from '@/lib/firestore'
+import { addFixedExpensePayments, deleteFixedExpensePayment, deleteFixedExpense, archiveFixedExpense, updateFixedExpensePayment, getHousehold, getHouseholdDebts, addHouseholdDebtsBatch } from '@/lib/firestore'
 import { payLinkedFixed, syncFixedHouseholdShares } from '@/lib/fixedHousehold'
 import { useDisplayName } from '@/hooks/useDisplayName'
 import { Users } from 'lucide-react'
@@ -31,7 +31,7 @@ import { FIXED_EXPENSE_CATEGORIES, formatCOP, paymentKey, amountFor, effectiveDu
 import type { SalaryState } from '@/hooks/useSalary'
 import { TagChip } from '@/components/ui/TagPicker'
 import { useTags } from '@/hooks/useTags'
-import { tagsOf } from '@/shared'
+import { tagsOf, householdBalances, isNettedHousehold } from '@/shared'
 
 /** The tags of a fixed expense, under its amount (its payments carry them). */
 function FixedTags({ fe }: { fe: any }) {
@@ -138,6 +138,45 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
 
   const selectedPayment = selected ? paymentIndex.get(paymentKey(selected.fe.id, selected.month)) : undefined
 
+  // My fixed expense split in a group: what each other person's part of this payment is, and whether money they already
+  // gave me (a saldo a favor in the group) covers it — or whether they paid me their part outside the app just now.
+  const [group, setGroup] = useState<{ id: string; name: string; people: { uid: string; name: string; credit: number }[] } | null>(null)
+  const [prepaid, setPrepaid] = useState<string[]>([])
+  const [prepaidAccount, setPrepaidAccount] = useState('')
+  useEffect(() => {
+    setGroup(null); setPrepaid([])
+    const link = selected?.fe.household as { householdId: string } | undefined
+    if (!selected || !user || selected.fe.userId !== user.uid || !link?.householdId) return
+    let live = true
+    Promise.all([getHousehold(link.householdId), getHouseholdDebts(link.householdId)]).then(([hh, debts]) => {
+      if (!live || !hh) return
+      const members = (hh.members as string[] | undefined) ?? []
+      const names = (hh.memberNames as Record<string, string> | undefined) ?? {}
+      const netted = isNettedHousehold(hh)
+      const pairs = netted ? [] : householdBalances(debts as any[], members).pairs
+      const shareIds = ((selected.fe.household as any).shares as { memberId: string }[] | undefined)?.map((x) => x.memberId) ?? members
+      setGroup({
+        id: link.householdId, name: (hh.name as string) ?? 'el grupo',
+        people: shareIds.filter((uid) => uid !== user.uid && members.includes(uid)).map((uid) => ({
+          uid, name: names[uid] || 'Integrante',
+          // money they gave me beyond what they owed me: it pays their next part by itself
+          credit: pairs.find((pp) => pp.from === user.uid && pp.to === uid)?.overpaid ?? 0,
+        })),
+      })
+      setPrepaidAccount(salary.pickAccount(selected.fe.accountId))
+    }).catch(() => {})
+    return () => { live = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected?.fe.id, user?.uid])
+  /** One person's part of what is being paid now (every checked month). */
+  const partOf = (uid: string) => {
+    const link = selected?.fe.household as { splitMode?: string; shares?: { memberId: string; percentage?: number }[] } | undefined
+    const shares = link?.shares ?? []
+    const total = lines.filter((l) => checked.includes(l.occMonth)).reduce((sum, l) => sum + l.amount, 0)
+    if (link?.splitMode === 'percentage') return Math.round(total * ((shares.find((x) => x.memberId === uid)?.percentage ?? 0) / 100))
+    return shares.length > 0 ? Math.round(total / shares.length) : 0
+  }
+
   // someone else's fixed expense that is split with me in a household: I pay it with the same flow, from my account
   const owner = selected && user && selected.fe.userId !== user.uid ? ((entry as any)?.owner?.name as string | undefined) ?? 'su dueño' : null
 
@@ -180,6 +219,16 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
         ...(selected.fe.sharedWith?.length ? { sharedWith: selected.fe.sharedWith } : {}),
         ...(attachmentId ? { attachmentId } : {}),
       }))), selected.fe.sharedWith ?? [])
+      // they had already paid me their part: it goes in as money received (an income into the account it came to) and,
+      // not tied to a debt, the group applies it to the part this payment creates for them
+      const paidBack = group ? group.people.filter((pp) => prepaid.includes(pp.uid)).map((pp) => ({ pp, amount: Math.max(0, partOf(pp.uid) - pp.credit) })).filter((x) => x.amount > 0) : []
+      for (const { pp, amount } of paidBack) {
+        await addHouseholdDebtsBatch([{
+          householdId: group!.id, concept: `Abono: ${selected.fe.concept}`, tipo: 'Abono', amount, debtor: pp.uid, creditor: user.uid,
+          paymentId: crypto.randomUUID(), accountId: null, receiptStatus: null, category: 'otro', date: new Date(y, m - 1, d, 12),
+          registeredBy: user.uid, estado: '', saldaId: null, notas: 'Ya había pagado su parte del gasto fijo', cruzado: false, receivedByMe: true,
+        } as any], { userId: user.uid, fromName: pp.name, accountId: prepaidAccount || null })
+      }
       salary.rememberAccount(accountId)
       close()
       await load()
@@ -446,6 +495,39 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
               )}
               {lineError && <p className="text-xs text-red-400">{lineError}</p>}
             </div>
+            {!owner && group && group.people.length > 0 && (
+              <div className="space-y-2 rounded-xl border border-line bg-s2 p-3">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-t1"><Users size={14} /> La parte de los demás · {group.name}</p>
+                {group.people.map((pp) => {
+                  const part = partOf(pp.uid)
+                  const covered = pp.credit >= part && part > 0
+                  const on = prepaid.includes(pp.uid)
+                  return (
+                    <div key={pp.uid} className="space-y-1.5">
+                      {covered ? (
+                        <p className="text-[11px] leading-snug text-pos"><Check size={12} className="mr-1 inline" />{pp.name} ya te dio {formatCOP(pp.credit)} de más: su parte de {formatCOP(part)} queda pagada sola.</p>
+                      ) : (
+                        <>
+                          <p className="text-[11px] leading-snug text-t2">
+                            Pagas todo y en el grupo {pp.name} te queda debiendo <strong className="font-mono text-t1">{formatCOP(part - pp.credit)}</strong>{pp.credit > 0 ? ` (ya tenía ${formatCOP(pp.credit)} a favor)` : ''}.
+                          </p>
+                          <label className="flex cursor-pointer items-center gap-2 text-xs text-t1">
+                            <input type="checkbox" checked={on} onChange={() => setPrepaid((prev) => (on ? prev.filter((x) => x !== pp.uid) : [...prev, pp.uid]))} />
+                            {pp.name} ya me pagó su parte
+                          </label>
+                        </>
+                      )}
+                    </div>
+                  )
+                })}
+                {prepaid.length > 0 && (
+                  <div className="space-y-1 border-t border-line pt-2">
+                    <AccountSelect label="¿A qué cuenta te llegó lo que te pagaron?" accounts={salary.accounts} value={prepaidAccount} onChange={setPrepaidAccount} noneLabel="Sin sumar a una cuenta" />
+                    <p className="text-[11px] leading-snug text-t2">Se suma como ingreso a esa cuenta y en el grupo su parte queda pagada.</p>
+                  </div>
+                )}
+              </div>
+            )}
             {owner && (
               <InfoNote icon={<Users size={15} />} tone="#f472b6">
                 Es un gasto fijo de {owner} que dividen en el grupo. Al pagarlo sale de tu cuenta, a {owner} le queda como pagado y en el grupo te debe su parte.

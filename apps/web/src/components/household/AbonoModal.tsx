@@ -182,6 +182,9 @@ export function AbonoModal({
     : <span className="inline-flex items-center justify-center rounded-full bg-white/10 text-[10px] text-t2" style={{ width: size, height: size }}>?</span>
   const guestTag = (uid: string) => (guestIds.includes(uid) ? ' (invitado)' : '')
   const you = watchedDebtor === currentUserId
+  /** Someone else pays the signed-in user: the account is where the money came in, not where it went out. */
+  const toYou = !you && [...payingItems.map((i) => i.creditor), ...othersExtra.map((l) => l.creditor)].includes(currentUserId)
+  const receivedTotal = !you ? payingItems.filter((i) => i.creditor === currentUserId).reduce((s, i) => s + (Number(paying[i.key]) || 0), 0) : 0
 
   return (
     <Modal open={open} onClose={onClose} title={title}>
@@ -255,7 +258,7 @@ export function AbonoModal({
                     )}
                     {picked && surplusOf(it) > 0 && (
                       <p className="mt-1.5 pl-[38px] text-[11px] leading-snug text-emerald-300">
-                        Pagas {formatCOP(surplusOf(it))} de más: quedan <strong className="font-mono">{formatCOP(surplusOf(it))}</strong> a favor {you ? 'tuyo' : `de ${nameOf(watchedDebtor)}`} con {it.creditor ? nameOf(it.creditor) : 'esa persona'}.
+                        {you ? 'Pagas' : 'Paga'} {formatCOP(surplusOf(it))} de más: quedan <strong className="font-mono">{formatCOP(surplusOf(it))}</strong> a favor {you ? 'tuyo' : `de ${nameOf(watchedDebtor)}`} con {it.creditor === currentUserId ? 'contigo' : it.creditor ? nameOf(it.creditor) : 'esa persona'}. Si es un adelanto (por ejemplo, su parte del próximo mes de un fijo), cubre esa deuda sola cuando se cree.
                       </p>
                     )}
                   </div>
@@ -388,15 +391,29 @@ export function AbonoModal({
             )}
             <Input label="Concepto (opcional)" placeholder="ej. Abono de mercado…" {...form.register('concept')} error={form.formState.errors.concept?.message} />
             <Select label="¿Quién abona?" options={debtorOptions} {...form.register('debtor')} />
-            <AccountSelect
-              label="¿De qué cuenta sale el pago?"
-              accounts={accounts}
-              value={form.watch('accountId') ?? ''}
-              onChange={(id) => form.setValue('accountId', id)}
-              noneLabel="Sin descontar de una cuenta"
-              outflow={total}
-              hideBalance={!you}
-            />
+            {you ? (
+              <AccountSelect
+                label="¿De qué cuenta sale el pago?"
+                accounts={accounts}
+                value={form.watch('accountId') ?? ''}
+                onChange={(id) => form.setValue('accountId', id)}
+                noneLabel="Sin descontar de una cuenta"
+                outflow={total}
+              />
+            ) : toYou ? (
+              <div className="space-y-1">
+                <AccountSelect
+                  label="¿A qué cuenta te llegó?"
+                  accounts={accounts}
+                  value={form.watch('accountId') ?? ''}
+                  onChange={(id) => form.setValue('accountId', id)}
+                  noneLabel="Sin sumar a una cuenta"
+                />
+                <p className="text-[11px] leading-snug text-t2">{nameOf(watchedDebtor)} te paga: {formatCOP(receivedTotal)} entran a tu cuenta como ingreso y quedan recibidos.</p>
+              </div>
+            ) : (
+              <p className="rounded-lg border border-line bg-s2 px-3 py-2 text-[11px] leading-snug text-t2">Es un pago entre {nameOf(watchedDebtor)} y otra persona: no mueve ninguna de tus cuentas.</p>
+            )}
             <Select label="Categoría" options={CAT_OPTIONS} {...form.register('category')} />
             <Input label="Fecha del abono" type="date" {...form.register('date')} />
             <Input label="Notas (opcional)" placeholder="ej. Transferencia Nequi…" {...form.register('notas')} />

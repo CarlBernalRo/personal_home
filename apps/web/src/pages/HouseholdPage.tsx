@@ -282,7 +282,10 @@ export default function HouseholdPage() {
       const toWrite: Parameters<typeof addHouseholdDebtsBatch>[0] = []
       function queueRows(rows: typeof plan.rows, debtor: string) {
         for (const r of rows) {
+          // someone else paying ME: the account is where it came in (an income of mine), never where it went out from
+          const receivedByMe = debtor !== user!.uid && r.creditor === user!.uid
           toWrite.push({
+            receivedByMe,
             householdId: activeId!,
             concept: r.concept,
             tipo: 'Abono',
@@ -290,7 +293,8 @@ export default function HouseholdPage() {
             debtor,
             creditor: r.creditor,
             paymentId,
-            accountId: data.accountId || null,
+            // only the payer's own account moves out; registering a payment between two other people moves none of mine
+            accountId: debtor === user!.uid ? data.accountId || null : null,
             receiptStatus: toConfirm(r.creditor),
             category: r.category,
             date: paidAt,
@@ -317,7 +321,7 @@ export default function HouseholdPage() {
         queueRows(linePlan.rows, line.debtor)
         extraPlans.push({ line, plan: linePlan })
       }
-      await addHouseholdDebtsBatch(toWrite)
+      await addHouseholdDebtsBatch(toWrite, { userId: user.uid, fromName: nameOf(data.debtor), accountId: data.accountId || null })
       // the payer covered someone else's debt: that person is told who paid it for them (and who registered it, if not the payer)
       const payer = data.debtor
       const payerName = payer === user.uid ? myName : nameOf(payer)
@@ -807,11 +811,15 @@ export default function HouseholdPage() {
   async function deletePayment({ ids, registrant, touchesAccount, received, amount }: { ids: string[]; registrant?: string; touchesAccount: boolean; received: boolean; amount: number }) {
     if (ids.length === 0 || !activeId) return
     const mine = registrant === user?.uid
-    const note = mine
+    const rows = debts.filter((d) => ids.includes(d.id as string))
+    const receivedByMe = mine && rows.some((d) => d.creditor === user?.uid && d.incomeId)
+    const note = receivedByMe
+      ? ' Lo que te había sumado como ingreso se quita de tu cuenta.'
+      : mine
       ? ' El dinero regresa a tu cuenta.'
       : touchesAccount && registrant ? ` Lo registró ${nameOf(registrant)}: se le avisará para que revise su cuenta.` : ''
     if (!(await ask(
-      `¿Eliminar este pago de ${formatCOP(amount)}? Las deudas que pagaba vuelven a quedar pendientes.${note}${received ? ' Quien lo recibió ya lo había confirmado: su ingreso no se revierte solo.' : ''}`,
+      `¿Eliminar este pago de ${formatCOP(amount)}? Las deudas que pagaba vuelven a quedar pendientes.${note}${received && !receivedByMe ? ' Quien lo recibió ya lo había confirmado: su ingreso no se revierte solo.' : ''}`,
       { title: 'Eliminar pago' },
     ))) return
     try {

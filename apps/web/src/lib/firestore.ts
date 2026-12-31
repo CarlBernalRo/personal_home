@@ -712,14 +712,34 @@ export async function addHouseholdDebt(data: NewHouseholdDebt) {
  * Writes several debts/abonos in ONE batch — a payment spread over several debts (or several debtors) is all-or-nothing,
  * never half recorded. Same per-row semantics as `addHouseholdDebt`.
  */
-export async function addHouseholdDebtsBatch(rows: NewHouseholdDebt[]) {
+export async function addHouseholdDebtsBatch(
+  rows: (NewHouseholdDebt & { receivedByMe?: boolean })[],
+  /** Rows marked `receivedByMe` are money paid TO the signed-in user by someone else: together they are one income of
+   *  the user's, into `accountId` (it comes in, never out), and those abonos are already received. */
+  received?: { userId: string; fromName: string; accountId: string | null },
+) {
   if (rows.length === 0) return
   const batch = writeBatch(db)
-  for (const data of rows) {
+  const incoming = rows.filter((r) => r.receivedByMe)
+  const incomeRef = incoming.length > 0 && received ? doc(collection(db, 'incomes')) : null
+  for (const { receivedByMe, ...data } of rows) {
+    const toMe = !!receivedByMe && !!incomeRef
     batch.set(doc(collection(db, 'householdDebts')), {
-      ...data, crossedAmount: 0, date: Timestamp.fromDate(data.date), createdAt: serverTimestamp(),
+      ...data,
+      ...(toMe ? { accountId: null, receiptStatus: 'confirmed', receivedAccountId: received!.accountId, incomeId: incomeRef!.id, receivedAt: serverTimestamp() } : {}),
+      crossedAmount: 0, date: Timestamp.fromDate(data.date), createdAt: serverTimestamp(),
     })
-    if (data.tipo === 'Abono' && data.accountId) batch.update(doc(db, 'accounts', data.accountId), { balance: increment(-data.amount) })
+    if (!toMe && data.tipo === 'Abono' && data.accountId) batch.update(doc(db, 'accounts', data.accountId), { balance: increment(-data.amount) })
+  }
+  if (incomeRef && received) {
+    const total = incoming.reduce((s, r) => s + r.amount, 0)
+    const date = incoming[0].date
+    batch.set(incomeRef, {
+      userId: received.userId, concept: `Pago recibido de ${received.fromName}`, amount: total,
+      month: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`, date: Timestamp.fromDate(date), kind: 'extra',
+      ...(received.accountId ? { accountId: received.accountId } : {}), createdAt: serverTimestamp(),
+    })
+    if (received.accountId) batch.update(doc(db, 'accounts', received.accountId), { balance: increment(total) })
   }
   await batch.commit()
 }
@@ -807,16 +827,31 @@ export async function updateHouseholdDebt(id: string, data: Partial<NewHousehold
  * Gives back to my accounts what the abonos I registered took out of them. Only my own accounts can be touched, and
  * one that no longer exists is skipped.
  */
-async function refundMyAbonos(batch: ReturnType<typeof writeBatch>, abonos: { accountId?: unknown; amount?: unknown; registeredBy?: unknown; tipo?: unknown }[]) {
+async function refundMyAbonos(batch: ReturnType<typeof writeBatch>, abonos: { accountId?: unknown; amount?: unknown; registeredBy?: unknown; tipo?: unknown; creditor?: unknown; incomeId?: unknown; receivedAccountId?: unknown }[]) {
   const uid = auth.currentUser?.uid
   if (!uid) return
   const back = new Map<string, number>()
+  // a payment I received and registered myself: the income it added to my account is taken back with it
+  const incomes = new Map<string, { amount: number; accountId: string | null }>()
   for (const a of abonos) {
-    if (a.tipo !== 'Abono' || !a.accountId || a.registeredBy !== uid) continue
-    back.set(a.accountId as string, (back.get(a.accountId as string) ?? 0) + (a.amount as number))
+    if (a.tipo !== 'Abono' || a.registeredBy !== uid) continue
+    if (a.accountId) back.set(a.accountId as string, (back.get(a.accountId as string) ?? 0) + (a.amount as number))
+    else if (a.creditor === uid && a.incomeId) {
+      const prev = incomes.get(a.incomeId as string) ?? { amount: 0, accountId: (a.receivedAccountId as string | null) ?? null }
+      incomes.set(a.incomeId as string, { ...prev, amount: prev.amount + (a.amount as number) })
+    }
   }
   for (const [accountId, amount] of back) {
     if ((await getDoc(doc(db, 'accounts', accountId))).exists()) batch.update(doc(db, 'accounts', accountId), { balance: increment(amount) })
+  }
+  for (const [incomeId, { amount, accountId }] of incomes) {
+    const inc = await getDoc(doc(db, 'incomes', incomeId))
+    if (inc.exists()) {
+      const left = (inc.data().amount as number) - amount
+      if (left > 0) batch.update(inc.ref, { amount: left })
+      else batch.delete(inc.ref)
+    }
+    if (accountId && (await getDoc(doc(db, 'accounts', accountId))).exists()) batch.update(doc(db, 'accounts', accountId), { balance: increment(-amount) })
   }
 }
 
