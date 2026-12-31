@@ -24,7 +24,7 @@ import { saveAttachment } from '@/lib/attachments'
 import { useDisplayName } from '@/hooks/useDisplayName'
 import {
   createHousehold, joinHousehold, getHouseholds, syncMemberPhotos, deleteHouseholdLoan,
-  setSettlementPlan, uncrossHousehold, addHouseholdDebt, getHouseholdDebts, deleteHouseholdDebt, deleteHouseholdPayment, deleteHouseholdExpense,
+  setSettlementPlan, uncrossHousehold, addHouseholdDebt, getHouseholdDebts, deleteHouseholdDebt, deleteHouseholdPayment, deleteHouseholdExpense, editHouseholdPayment,
   renameHousehold, deleteHousehold, getHouseholdIds, setHouseholdArchived,
   addHouseholdCrossing, getHouseholdCrossings, notifyHouseholdMembers, getAccounts,
   addGuestMember, removeGuestMember, addHouseholdDebtsBatch, getHouseholdExpenses, confirmExpenseContribution, declineExpenseContribution,
@@ -127,6 +127,9 @@ export default function HouseholdPage() {
   }
   // a payment I received and still have to confirm
   const [receiptToConfirm, setReceiptToConfirm] = useState<any | null>(null)
+  /** A payment being corrected: its rows, and the date and notes being edited. */
+  const [payEdit, setPayEdit] = useState<{ ids: string[]; title: string; amount: number; date: string; notas: string } | null>(null)
+  const [payEditSaving, setPayEditSaving] = useState(false)
   // my accounts: an abono is paid from one of them
   const [accounts, setAccounts] = useState<{ id: string; name: string; balance: number; isDefault?: boolean }[]>([])
   const loadAccounts = () => { if (user) getAccounts(user.uid).then((a) => setAccounts(a as any)).catch(() => {}) }
@@ -1327,6 +1330,11 @@ export default function HouseholdPage() {
                           onEditExpense={handleEditExpense}
                           onDeleteExpense={handleDeleteExpense}
                           onDeletePayment={handleDeleteBookPayment}
+                          onEditPayment={(m) => {
+                            const ids = m.abonoIds ?? []
+                            const first = debts.find((d) => d.id === ids[0])
+                            setPayEdit({ ids, title: m.title, amount: m.amount, date: format(m.date, 'yyyy-MM-dd'), notas: (first?.notas as string | undefined) ?? '' })
+                          }}
                           onDeleteDebt={handleDelete}
                           accountName={(id) => accounts.find((a) => a.id === id)?.name ?? null}
                           onConfirmReceipt={(m) => setReceiptToConfirm({
@@ -1457,6 +1465,37 @@ export default function HouseholdPage() {
         />
       )}
 
+      <Modal open={!!payEdit} onClose={() => setPayEdit(null)} title="Corregir el pago">
+        {payEdit && (
+          <form
+            className="space-y-4"
+            onSubmit={async (e) => {
+              e.preventDefault()
+              if (!payEdit.date) return
+              setPayEditSaving(true)
+              try {
+                await editHouseholdPayment(payEdit.ids, { date: new Date(payEdit.date + 'T12:00:00'), notas: payEdit.notas.trim() })
+                showToast('Pago corregido', 'success')
+                setPayEdit(null)
+              } catch (err) {
+                console.error('No se pudo corregir el pago:', err)
+                showToast('Error al corregir el pago', 'error')
+              } finally {
+                setPayEditSaving(false)
+              }
+            }}
+          >
+            <p className="text-sm text-t1">{payEdit.title} · <strong className="font-mono">{formatCOP(payEdit.amount)}</strong></p>
+            <Input label="Fecha del pago" type="date" value={payEdit.date} onChange={(e) => setPayEdit({ ...payEdit, date: e.target.value })} />
+            <Input label="Notas (opcional)" value={payEdit.notas} onChange={(e) => setPayEdit({ ...payEdit, notas: e.target.value })} />
+            <p className="text-[11px] leading-snug text-t2">Cambia la fecha en el grupo y, si era plata que te llegó, también la del ingreso. Para cambiar el monto o a quién se le pagó, elimina el pago y regístralo de nuevo.</p>
+            <div className="modal-actions flex gap-2 pt-1">
+              <Button type="button" variant="secondary" className="flex-1" onClick={() => setPayEdit(null)}>Cancelar</Button>
+              <Button type="submit" className="flex-1" disabled={payEditSaving || !payEdit.date}>{payEditSaving ? 'Guardando…' : 'Guardar cambios'}</Button>
+            </div>
+          </form>
+        )}
+      </Modal>
       <ConfirmReceiptModal
         open={!!receiptToConfirm}
         onClose={() => setReceiptToConfirm(null)}

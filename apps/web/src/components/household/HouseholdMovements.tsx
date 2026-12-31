@@ -33,6 +33,8 @@ interface Props {
   onEditExpense?: (expenseId: string) => void
   onDeleteExpense?: (expenseId: string, concept: string) => void
   onDeletePayment?: (m: Movement) => void
+  /** Correct the date and notes of a payment the viewer registered. */
+  onEditPayment?: (m: Movement) => void
   onConfirmReceipt?: (m: Movement) => void
   /** Deletes a loan or a debt registered by hand (those that come from a shared expense go with it). */
   onDeleteDebt?: (d: Rec) => void
@@ -53,7 +55,7 @@ const PATH_ICON = { 'cross-pair': GitMerge, 'pay': Coins, 'cross-household': Net
  * see how the accounts would be left, confirm — and below, the book of every movement with where each pair stood after
  * it, so anyone can follow how the debts got where they are.
  */
-export function HouseholdMovements({ report, netReport, expenses, debts, crossings, members, me, isGuest, nameOf, photoOf, colorOf, onRun, onEditExpense, onDeleteExpense, onDeletePayment, onConfirmReceipt, onDeleteDebt, accountName }: Props) {
+export function HouseholdMovements({ report, netReport, expenses, debts, crossings, members, me, isGuest, nameOf, photoOf, colorOf, onRun, onEditExpense, onDeleteExpense, onEditPayment, onDeletePayment, onConfirmReceipt, onDeleteDebt, accountName }: Props) {
   // everyone by their own name (the viewer too): "Tú" read badly in sentences like "Ale le debe a Tú"; the amber / blue colours already say which side is the viewer's
   const name = (uid: string) => nameOf(uid)
   const paths = useMemo(() => householdPaths({ report, netReport, me, isGuest, nameOf: (u) => nameOf(u), members }), [report, netReport, me, isGuest, nameOf, members])
@@ -396,7 +398,9 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
       if (m.receipt === 'pending' && m.to === me && onConfirmReceipt) {
         out.push(<button key="receive" type="button" onClick={() => onConfirmReceipt(m)} className="whitespace-nowrap rounded-md border border-emerald-400/50 bg-emerald-500/15 px-2 py-1 text-[11px] font-bold text-emerald-300 transition hover:bg-emerald-500/25">Confirmar recibido</button>)
       }
-      if (onDeletePayment && (m.abonoIds?.length ?? 0) > 0 && (m.registrants ?? []).length > 0 && (m.registrants ?? []).every((r) => r === me)) out.push(btn('Eliminar este pago', Trash2, () => onDeletePayment(m), 'danger'))
+      const myPayment = (m.abonoIds?.length ?? 0) > 0 && (m.registrants ?? []).length > 0 && (m.registrants ?? []).every((r) => r === me)
+      if (onEditPayment && myPayment) out.push(btn('Corregir la fecha o las notas de este pago', Pencil, () => onEditPayment(m), 'edit'))
+      if (onDeletePayment && myPayment) out.push(btn('Eliminar este pago', Trash2, () => onDeletePayment(m), 'danger'))
     }
     if (m.kind === 'expense' && m.expenseId) {
       if (onEditExpense) out.push(btn('Corregir este gasto', Pencil, () => onEditExpense(m.expenseId!), 'edit'))

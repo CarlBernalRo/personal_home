@@ -856,6 +856,29 @@ async function refundMyAbonos(batch: ReturnType<typeof writeBatch>, abonos: { ac
 }
 
 /**
+ * Corrects the date and the notes of a whole payment (every abono row it was split into). When it was money paid to me
+ * that I registered, the income it created moves to the new date too. Amounts are not changed here: a payment split
+ * over several debts is deleted and registered again for that.
+ */
+export async function editHouseholdPayment(abonoIds: string[], data: { date: Date; notas: string }) {
+  const uid = auth.currentUser?.uid
+  const snaps = await Promise.all(abonoIds.map((id) => getDoc(doc(db, 'householdDebts', id))))
+  const batch = writeBatch(db)
+  const incomes = new Set<string>()
+  for (const s of snaps) {
+    if (!s.exists()) continue
+    batch.update(s.ref, { date: Timestamp.fromDate(data.date), notas: data.notas })
+    const r = s.data()
+    if (r.incomeId && r.creditor === uid && r.registeredBy === uid) incomes.add(r.incomeId as string)
+  }
+  for (const id of incomes) {
+    const inc = await getDoc(doc(db, 'incomes', id))
+    if (inc.exists()) batch.update(inc.ref, { date: Timestamp.fromDate(data.date), month: `${data.date.getFullYear()}-${String(data.date.getMonth() + 1).padStart(2, '0')}` })
+  }
+  await batch.commit()
+}
+
+/**
  * Deletes a whole payment: every abono row it was split into, in one batch. The money each one took out of the
  * registrant's account goes back; what it paid is owed again.
  */
