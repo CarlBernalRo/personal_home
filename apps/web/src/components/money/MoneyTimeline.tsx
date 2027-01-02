@@ -7,7 +7,7 @@ import {
   FIXED_EXPENSE_CATEGORIES, amountFor, entryKey, householdDebtDays, isAutoDebit, isPaused, monthKey, monthRange, periodAt, salaryLedgers, formatCOP,
   type ExtraIncome, type HouseholdDebtRow, type MonthEntry, type PeriodLedger, type SalaryPeriod, type VariableBudget, type VariableData,
 } from '@/shared'
-import { STATUS_META, entryAccountId, entryDisplayDate, entryStatusKey, paidOffDue } from '@/components/fixed/status'
+import { STATUS_META, entryAccountId, entryDisplayDate, entryStatusKey, entryStatusLabel, paidOffDue } from '@/components/fixed/status'
 import { HouseholdDebtCard } from '@/components/fixed/HouseholdDebtCard'
 import { AttachmentButton } from '@/components/pending/AttachmentButton'
 import { AccountChip, type AccountLite } from '@/components/ui/AccountChip'
@@ -15,7 +15,7 @@ import { AppIcon } from '@/components/ui/AppIcon'
 import { Avatar } from '@/components/ui/Avatar'
 import { TagChip } from '@/components/ui/TagPicker'
 import { useTags } from '@/hooks/useTags'
-import { ownPaidAmount, tagsOf, type Tag } from '@/shared'
+import { cashPaidAmount, tagsOf, type Tag } from '@/shared'
 import { SERIES } from '@/components/dashboard/shared'
 
 /** Every kind of money movement the personal view mixes. */
@@ -345,7 +345,7 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
           const lead = [...flows].sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount))[0]
           const nodeColor = fixed.length > 0 ? STATUS_META[worst(fixed.map(entryStatusKey))].dot : lead ? flowKind(lead.kind).color : '#f59e0b'
           const net = flows.filter((f) => f.kind !== 'transfer' && f.kind !== 'reminder' && !f.history && !f.cash).reduce((s, f) => s + f.amount, 0)
-            - fixed.filter((e) => !e.owner && e.owed.length === 0).reduce((s, e) => s + (e.payment ? ownPaidAmount(e.payment) : 0), 0)
+            - fixed.filter((e) => !e.owner && e.owed.length === 0).reduce((s, e) => s + (e.payment ? cashPaidAmount(e.payment) : 0), 0)
           const moved = flows.filter((f) => f.kind !== 'reminder').length + fixed.filter((e) => !e.owner && e.owed.length === 0).length
           return (
             <Fragment key={day}>
@@ -433,7 +433,7 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
                               {owner && <span className="family-tag ml-1.5 align-middle text-[11px] font-bold rounded px-1.5 py-0.5">de {owner.name}</span>}
                             </span>
                             {!owner && <TagRow tags={tagsOf(fe.tagIds, tags)} />}
-                            {paidOn && <span className="block text-[10px] font-mono text-brand-400">{payment?.auto ? 'debitado' : 'pagado'} el {paidOn}{paidOffDue(entry) && entry.due ? ` · vencía el ${format(entry.due, 'd MMM', { locale: es })}` : ''}</span>}
+                            {paidOn && <span className="block text-[10px] font-mono text-brand-400">{payment?.auto ? 'debitado' : (payment as any)?.crossed ? 'cruzado' : 'pagado'} el {paidOn}{(payment as any)?.crossed ? ((payment as any).crossed.amount >= payment!.paidAmount ? ' · sin mover plata' : ` · ${formatCOP(payment!.paidAmount - (payment as any).crossed.amount)} de tu cuenta`) : ''}{paidOffDue(entry) && entry.due ? ` · vencía el ${format(entry.due, 'd MMM', { locale: es })}` : ''}</span>}
                             {!owner && <AccountChip account={accounts.find((a) => a.id === entryAccountId(entry))} planned={!payment} />}
                             {hasArrears && (
                               <span className="block text-[10px] font-mono text-red-300 capitalize">
@@ -452,7 +452,7 @@ export function MoneyTimeline({ bounds, expenses, paymentIndex, entries, items, 
                             <span className={clsx('whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-bold', STATUS_META[sk].chip)}>
                               <span className="max-sm:hidden">{fe.oneTime ? 'Programado' : 'Fijo'} · {labelOf(entry).toLowerCase()}</span>
                               {/* a phone keeps the title room: only the state */}
-                              <span className="sm:hidden">{STATUS_META[sk].label}</span>
+                              <span className="sm:hidden">{entryStatusLabel(entry)}</span>
                             </span>
                             {balance !== null && (
                               <span className={clsx('max-lg:hidden text-[11px] font-mono', balance < 0 ? 'text-red-300' : 'text-t3')}>
@@ -555,11 +555,11 @@ function FlowRow({ item, accounts, onOpen, tags }: { item: FlowItem; accounts: A
 
 const labelOf = (e: MonthEntry<any>): string => {
   const k = entryStatusKey(e)
-  const pending = k !== 'paid' && k !== 'auto'
-  return STATUS_META[k].label + (pending && isAutoDebit(e.fe, e.hostMonth) ? ' · automático' : '')
+  const pending = k !== 'paid' && k !== 'auto' && k !== 'crossed'
+  return entryStatusLabel(e) + (pending && isAutoDebit(e.fe, e.hostMonth) ? ' · automático' : '')
 }
 
-const SEVERITY = ['arrears', 'overdue', 'due-soon', 'pending', 'upcoming', 'auto', 'paid'] as const
+const SEVERITY = ['arrears', 'overdue', 'due-soon', 'pending', 'upcoming', 'auto', 'crossed', 'paid'] as const
 export function worst(statuses: string[]) {
   return SEVERITY.find((s) => statuses.includes(s)) ?? 'upcoming'
 }

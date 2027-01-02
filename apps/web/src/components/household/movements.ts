@@ -47,12 +47,26 @@ export interface Movement {
   registrants?: string[]
   accountId?: string
   receipt?: 'confirmed' | 'pending'
+  /** payment: it is not money but a fixed expense crossed against this debt (the payer's fixed went to the receiver). */
+  fixedCross?: { concept: string; month: string; ownerName: string }
   /** cross: the two debts it set against each other, with the movement of each so the book can point at them. */
   refs?: { target: string; concept: string; from: string; to: string; debtAmount: number; date: Date }[]
   /** expense: how it was split — each participant's part, and what each one put in. */
   split?: { uid: string; share: number; paid: number }[]
   /** expense: 'equal' | 'percentage' | 'fixed' */
   splitMode?: string
+}
+
+const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+/** 'YYYY-MM' → 'ene 2027' ('' when it is not a month). */
+export const fixedMonthLabel = (m?: string) => (m && /^\d{4}-\d{2}$/.test(m) ? `${MONTHS[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}` : '')
+
+/** What an abono that crossed a fixed expense reads as: "Cruzado con Aporte apartamento · ene 2027". */
+export const crossFixedTitle = (a: Rec) => {
+  const cf = a.crossFixed as Rec | undefined
+  if (!cf) return undefined
+  const month = fixedMonthLabel(cf.month as string | undefined)
+  return `Cruzado con ${cf.concept}${month ? ` · ${month}` : ''}`
 }
 
 const pairOf = (x: string, y: string) => (x < y ? [x, y] : [y, x]) as [string, string]
@@ -130,9 +144,17 @@ export function householdMovements(input: { expenses: Rec[]; debts: Rec[]; cross
       const [from, to] = pk.split('>')
       const amount = g.reduce((t, a) => t + Number(a.amount), 0)
       const targets = g.map((a) => (a.saldaId ? debtById.get(a.saldaId) : undefined)).filter(Boolean) as Rec[]
+      // the creditor's fixed expense (paid to the debtor) crossed against this debt: name the fixed, not "Pago general"
+      const crossAbono = g.find((a) => a.crossFixed)
+      const cf = crossAbono?.crossFixed as Rec | undefined
+      const fixedCross = cf ? { concept: String(cf.concept ?? ''), month: fixedMonthLabel(cf.month as string | undefined), ownerName: String(cf.ownerName ?? '') } : undefined
+      // an untied payment says what it was for when it was given a concept of its own ("Abono: Funerario")
+      const ownConcept = (a: Rec) => { const c = String(a.concept ?? '').trim(); return c && !/^(abono|pago)$/i.test(c) ? c : undefined }
+      const untiedTitle = crossAbono ? crossFixedTitle(crossAbono)! : g.length === 1 && ownConcept(g[0]) ? ownConcept(g[0])! : 'Pago general'
       raw.push({
-        id: `p:${k}:${pk}`, kind: 'payment', date: toDate(g[0].date), order: 1, at: Math.min(...g.map(registeredAt)), title: targets.length === 1 ? `Pago: ${targets[0].concept}` : targets.length > 1 ? `Pago a ${targets.length} deudas` : 'Pago general',
-        amount, from, to, lines: g.map((a) => ({ from, to, amount: Number(a.amount), concept: (a.saldaId ? (debtById.get(a.saldaId)?.concept as string) : undefined) ?? 'sin deuda específica' })),
+        id: `p:${k}:${pk}`, kind: 'payment', date: toDate(g[0].date), order: 1, at: Math.min(...g.map(registeredAt)), title: targets.length === 1 ? `Pago: ${targets[0].concept}` : targets.length > 1 ? `Pago a ${targets.length} deudas` : untiedTitle,
+        fixedCross,
+        amount, from, to, lines: g.map((a) => ({ from, to, amount: Number(a.amount), concept: (a.saldaId ? (debtById.get(a.saldaId)?.concept as string) : undefined) ?? (fixedCross ? `cruzado con ${fixedCross.concept} (no se movió plata)` : ownConcept(a) ? `${ownConcept(a)} (sin deuda específica)` : 'sin deuda específica') })),
         abonoIds: g.map((a) => a.id as string), paymentId: g[0].paymentId as string | undefined,
         registrants: [...new Set(g.map((a) => a.registeredBy as string).filter(Boolean))], accountId: (g.find((a) => a.accountId)?.accountId as string | undefined) || undefined,
         receipt: g.every((a) => a.receiptStatus === 'confirmed') ? 'confirmed' : g.some((a) => a.receiptStatus === 'pending') ? 'pending' : undefined,

@@ -20,8 +20,9 @@ import { useTags } from '@/hooks/useTags'
 import { tagsOf } from '@/shared'
 import { ActiveToggleModal } from './ActiveToggleModal'
 import { useMyHouseholds } from '@/hooks/useMyHouseholds'
+import { useFamily } from '@/hooks/useFamily'
 import { addFixedExpense, updateFixedExpense, deleteFixedExpense, archiveFixedExpense, unarchiveFixedExpense, restoreFixedExpenseHistory } from '@/lib/firestore'
-import { FIXED_EXPENSE_CATEGORIES, PERSONAL_CATEGORIES, formatCOP, monthKey, cadenceRevisionStart, reviseHistory, revisionStart, startMonthOf, toggleRange, openRange, type AutoDebitRange, type FixedHouseholdLink, type VariableBudget } from '@/shared'
+import { FIXED_EXPENSE_CATEGORIES, PERSONAL_CATEGORIES, formatCOP, monthKey, cadenceRevisionStart, reviseHistory, revisionStart, startMonthOf, toggleRange, openRange, type AutoDebitRange, type FixedHouseholdLink, type FixedRecipient, type VariableBudget } from '@/shared'
 import { syncFixedHouseholdShares } from '@/lib/fixedHousehold'
 import { refreshFamilySharing } from '@/lib/family'
 import { AppIcon, EmptyMark } from '@/components/ui/AppIcon'
@@ -126,6 +127,16 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
       : link.splitMode === 'percentage' && link.shares.reduce((n, s) => n + (s.percentage ?? 0), 0) !== 100 ? `Los porcentajes deben sumar 100 (van ${link.shares.reduce((n, s) => n + (s.percentage ?? 0), 0)}).`
         : null
 
+  // ── Money for a family member: each payment reaches them as an income to confirm (see syncFixedRecipients) ──
+  const { family } = useFamily()
+  const relatives = family ? family.members.filter((m) => m !== userId) : []
+  const [recipient, setRecipient] = useState<FixedRecipient | null>(null)
+  function pickRecipient(uid: string) {
+    if (!uid || !family) { setRecipient(null); return }
+    // the same person keeps the month it started from; someone else starts now
+    setRecipient(recipient?.uid === uid ? recipient : { uid, name: family.memberNames[uid] ?? 'Familiar', familyId: family.id, from: currentMonth, since: new Date().toISOString() })
+  }
+
   const form = useForm<FormData>({
     resolver: zodResolver(schema) as any,
     defaultValues: { category: 'servicios', frequency: 'fijo', isVariable: false, autoDebit: false, accountId: '', everyMonths: 1, cycleStart: '', startMonth: currentMonth, notes: '' },
@@ -137,6 +148,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
     setEditing(null)
     setTagIds([])
     setLink(null)
+    setRecipient(null)
     form.reset({ concept: '', estimatedAmount: undefined as any, paymentDay: null, category: 'servicios', frequency: 'fijo', isVariable: false, autoDebit: false, accountId: '', everyMonths: 1, cycleStart: '', startMonth: currentMonth, notes: '' })
     setModalOpen(true)
   }
@@ -147,6 +159,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
     setEditing(fe)
     setTagIds(fe.tagIds ?? [])
     setLink(fe.household ?? null)
+    setRecipient(fe.recipient ?? null)
     form.reset({
       concept: fe.concept,
       estimatedAmount: fe.estimatedAmount,
@@ -172,7 +185,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
       // Paid every N months: bills fall every N months counted from one month (the first bill when creating)
       const cadence = { everyMonths: data.everyMonths, cycleStart: null as string | null }
       const household = link ? { ...link, shares: link.shares.map((s) => (link.splitMode === 'percentage' ? s : { memberId: s.memberId })) } : null
-      const payload = { ...rest, ...cadence, notes: data.notes ?? '', tagIds, household }
+      const payload = { ...rest, ...cadence, notes: data.notes ?? '', tagIds, household, recipient }
       if (editing) {
         // A new day, amount or frequency only applies from the current month on (or the next one if this
         // month is already paid/overdue); closed months keep the values they had.
@@ -203,6 +216,7 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
       setModalOpen(false)
       onChanged()
       // shared (or no longer shared, or split differently from now on): the household catches up with its payments
+      if (recipient && !editing?.recipient) syncFixedHouseholdShares(userId).catch(() => {})
       if (household || editing?.household) {
         syncFixedHouseholdShares(userId).catch(() => {})
         // whoever it is split with may pay it from their app
@@ -504,6 +518,12 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
                               <>
                                 <span aria-hidden="true">·</span>
                                 <span className="text-sky-300">Compartido con {myHouseholds.find((h) => h.id === fe.household.householdId)?.name ?? 'un grupo'}</span>
+                              </>
+                            )}
+                            {fe.recipient && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="text-hot-fg">Para {fe.recipient.name}</span>
                               </>
                             )}
                           </div>
@@ -879,6 +899,37 @@ export function FixedConfigPanel({ userId, expenses, paymentIndex, salary, onCha
                   {...form.register('accountId')}
                 />
                 <p className="text-[10px] text-t2">Se ofrece al registrar el pago, y de ahí sale el dinero cuando es un débito automático (si no eliges una, de la Cuenta default).</p>
+              </div>
+            )}
+          </div>
+
+          {/* A quién le llega — a payment that is money for a family member reaches them as an income to confirm */}
+          <div className="pt-1 border-t border-white/10">
+            <p className="text-[11px] font-bold text-t2 pt-3">¿A quién le llega este pago?</p>
+            {relatives.length === 0 ? (
+              <p className="mt-1.5 text-[11px] leading-snug text-t2">
+                Si este pago es una transferencia a alguien de tu familia (por ejemplo, un aporte para la casa), únete a una familia en Perfil → Familia y podrás marcarlo aquí: a esa persona le llegará cada pago para confirmarlo.
+              </p>
+            ) : (
+              <div className="pt-2 space-y-2.5">
+                <Select
+                  label="Destino"
+                  value={recipient?.uid ?? ''}
+                  onChange={(e) => pickRecipient(e.target.value)}
+                  options={[{ value: '', label: 'A un tercero (banco, empresa…)' }, ...relatives.map((m) => ({ value: m, label: `A ${family!.memberNames[m] ?? 'un familiar'}${family!.relations[m] ? ` · ${family!.relations[m]}` : ''}` }))]}
+                />
+                {recipient && (
+                  <div className="space-y-1.5 rounded-xl border border-white/10 bg-s2 p-3 text-[11px] leading-snug text-t2">
+                    <p>Cada vez que pagues este gasto:</p>
+                    <ol className="list-decimal space-y-0.5 pl-4">
+                      <li>Sale de tu cuenta, como cualquier fijo.</li>
+                      <li>A {recipient.name} le llega un aviso con el monto, la fecha y el comprobante.</li>
+                      <li>{recipient.name} elige en qué cuenta le llegó y queda como su ingreso.</li>
+                    </ol>
+                    <p>Si {recipient.name} te debe plata en un grupo, al pagar podrás cruzarlo con esa deuda en vez de transferir.</p>
+                    <p className="text-t3">Aplica desde el pago de {format(new Date(Number(recipient.from.slice(0, 4)), Number(recipient.from.slice(5, 7)) - 1, 1), 'MMMM yyyy', { locale: es })}. Los pagos anteriores no cambian.</p>
+                  </div>
+                )}
               </div>
             )}
           </div>

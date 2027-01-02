@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FIXED_DATA_CHANGED } from '@/hooks/useAutoDebits'
 import { useAuth } from '@/hooks/useAuth'
-import { addExpense, addIncome, deleteExpense, deleteIncome, getAccounts, getExpenses, getIncomes, updateExpense, updateExpenseDate, updateUserProfile } from '@/lib/firestore'
+import { addExpense, addIncome, deleteExpense, deleteIncome, getAccounts, getExpenses, getIncomes, updateExpense, updateIncome, updateExpenseDate, updateUserProfile } from '@/lib/firestore'
 import { useAuthStore } from '@/store/auth'
 import { useHouseholdOwed } from '@/hooks/useHouseholdOwed'
 import { useMyHouseholds } from '@/hooks/useMyHouseholds'
@@ -62,9 +62,8 @@ export function useSalary() {
     if (!user) return
     reloadAccounts()
     try {
-      const incomes = await getIncomes(user.uid)
-      // Spends registered against a variable budget live with the normal expenses
-      const expenses = await getExpenses(user.uid).catch(() => [])
+      // both at once (they don't depend on each other). Spends registered against a variable budget live with the normal expenses
+      const [incomes, expenses] = await Promise.all([getIncomes(user.uid), getExpenses(user.uid).catch(() => [])])
       setPersonal(expenses as any[])
       // Only spends against a budget or registered from Gastos count; older records stay history
       setSpends(
@@ -173,6 +172,12 @@ export function useSalary() {
     if (!user) return
     const account = validAccount(accountId)
     await addIncome({ userId: user.uid, concept, amount, month: monthKey(date), date, kind: 'extra', ...(account ? { accountId: account } : {}), ...(attachmentId ? { attachmentId } : {}) })
+    await load()
+  }
+
+  /** Corrects an income (the salary too): the accounts it was and is in follow. */
+  async function editIncome(id: string, next: { concept?: string; amount: number; date: Date; accountId: string; attachmentId?: string | null }) {
+    await updateIncome(id, { ...next, accountId: validAccount(next.accountId) ?? null })
     await load()
   }
 
@@ -312,7 +317,7 @@ export function useSalary() {
     await load()
   }
 
-  return { upcoming, periodMode, boundsSchedule, accounts, accountsLoaded, reloadAccounts, depositAccountId, pickAccount, rememberAccount, schedule: usable ? schedule : null, salaries, extras: countedExtras, allExtras: extras, movesMoney, budgets, spends: allSpends, variable, addBudget, updateBudget, removeBudget, removeBudgets, archiveBudgets, unarchiveBudget, registerSpend, removeSpend, personal, addPersonalExpense, editPersonalExpense, moveSpend, addExtra, removeExtra, periods, currentPeriod, pending, confirm, loading, reload: load }
+  return { upcoming, periodMode, boundsSchedule, accounts, accountsLoaded, reloadAccounts, depositAccountId, pickAccount, rememberAccount, schedule: usable ? schedule : null, salaries, extras: countedExtras, allExtras: extras, movesMoney, budgets, spends: allSpends, variable, addBudget, updateBudget, removeBudget, removeBudgets, archiveBudgets, unarchiveBudget, registerSpend, removeSpend, personal, addPersonalExpense, editPersonalExpense, moveSpend, addExtra, editIncome, removeExtra, periods, currentPeriod, pending, confirm, loading, reload: load }
 }
 
 export type SalaryState = ReturnType<typeof useSalary>

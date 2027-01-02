@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { Calculator, CalendarCog, CalendarX2, Check, Landmark, Pencil, ReceiptText, Tag, Trash2, TrendingDown, TrendingUp, X, Zap } from 'lucide-react'
 import { AppIcon } from '@/components/ui/AppIcon'
 import { FactGrid, InfoNote, PaymentHero, dueText } from '@/components/ui/PaymentDetail'
-import { STATUS_META, entryStatusKey } from '@/components/fixed/status'
+import { STATUS_META, entryStatusKey, entryStatusLabel } from '@/components/fixed/status'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { clsx } from 'clsx'
@@ -25,6 +25,9 @@ import { useAuth } from '@/hooks/useAuth'
 import { removeAttachment, saveAttachment, withAttachment } from '@/lib/attachments'
 import { addFixedExpensePayments, deleteFixedExpensePayment, deleteFixedExpense, archiveFixedExpense, updateFixedExpensePayment, getHousehold, getHouseholdDebts, addHouseholdDebtsBatch } from '@/lib/firestore'
 import { payLinkedFixed, syncFixedHouseholdShares } from '@/lib/fixedHousehold'
+import { crossOptions, deleteRecipientPayment, payFixedByCrossing, type CrossOption } from '@/lib/fixedRecipient'
+import { useMyHouseholds } from '@/hooks/useMyHouseholds'
+import { GitMerge, Heart } from 'lucide-react'
 import { useDisplayName } from '@/hooks/useDisplayName'
 import { Users } from 'lucide-react'
 import { FIXED_EXPENSE_CATEGORIES, formatCOP, paymentKey, amountFor, effectiveDue, monthKey, type MonthEntry, type OwedLine } from '@/shared'
@@ -177,6 +180,36 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
     return shares.length > 0 ? Math.round(total / shares.length) : 0
   }
 
+  // My fixed expense whose payment is money for a family member: it can be paid by crossing it with what they owe me in
+  // a group instead of transferring. Where they owe me is read when the dialog opens.
+  const myHouseholds = useMyHouseholds()
+  const recipient = selected && user && selected.fe.userId === user.uid ? (selected.fe.recipient as { uid: string; name: string } | null | undefined) ?? null : null
+  const [crossOpts, setCrossOpts] = useState<CrossOption[] | null>(null)
+  const [payHow, setPayHow] = useState<'account' | 'cross'>('account')
+  const [crossHousehold, setCrossHousehold] = useState('')
+  const [crossAmount, setCrossAmount] = useState(0)
+  const householdsKey = myHouseholds.map((h) => `${h.id}:${h.members.length}`).join(',')
+  useEffect(() => {
+    setCrossOpts(null); setPayHow('account'); setCrossHousehold('')
+    if (!recipient || !user || selected?.owed.length === 0) return
+    let live = true
+    crossOptions(user.uid, recipient.uid, myHouseholds).then((opts) => {
+      if (!live) return
+      setCrossOpts(opts)
+      setCrossHousehold(opts[0]?.householdId ?? '')
+    }).catch(() => { if (live) setCrossOpts([]) })
+    return () => { live = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected?.fe.id, selected?.month, recipient?.uid, householdsKey])
+  const crossPick = crossOpts?.find((o) => o.householdId === crossHousehold) ?? null
+  const checkedLines = lines.filter((l) => checked.includes(l.occMonth))
+  const crossTotal = checkedLines.reduce((sum, l) => sum + l.amount, 0)
+  const crossMax = crossPick ? Math.min(crossPick.owed, crossTotal) : 0
+  // a new household or month selection starts from the most that can be crossed
+  useEffect(() => { setCrossAmount(crossMax) }, [crossMax])
+  const crossing = payHow === 'cross' && !!crossPick
+  const crossRest = crossing ? Math.max(0, crossTotal - crossAmount) : crossTotal
+
   // someone else's fixed expense that is split with me in a household: I pay it with the same flow, from my account
   const owner = selected && user && selected.fe.userId !== user.uid ? ((entry as any)?.owner?.name as string | undefined) ?? 'su dueño' : null
 
@@ -203,6 +236,21 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
         close()
         await onChanged()
         showToast(toPay.length > 1 ? `${toPay.length} pagos registrados` : 'Pago registrado', 'success')
+        return
+      }
+      // crossed with what the recipient owes me in a group: no money moves for that part (one month at a time)
+      if (crossing && crossPick) {
+        if (toPay.length !== 1) { setLineError('Para cruzar, marca un solo mes'); return }
+        if (!(crossAmount > 0) || crossAmount > crossMax) { setLineError(`Puedes cruzar hasta ${formatCOP(crossMax)}`); return }
+        await withAttachment(user.uid, payFile, (attachmentId) => payFixedByCrossing({
+          fe: selected.fe, month: toPay[0].occMonth, amount: toPay[0].amount, paymentDate: new Date(y, m - 1, d),
+          cross: { householdId: crossPick.householdId, householdName: crossPick.householdName, amount: crossAmount },
+          accountId: accountId || undefined, notes: comment, attachmentId, me: user.uid, myName: myName || 'Un familiar',
+        }), [recipient!.uid, ...(selected.fe.sharedWith ?? [])])
+        if (crossRest > 0) salary.rememberAccount(accountId)
+        close()
+        await load()
+        showToast(crossRest > 0 ? `Cruzaste ${formatCOP(crossAmount)} y ${formatCOP(crossRest)} salieron de tu cuenta` : `Pago cruzado: ${recipient!.name} te debe ${formatCOP(crossAmount)} menos`, 'success')
         return
       }
       // One payment per owed month, so each month keeps its own history
@@ -232,7 +280,8 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
       salary.rememberAccount(accountId)
       close()
       await load()
-      showToast(toPay.length > 1 ? `${toPay.length} pagos registrados` : 'Pago registrado', 'success')
+      const sent = recipient && recipient.uid ? `: a ${recipient.name} le llegó para confirmar` : ''
+      showToast(`${toPay.length > 1 ? `${toPay.length} pagos registrados` : 'Pago registrado'}${sent}`, 'success')
     } catch {
       showToast('Error al registrar pago', 'error')
     } finally {
@@ -276,7 +325,11 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
 
   async function saveEditPayment() {
     if (!selectedPayment || !editPay) return
-    const amount = Number(editPay.amount)
+    // a crossed payment keeps its amount and account: they are tied to the debt it crossed (to change them, delete it
+    // and pay again)
+    const crossedNow = !!(selectedPayment as any).crossed
+    const amount = crossedNow ? selectedPayment.paidAmount : Number(editPay.amount)
+    if (crossedNow) editPay.accountId = ((selectedPayment as any).accountId as string | undefined) ?? ''
     if (!(amount > 0)) { showToast('Escribe un monto mayor a 0', 'error'); return }
     if (!editPay.date) { showToast('Elige la fecha de pago', 'error'); return }
     const [y, m, d] = editPay.date.split('-').map(Number)
@@ -306,6 +359,25 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
   async function handleUnpay() {
     if (!selectedPayment || (selectedPayment as any).auto) return
     if (paidByOther && !(await ask(`Este pago lo hizo ${(selectedPayment as any).paidByName ?? 'otra persona del grupo'} con su dinero. Si lo eliminas, vuelve a quedar pendiente y se quita del grupo; esa persona tendrá que revisar su aporte.`, { title: 'Eliminar pago', confirmLabel: 'Eliminar' }))) return
+    const sp = selectedPayment as any
+    if (sp.crossed || sp.toFamily) {
+      const who = sp.crossed?.withName ?? sp.toFamily?.name ?? 'tu familiar'
+      const parts = [
+        sp.crossed && `se deshace el cruce: en ${sp.crossed.householdName} ${who} vuelve a deberte ${formatCOP(sp.crossed.amount)}`,
+        sp.toFamily && `a ${who} se le quita el ingreso de ${formatCOP(sp.toFamily.amount)} si aún no lo confirmó (si ya lo confirmó, le avisamos)`,
+      ].filter(Boolean)
+      if (!(await ask(`Si lo eliminas, vuelve a quedar pendiente, ${parts.join(' y ')}.`, { title: 'Eliminar pago', confirmLabel: 'Eliminar' }))) return
+      try {
+        const accId = sp.accountId as string | undefined
+        await deleteRecipientPayment(sp, accId && accounts.some((a) => a.id === accId) ? accId : undefined, myName || 'Un familiar', selected?.fe.concept ?? sp.concept)
+        close()
+        await load()
+        showToast('Pago eliminado', 'delete')
+      } catch {
+        showToast('Error al eliminar el pago', 'error')
+      }
+      return
+    }
     try {
       const accId = (selectedPayment as any).accountId as string | undefined
       // The money goes back to the account it came out of, if that account still exists
@@ -337,19 +409,23 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
           <div className="space-y-4">
             {(() => {
               const auto = !!(selectedPayment as any).auto
+              const crossedPay = (selectedPayment as any).crossed as { amount: number } | undefined
+              const heroKey = auto ? 'auto' : crossedPay ? 'crossed' : 'paid'
               const paidOn = selectedPayment.paymentDate instanceof Date ? selectedPayment.paymentDate : new Date(selectedPayment.paymentDate)
               return (
                 <PaymentHero
-                  tone={STATUS_META[auto ? 'auto' : 'paid'].dot}
+                  tone={STATUS_META[heroKey].dot}
                   icon={heroIcon}
-                  badge={statusChip(auto ? 'auto' : 'paid')}
+                  badge={entry && heroKey === 'crossed'
+                    ? <span className={clsx('inline-block rounded-md border px-2 py-1 text-[11px] font-bold', STATUS_META.crossed.chip)}>{entryStatusLabel(entry)}</span>
+                    : statusChip(heroKey)}
                   aside={<>
                     {!editPay && (selectedPayment as any).attachmentId && <AttachmentButton action attachmentId={(selectedPayment as any).attachmentId} />}
                     {canEditPayment && !editPay && <IconActionButton icon={Pencil} tone="edit" label="Editar este pago: corregir monto, fecha o cuenta" onClick={startEditPayment} />}
                     {!auto && !editPay && <IconActionButton icon={Trash2} tone="danger" label="Eliminar este pago: vuelve a quedar pendiente y la cuenta recupera el dinero" onClick={handleUnpay} />}
                     {scheduledIcons}
                   </>}
-                  label={paidByOther ? `Pagó ${(selectedPayment as any).paidByName ?? 'otra persona'}` : 'Pagaste'}
+                  label={paidByOther ? `Pagó ${(selectedPayment as any).paidByName ?? 'otra persona'}` : crossedPay ? (crossedPay.amount >= selectedPayment.paidAmount ? 'Pagaste cruzando con una deuda' : 'Pagaste, en parte cruzando con una deuda') : 'Pagaste'}
                   figure={formatCOP(selectedPayment.paidAmount)}
                   caption={<span className="inline-flex items-center gap-1"><Check size={13} aria-hidden="true" /> El {format(paidOn, "d 'de' MMMM yyyy", { locale: es })}</span>}
                 />
@@ -361,11 +437,20 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
             {editPay ? (
               <div className="space-y-3 rounded-xl border border-brand-400/30 bg-brand-500/5 p-3">
                 <p className="text-xs font-semibold text-brand-200">Corregir este pago</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <Input label="Monto pagado (COP)" money value={editPay.amount} onChange={(e) => setEditPay({ ...editPay, amount: e.target.value })} />
-                  <Input label="Fecha de pago" type="date" value={editPay.date} onChange={(e) => setEditPay({ ...editPay, date: e.target.value })} />
-                </div>
-                <AccountSelect label="Cuenta de la que salió" accounts={accounts} value={editPay.accountId} onChange={(id) => setEditPay({ ...editPay, accountId: id })} noneLabel="Sin cuenta" />
+                {(selectedPayment as any).crossed ? (
+                  <>
+                    <Input label="Fecha de pago" type="date" value={editPay.date} onChange={(e) => setEditPay({ ...editPay, date: e.target.value })} />
+                    <p className="text-[11px] leading-snug text-t2">Este pago se cruzó con una deuda del grupo: el monto y la cuenta no se pueden corregir aquí. Si están mal, elimina el pago (el cruce se deshace) y vuelve a registrarlo.</p>
+                  </>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <Input label="Monto pagado (COP)" money value={editPay.amount} onChange={(e) => setEditPay({ ...editPay, amount: e.target.value })} />
+                      <Input label="Fecha de pago" type="date" value={editPay.date} onChange={(e) => setEditPay({ ...editPay, date: e.target.value })} />
+                    </div>
+                    <AccountSelect label="Cuenta de la que salió" accounts={accounts} value={editPay.accountId} onChange={(id) => setEditPay({ ...editPay, accountId: id })} noneLabel="Sin cuenta" />
+                  </>
+                )}
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-t2 block">Comentario del pago</label>
                   <textarea
@@ -417,7 +502,17 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
                     color: diff > 0 ? '#f59e0b' : '#22c55e',
                   },
                   paidByOther && { label: 'Lo pagó', value: `${(selectedPayment as any).paidByName ?? 'Otra persona del grupo'}, con su dinero`, icon: <Users size={17} />, color: '#f472b6' },
-                  !!accId && { label: 'Pagado desde', value: acc?.name ?? 'Una cuenta que ya no existe', icon: <Landmark size={17} />, color: (acc as any)?.color },
+                  !!(selectedPayment as any).crossed && {
+                    label: 'Cruzado',
+                    value: `${formatCOP((selectedPayment as any).crossed.amount)} con la deuda de ${(selectedPayment as any).crossed.withName} en ${(selectedPayment as any).crossed.householdName}: sin mover plata`,
+                    icon: <GitMerge size={17} />, color: '#ffb020',
+                  },
+                  !!accId && { label: (selectedPayment as any).crossed ? 'El resto salió de' : 'Pagado desde', value: acc?.name ?? 'Una cuenta que ya no existe', icon: <Landmark size={17} />, color: (acc as any)?.color },
+                  !!(selectedPayment as any).toFamily && {
+                    label: `Para ${(selectedPayment as any).toFamily.name}`,
+                    value: `Le llegaron ${formatCOP((selectedPayment as any).toFamily.amount)} para confirmar como ingreso`,
+                    icon: <Heart size={17} />, color: '#ff7ab6',
+                  },
                   !!category && { label: 'Categoría', value: category.label, icon: <Tag size={17} />, color: category.color },
                 ]} />
               )
@@ -533,10 +628,73 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
                 Es un gasto fijo de {owner} que dividen en el grupo. Al pagarlo sale de tu cuenta, a {owner} le queda como pagado y en el grupo te debe su parte.
               </InfoNote>
             )}
-            {accounts.length > 0 ? (
+            {recipient && (
+              <div className="space-y-2.5 rounded-xl border border-line bg-s2 p-3">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-t1"><Heart size={14} className="text-hot-fg" aria-hidden="true" /> Este pago es para {recipient.name}</p>
+                <div role="radiogroup" aria-label="Cómo lo pagas" className="space-y-1.5">
+                  <label className={clsx('flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 transition', payHow === 'account' ? 'border-acc bg-s3' : 'border-line bg-s1')}>
+                    <input type="radio" name="payHow" className="mt-0.5" checked={payHow === 'account'} onChange={() => { setPayHow('account'); setLineError(null) }} />
+                    <span>
+                      <span className="block text-sm font-semibold text-t1">Transferencia desde mi cuenta</span>
+                      <span className="block text-[11px] text-t2">A {recipient.name} le llega como ingreso para confirmar, con el comprobante.</span>
+                    </span>
+                  </label>
+                  <label className={clsx('flex items-start gap-2.5 rounded-lg border px-3 py-2.5 transition', !crossOpts?.length ? 'cursor-not-allowed opacity-60' : 'cursor-pointer', payHow === 'cross' ? 'border-acc bg-s3' : 'border-line bg-s1')}>
+                    <input type="radio" name="payHow" className="mt-0.5" disabled={!crossOpts?.length} checked={payHow === 'cross'} onChange={() => { setPayHow('cross'); setLineError(null) }} />
+                    <span>
+                      <span className="block text-sm font-semibold text-t1">Cruzar con lo que {recipient.name} me debe</span>
+                      <span className="block text-[11px] text-t2">
+                        {crossOpts === null ? 'Revisando tus grupos…'
+                          : crossOpts.length === 0 ? `${recipient.name} no te debe nada en los grupos que comparten.`
+                            : crossOpts.length === 1 ? `Te debe ${formatCOP(crossOpts[0].owed)} en ${crossOpts[0].householdName}.`
+                              : `Te debe en ${crossOpts.length} grupos.`}
+                      </span>
+                    </span>
+                  </label>
+                </div>
+                {crossing && crossPick && (
+                  <div className="space-y-2 rounded-lg border border-line bg-s1 p-3">
+                    {crossOpts!.length > 1 && (
+                      <Select
+                        label="¿Con la deuda de qué grupo?"
+                        value={crossHousehold}
+                        onChange={(e) => setCrossHousehold(e.target.value)}
+                        options={crossOpts!.map((o) => ({ value: o.householdId, label: `${o.householdName} · te debe ${formatCOP(o.owed)}` }))}
+                      />
+                    )}
+                    {checkedLines.length !== 1 ? (
+                      <p className="text-[11px] text-warn">Para cruzar, marca un solo mes.</p>
+                    ) : (
+                      <>
+                        <div className="space-y-1">
+                          <label className="block text-xs font-semibold text-t2" htmlFor="cross-amount">Monto a cruzar</label>
+                          <MoneyInput
+                            id="cross-amount"
+                            value={crossAmount || ''}
+                            onChange={(e) => { setLineError(null); setCrossAmount(Math.min(crossMax, Math.max(0, Number(e.target.value) || 0))) }}
+                            className="w-full rounded-lg border border-line bg-s2 px-3 py-2 text-right text-sm font-mono tabular-nums text-t1 outline-none focus:border-acc"
+                          />
+                          <p className="text-[11px] text-t2">Máximo {formatCOP(crossMax)}.</p>
+                        </div>
+                        <dl className="space-y-1 border-t border-line pt-2 text-xs">
+                          <div className="flex justify-between gap-3"><dt className="text-t2">Se cruza</dt><dd className="font-mono font-bold text-t1">{formatCOP(crossAmount)}</dd></div>
+                          <div className="flex justify-between gap-3"><dt className="text-t2">Sale de tus cuentas</dt><dd className="font-mono font-bold text-t1">{formatCOP(crossRest)}</dd></div>
+                          <div className="flex justify-between gap-3"><dt className="text-t2">{recipient.name} te sigue debiendo en {crossPick.householdName}</dt><dd className="font-mono font-bold text-warn">{formatCOP(Math.max(0, crossPick.owed - crossAmount))}</dd></div>
+                        </dl>
+                        <p className="text-[11px] leading-snug text-t2">
+                          Por lo cruzado no se mueve plata: el pago queda registrado y la deuda de {recipient.name} baja lo mismo. A {recipient.name} le llega un aviso y, si no está de acuerdo, el cruce se deshace.
+                          {crossRest > 0 && ` Los ${formatCOP(crossRest)} restantes salen de la cuenta que elijas y le llegan para confirmar.`}
+                        </p>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+            {crossing && crossRest === 0 ? null : accounts.length > 0 ? (
               <div className="space-y-1">
                 <Select
-                  label="¿De qué cuenta sale el dinero?"
+                  label={crossing ? `¿De qué cuenta salen los ${formatCOP(crossRest)} restantes?` : '¿De qué cuenta sale el dinero?'}
                   value={accountId}
                   onChange={(e) => setAccountId(e.target.value)}
                   options={[
@@ -546,7 +704,7 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
                 />
                 {(() => {
                   const acc = accounts.find((a) => a.id === accountId)
-                  const total = lines.filter((l) => checked.includes(l.occMonth)).reduce((sum, l) => sum + l.amount, 0)
+                  const total = crossing ? crossRest : lines.filter((l) => checked.includes(l.occMonth)).reduce((sum, l) => sum + l.amount, 0)
                   if (!acc) return null
                   // a cuenta hija spends the money of its parent account
                   const parent = acc.parentId ? accounts.find((x: any) => x.id === acc.parentId) : undefined
@@ -583,7 +741,7 @@ export function FixedPaymentModal({ entry, onClose, expenses, paymentIndex, sala
             <AttachmentPicker file={payFile} onChange={setPayFile} />
             <div className="modal-actions flex gap-2 pt-2">
               <Button type="button" variant="secondary" className="flex-1" onClick={close}>Cancelar</Button>
-              <Button type="submit" className="flex-1" disabled={saving} notched>{saving ? 'Confirmando…' : checked.length > 1 ? 'Pagar seleccionados' : 'Confirmar pago'}</Button>
+              <Button type="submit" className="flex-1" disabled={saving} notched>{saving ? 'Confirmando…' : crossing ? `Cruzar ${formatCOP(crossAmount)}` : checked.length > 1 ? 'Pagar seleccionados' : 'Confirmar pago'}</Button>
             </div>
           </form>
         ) : null}

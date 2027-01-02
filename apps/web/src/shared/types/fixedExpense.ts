@@ -58,7 +58,42 @@ export interface FixedExpense {
   household?: FixedHouseholdLink | null;
   /** The other people of its household split: any of them may register a month's payment (the security rules check it). */
   payableBy?: string[];
+  /** The payment is money sent to a family member (from `from` on): each payment reaches them as an income to confirm. */
+  recipient?: FixedRecipient | null;
   createdAt: Date;
+}
+
+export interface FixedRecipient {
+  uid: string;
+  name: string;
+  familyId: string;
+  /** First month (yyyy-MM) whose payment reaches them: earlier payments stay as they were. */
+  from: string;
+  /** When it was set (ISO): a payment registered before it (of that same month, say) is not sent either. */
+  since?: string;
+}
+
+/**
+ * Part of a payment that was not money but a crossing: it cancelled what the recipient owed the owner in a household.
+ * Only `paidAmount - amount` left the owner's account.
+ */
+export interface PaymentCross {
+  amount: number;
+  householdId: string;
+  householdName: string;
+  /** Who owed it (the expense's recipient). */
+  with: string;
+  withName: string;
+  /** The abono in that household that carries the crossing. */
+  abonoId: string;
+}
+
+/** The recipient's side of a payment: the pending income they got, for the amount that really left the owner's account. */
+export interface PaymentToFamily {
+  uid: string;
+  name: string;
+  pendingId: string;
+  amount: number;
 }
 
 export interface FixedHouseholdLink {
@@ -119,6 +154,10 @@ export interface FixedExpensePayment {
    *  accounts, and in the household the owner owes them their part. */
   paidBy?: string;
   paidByName?: string;
+  /** Part of it was paid by crossing it with what the recipient owed in a household (see PaymentCross). */
+  crossed?: PaymentCross;
+  /** The recipient's pending income for it was sent (see PaymentToFamily). */
+  toFamily?: PaymentToFamily;
   createdAt: Date;
 }
 

@@ -39,7 +39,21 @@ export interface HouseholdDebt {
   installments?: number | null;
   /** Screenshot of the payment sent from Telegram (`attachments/{id}`). */
   attachmentId?: string;
+  /** An abono that is no money: the creditor paid a fixed expense meant for the debtor by crossing it with this debt. */
+  crossFixed?: CrossFixedRef | null;
+  /** The debtor's look at that crossing: 'pending' until they say they saw it (disagreeing removes the abono). */
+  crossReview?: 'pending' | 'seen' | null;
   createdAt: Date;
+}
+
+export interface CrossFixedRef {
+  /** The fixed-expense payment (of `ownerId`) the crossing paid part of. */
+  paymentId: string;
+  fixedExpenseId: string;
+  concept: string;
+  month: string;
+  ownerId: string;
+  ownerName: string;
 }
 
 export type NewHouseholdDebt = Omit<HouseholdDebt, 'id' | 'createdAt'>;

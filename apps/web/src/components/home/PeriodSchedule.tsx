@@ -72,7 +72,7 @@ export function PeriodSchedule({ data }: { data: DashboardData }) {
         <ul className="mb-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-t2" aria-label="Tipos">
           {present.map((t) => (
             <li key={t.track} className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full" style={{ background: t.color }} aria-hidden="true" /> {t.label}
+              <span className="sched-ball h-2.5 w-2.5 rounded-full" style={{ '--c': t.color } as React.CSSProperties} aria-hidden="true" /> {t.label}
             </li>
           ))}
           <li className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full ring-2 ring-warn" aria-hidden="true" /> Por vencer</li>
@@ -127,10 +127,10 @@ export function PeriodSchedule({ data }: { data: DashboardData }) {
                             <span
                               key={t.track}
                               className={clsx(
-                                'inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[11px] font-bold text-white shadow-sm',
-                                top >= 5 ? 'ring-2 ring-danger ring-offset-1 ring-offset-s1' : top === 4 ? 'ring-2 ring-warn ring-offset-1 ring-offset-s1' : pending && 'opacity-70',
+                                'sched-ball inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[11px] font-bold shadow-sm',
+                                top >= 5 ? 'ring-2 ring-danger ring-offset-1 ring-offset-s1' : top === 4 ? 'ring-2 ring-warn ring-offset-1 ring-offset-s1' : pending && 'sched-ball-pending',
                               )}
-                              style={{ background: t.color }}
+                              style={{ '--c': t.color } as React.CSSProperties}
                               title={`${t.label}: ${n}${pending ? ' por pagar' : ''}`}
                             >
                               {n}

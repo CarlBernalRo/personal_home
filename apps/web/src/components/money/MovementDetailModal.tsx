@@ -59,7 +59,7 @@ export function MovementDetailModal({ item, onClose, accounts }: Props) {
           badge={<span className="inline-block rounded-md border px-2 py-1 text-[11px] font-bold" style={{ color: tone, borderColor: `${tone}66`, backgroundColor: `${tone}1f` }}>{kindLabel}</span>}
           aside={<>
             {item.attachmentId && <AttachmentButton action attachmentId={item.attachmentId} />}
-            {item.onEdit && <IconActionButton icon={Pencil} tone="edit" label="Editar: corregir descripción, monto, fecha, categoría o cuenta" onClick={run(item.onEdit)} />}
+            {item.onEdit && <IconActionButton icon={Pencil} tone="edit" label={item.kind === 'income' ? 'Corregir: concepto, monto, fecha, cuenta o comprobante' : 'Editar: corregir descripción, monto, fecha, categoría o cuenta'} onClick={run(item.onEdit)} />}
             {item.onDelete && <IconActionButton icon={Trash2} tone="danger" label={item.kind === 'adjustment' ? 'Deshacer este descuadre: la cuenta vuelve al saldo que tenía antes' : incoming ? 'Eliminar este ingreso: la cuenta deja de contarlo' : 'Eliminar este gasto: la cuenta recupera el dinero'} onClick={run(item.onDelete)} />}
           </>}
           label={isTransfer ? 'Se trasladó' : incoming ? 'Entró' : 'Salió'}

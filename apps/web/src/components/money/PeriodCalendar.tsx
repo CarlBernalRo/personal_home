@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { addDays, format, startOfDay, startOfWeek } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { clsx } from 'clsx'
-import { amountFor, formatCOP, isMoneyMasked, ownPaidAmount } from '@/shared'
+import { amountFor, cashPaidAmount, formatCOP, isMoneyMasked } from '@/shared'
 import { STATUS_META, entryDisplayDate, entryStatusKey } from '@/components/fixed/status'
 import { flowKind, worst, type FlowItem, type TimelineEntry } from './MoneyTimeline'
 
@@ -74,7 +74,7 @@ export function PeriodCalendar({ bounds, entries, items, activeDay, onPickDay }:
     if (e.owner) continue
     // what is still owed counts as money that leaves that day; what was paid, as what left
     if (e.owed.length > 0) { x.out += e.total; x.due = true }
-    else if (e.payment) x.out += ownPaidAmount(e.payment)
+    else if (e.payment) x.out += cashPaidAmount(e.payment)
     else { x.out += amountFor(e.fe, e.hostMonth); x.due = true }
   }
   for (const i of items) {

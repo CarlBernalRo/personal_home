@@ -1,5 +1,5 @@
 import {
-  doc, getDoc, getDocFromCache, getDocs, getDocsFromCache, onSnapshot, runTransaction,
+  doc, getDoc, getDocFromCache, getDocs, getDocsFromCache, onSnapshot, queryEqual, runTransaction,
   type DocumentReference, type DocumentSnapshot, type Query, type QuerySnapshot,
 } from 'firebase/firestore'
 import { onAuthStateChanged } from 'firebase/auth'
@@ -75,10 +75,12 @@ function start(next: string | null) {
   stopSignal = null
   uid = next
   stamps = null
+  slots.clear() // another person's session: nothing kept from the previous one
   ready = new Promise<void>((resolve) => { markReady = resolve })
   if (!next) { markReady(); return }
   // never wait long for the signal: without it, reads go to the server
-  const timer = setTimeout(() => markReady(), 2500)
+  // a phone on a slow network should not hold every screen for long: past this, reads simply go to the server
+  const timer = setTimeout(() => markReady(), 1200)
   stopSignal = onSnapshot(
     doc(db, 'sync', next),
     { includeMetadataChanges: true },
@@ -167,6 +169,46 @@ function saveSeen(name: string, seen: Seen) {
  * server otherwise. `name` identifies the query (one per distinct query: include its parameters).
  */
 export async function readSynced(name: string, keys: SyncKey[], q: Query): Promise<QuerySnapshot> {
+  await ready
+  const stamp = stampOf(keys)
+  const epoch = readEpoch
+  const slot = slotOf(name, q)
+  // the same answer, already known for these stamps: nothing to read (the device's copy is read one query at a time,
+  // so several parts of a screen asking the same thing used to queue behind each other)
+  if (stamp && slot.stamp === stamp && slot.epoch === epoch && slot.snap) return slot.snap
+  // the same query already on its way: wait for that answer instead of asking again
+  if (slot.running && slot.runningStamp === stamp && slot.epoch === epoch) return slot.running
+  slot.epoch = epoch
+  slot.runningStamp = stamp
+  const run = readSyncedInner(name, keys, q)
+  slot.running = run
+  try {
+    const snap = await run
+    // kept only if nothing was written meanwhile (a write of the user's own makes the next read look again)
+    if (stamp && epoch === readEpoch) { slot.stamp = stamp; slot.snap = snap }
+    return snap
+  } finally {
+    if (slot.running === run) slot.running = undefined
+  }
+}
+
+/** The last answer of each query (by name and the query itself), and the read on its way. */
+type Slot = { q: Query; stamp?: string | null; snap?: QuerySnapshot; epoch?: number; running?: Promise<QuerySnapshot>; runningStamp?: string | null }
+const slots = new Map<string, Slot[]>()
+function slotOf(name: string, q: Query): Slot {
+  const list = slots.get(name) ?? []
+  let s = list.find((x) => queryEqual(x.q, q))
+  if (!s) { s = { q }; list.push(s); slots.set(name, list) }
+  return s
+}
+/** Bumped by every write of the user's own: answers kept from before it are read again. */
+let readEpoch = 0
+/** Forgets the answers kept in memory: called by lib/writes.ts after each write. */
+export function forgetReads() {
+  readEpoch++
+  for (const list of slots.values()) for (const s of list) { s.snap = undefined; s.stamp = undefined }
+}
+async function readSyncedInner(name: string, keys: SyncKey[], q: Query): Promise<QuerySnapshot> {
   await ready
   // taken BEFORE reading: a change that lands while reading moves it, and the next read goes to the server again
   const stamp = stampOf(keys)

@@ -10,6 +10,7 @@ import { formatCOP, remainingOf, isPendingDebt, inPaymentOrder } from '@/shared'
 import { toDate, type Rec } from './ledger'
 import type { PersonReport } from './report'
 import { LedgerTable } from './LedgerTable'
+import { crossFixedTitle } from './movements'
 
 /** Small info icon with a themed tooltip, used next to micro-labels. */
 export function Tip({ text }: { text: string }) {
@@ -376,7 +377,10 @@ function PersonDebtGroups({ personDebts, canCross, canAbonar, creditorName, cred
             const open = () => { if (paid) onSelect(paid) }
             return d.saldaId
               ? <StatusItem key={d.id} d={d} label="Abono" chip="bg-brand-500/20 text-brand-300 border-brand-500/40" onSelect={open} />
-              : <StatusItem key={d.id} d={d} label="Pago general" chip="bg-violet-500/20 text-violet-300 border-violet-500/40" onSelect={open} />
+              : d.crossFixed
+                // the creditor's fixed expense crossed against the debt: it says which one, and that no money moved
+                ? <StatusItem key={d.id} d={{ ...d, concept: crossFixedTitle(d) }} label="Cruce · sin mover plata" chip="bg-sky-500/20 text-sky-300 border-sky-500/40" onSelect={open} />
+                : <StatusItem key={d.id} d={d} label="Pago general" chip="bg-violet-500/20 text-violet-300 border-violet-500/40" onSelect={open} />
           })}
         </Group>
       )}

@@ -401,7 +401,9 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
         out.push(<button key="receive" type="button" onClick={() => onConfirmReceipt(m)} className="whitespace-nowrap rounded-md border border-emerald-400/50 bg-emerald-500/15 px-2 py-1 text-[11px] font-bold text-emerald-300 transition hover:bg-emerald-500/25">Confirmar recibido</button>)
       }
       const myPayment = (m.abonoIds?.length ?? 0) > 0 && (m.registrants ?? []).length > 0 && (m.registrants ?? []).every((r) => r === me)
-      if (onEditPayment && myPayment) out.push(btn('Corregir la fecha o las notas de este pago', Pencil, () => onEditPayment(m), 'edit'))
+      // a crossing with a fixed expense is corrected from that payment (here only removed: the fixed payment follows)
+      const crossingOfFixed = (m.abonoIds ?? []).some((id) => (debts as any[]).some((d) => d.id === id && d.crossFixed))
+      if (onEditPayment && myPayment && !crossingOfFixed) out.push(btn('Corregir la fecha o las notas de este pago', Pencil, () => onEditPayment(m), 'edit'))
       if (onDeletePayment && myPayment) out.push(btn('Eliminar este pago', Trash2, () => onDeletePayment(m), 'danger'))
     }
     if (m.kind === 'expense' && m.expenseId) {
@@ -416,6 +418,7 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
 
   /** The state of a movement in words: who still has to confirm, whether the receiver got a payment, where it came from. */
   const stateOf = (m: Movement) => {
+    if (m.kind === 'payment' && m.fixedCross) return []
     if (m.kind === 'payment') {
       const acc = m.accountId ? accountName?.(m.accountId) : null
       return [m.receipt === 'confirmed' ? 'recibido ✓' : m.receipt === 'pending' ? `por confirmar por ${name(m.to!)}` : '', acc ? `desde ${acc}` : ''].filter(Boolean)
@@ -643,9 +646,11 @@ export function HouseholdMovements({ report, netReport, expenses, debts, crossin
                           <p className="mb-1.5 text-[11px] first-letter:uppercase text-t2">{format(date, "EEEE d 'de' MMMM yyyy", { locale: es })}</p>
                           <div className="space-y-1.5">
                             {group.map((m) => {
-                              const k = KIND[m.kind]
+                              // a fixed crossed against a debt moved no money: it looks like a crossing, not a payment
+                              const k = KIND[m.fixedCross ? 'cross' : m.kind]
                               const Icon = k.icon
-                              const who = m.kind === 'payment' ? `${name(m.from!)} le pagó a ${name(m.to!)}${m.registeredBy ? ` · lo registró ${name(m.registeredBy)}` : ''}`
+                              const who = m.kind === 'payment' && m.fixedCross ? `${name(m.to!)} tenía que pagarle ${m.fixedCross.concept} a ${name(m.from!)}: se descontó de lo que ${name(m.from!)} le debe · no se movió dinero`
+                                : m.kind === 'payment' ? `${name(m.from!)} le pagó a ${name(m.to!)}${m.registeredBy ? ` · lo registró ${name(m.registeredBy)}` : ''}`
                                 : m.kind === 'debt' ? `${name(m.from!)} le debe a ${name(m.to!)}`
                                 : m.kind === 'cross' ? `${formatCOP(m.amount)} compensados entre ${name(m.lines[0].from)} y ${name(m.lines[0].to)} · no se movió dinero`
                                 : m.from ? `Lo pagó ${name(m.from)}` : 'Lo pagaron entre varios'

@@ -23,13 +23,17 @@ interface Props {
   /** What the button says with nothing picked. */
   allLabel?: string
   className?: string
+  /** On a phone, fill its cell (label on the left, what is picked on the right) — for a grid of filters. */
+  block?: boolean
+  /** On a phone, which edge the list opens from: 'end' for a filter in the right column, so it does not overflow. */
+  align?: 'start' | 'end'
 }
 
 /**
  * A compact filter: one button that says what is picked ("Todos", "Fijos", "3 tipos") and opens a list of
  * checkboxes. Nothing picked means everything, so the list never ends up "empty".
  */
-export function MultiSelect({ label, options, value, onChange, allLabel = 'Todos', className }: Props) {
+export function MultiSelect({ label, options, value, onChange, allLabel = 'Todos', className, block = false, align = 'start' }: Props) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const id = useId()
@@ -56,18 +60,19 @@ export function MultiSelect({ label, options, value, onChange, allLabel = 'Todos
         aria-expanded={open}
         aria-controls={id}
         className={clsx(
-          'inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[13px] shadow-card transition',
+          'items-center gap-2 rounded-full border px-3.5 py-1.5 text-[13px] shadow-card transition',
+          block ? 'inline-flex max-sm:flex max-sm:w-full' : 'inline-flex',
           picked.length > 0 ? 'border-acc bg-acc/10 text-t1 ring-1 ring-acc/30' : 'border-line bg-s1 text-t1 hover:border-acc/50',
         )}
       >
-        <span className="text-[11px] text-t2">{label}</span>
-        {picked.length === 1 && (picked[0].icon ?? (picked[0].color && <span className="w-2 h-2 rounded-full" style={{ backgroundColor: picked[0].color }} aria-hidden="true" />))}
-        <span className="font-semibold max-w-[10rem] truncate">{summary}</span>
+        <span className={clsx('text-[11px] text-t2', block && 'max-sm:mr-auto')}>{label}</span>
+        {picked.length === 1 && (picked[0].icon ?? (picked[0].color && <span className="w-2 h-2 flex-shrink-0 rounded-full" style={{ backgroundColor: picked[0].color }} aria-hidden="true" />))}
+        <span className={clsx('font-semibold truncate', block ? 'min-w-0 max-w-[10rem] max-sm:max-w-none' : 'max-w-[10rem]')}>{summary}</span>
         <ChevronDown size={13} className={clsx('text-t2 transition-transform', open && 'rotate-180')} aria-hidden="true" />
       </button>
 
       {open && (
-        <div id={id} role="listbox" aria-multiselectable="true" aria-label={label} className="absolute left-0 z-40 mt-1.5 w-64 max-h-80 overflow-y-auto rounded-xl border border-line bg-s1 p-1.5 shadow-2xl">
+        <div id={id} role="listbox" aria-multiselectable="true" aria-label={label} className={clsx('absolute z-40 mt-1.5 w-64 max-w-[calc(100vw-2rem)] max-h-80 overflow-y-auto rounded-xl border border-line bg-s1 p-1.5 shadow-2xl', align === 'end' ? 'left-0 max-sm:left-auto max-sm:right-0' : 'left-0')}>
           {options.map((o) => {
             const on = value.includes(o.value)
             return (

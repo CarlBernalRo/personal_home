@@ -1,6 +1,7 @@
 import * as fs from 'firebase/firestore'
 import type { DocumentData, DocumentReference, Firestore } from 'firebase/firestore'
 import { auth, db } from './firebase'
+import { forgetReads } from './sync'
 
 /**
  * Firestore's write functions, the same signatures, plus the change signal every screen relies on (see lib/sync.ts).
@@ -93,6 +94,8 @@ async function stampsOf(t: Touched, me: string): Promise<Stamp[]> {
 const logKey = (path: string, deleted: boolean) => `${deleted ? '~' : ''}${path.replace('/', '|')}`
 
 async function signal(items: Touched[]) {
+  // answers kept in memory (lib/sync.ts) were from before this write: the next read looks again
+  forgetReads()
   const me = auth.currentUser?.uid
   if (!me || items.length === 0) return
   try {

@@ -21,7 +21,7 @@ function toDate(ts: unknown): Date {
   return new Date()
 }
 
-function mapDoc<T>(snap: { id: string; data(): Record<string, unknown> }): T {
+export function mapDoc<T>(snap: { id: string; data(): Record<string, unknown> }): T {
   const data = snap.data()
   const out: Record<string, unknown> = { id: snap.id }
   for (const key of Object.keys(data)) {
@@ -330,6 +330,40 @@ export async function getIncomes(userId: string, fresh = false) {
   )
   const snap = await (fresh ? getDocs(q) : readSynced('incomes', ['incomes'], q))
   return snap.docs.map(d => mapDoc<Record<string, unknown>>(d))
+}
+
+/**
+ * Corrects an income: concept, amount, date, the account it went into and its receipt. The accounts follow in the same
+ * write — the one it was in gives back what it had counted, the one it is in now counts the new amount. A salary keeps
+ * its month (the pay day it stands for); any other income moves to the month of its new date.
+ */
+export async function updateIncome(id: string, next: { concept?: string; amount: number; date: Date; accountId: string | null; attachmentId?: string | null }) {
+  const ref = doc(db, 'incomes', id)
+  const snap = await getDoc(ref)
+  if (!snap.exists()) throw new Error('El ingreso ya no existe')
+  const prev = snap.data()
+  const prevAmount = Number(prev.amount) || 0
+  const prevAccount = prev.accountId && (await getDoc(doc(db, 'accounts', prev.accountId))).exists() ? (prev.accountId as string) : undefined
+  const batch = writeBatch(db)
+  batch.update(ref, {
+    amount: next.amount,
+    date: Timestamp.fromDate(next.date),
+    ...(prev.kind === 'salary' ? {} : { month: `${next.date.getFullYear()}-${String(next.date.getMonth() + 1).padStart(2, '0')}` }),
+    ...(next.concept !== undefined && prev.kind !== 'salary' ? { concept: next.concept } : {}),
+    accountId: next.accountId ?? deleteField(),
+    ...(next.attachmentId !== undefined ? { attachmentId: next.attachmentId ?? deleteField() } : {}),
+    updatedAt: serverTimestamp(),
+  })
+  if (prevAccount && prevAccount === next.accountId) {
+    if (prevAmount !== next.amount) batch.update(doc(db, 'accounts', prevAccount), { balance: increment(next.amount - prevAmount) })
+  } else {
+    if (prevAccount) batch.update(doc(db, 'accounts', prevAccount), { balance: increment(-prevAmount) })
+    if (next.accountId) batch.update(doc(db, 'accounts', next.accountId), { balance: increment(next.amount) })
+  }
+  await batch.commit()
+  // a receipt that was replaced or taken away goes (nothing else points to it)
+  const oldAttachment = prev.attachmentId as string | undefined
+  if (oldAttachment && next.attachmentId !== undefined && next.attachmentId !== oldAttachment) deleteDoc(doc(db, 'attachments', oldAttachment)).catch(() => {})
 }
 
 /** Deletes an income; the account it went into (when it still exists) gives that money back. */

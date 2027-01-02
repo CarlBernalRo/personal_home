@@ -3,6 +3,7 @@ import { db } from './firebase'
 import { readSynced } from './sync'
 import { addFixedExpensePayments, createHouseholdExpense, deleteHouseholdExpense, getAllFixedExpensePayments, getFixedExpenses, getHousehold } from './firestore'
 import { HOUSEHOLD_DEBT_CATEGORIES, type FixedHouseholdLink } from '@/shared'
+import { syncFixedCrosses, syncFixedRecipients } from './fixedRecipient'
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 const monthLabel = (m: string) => `${MONTHS[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`
@@ -81,7 +82,8 @@ export async function payLinkedFixed(input: {
  * (the abonos already made on it stay, as money that really moved). Safe to run any number of times, also at once.
  */
 export function syncFixedHouseholdShares(uid: string): Promise<void> {
-  if (!running) running = run(uid).finally(() => { running = null })
+  // crossed payments first (a crossing undone changes the amount the household shares), then what reaches a recipient
+  if (!running) running = syncFixedCrosses(uid).catch(() => {}).then(() => run(uid)).catch((e) => console.error(e)).then(() => syncFixedRecipients(uid)).finally(() => { running = null })
   return running
 }
 

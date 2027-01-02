@@ -55,6 +55,17 @@ describe('the household book', () => {
     // Ale paid 100 on a debt of 80: the 20 over is owed back to her, on top of what Carlos already owed
     expect(s.a === 'ale' ? [s.aOwes, s.bOwes] : [s.bOwes, s.aOwes]).toEqual([0, 130])
   })
+
+  it('names a fixed expense crossed against a debt, and an untied payment by its own concept', () => {
+    const crossed = { id: 'c1', tipo: 'Abono', debtor: 'ale', creditor: 'carlos', amount: 50, saldaId: null, date: d(7), concept: 'Cruce: Aporte apartamento · ene 2027', crossFixed: { paymentId: 'fp', fixedExpenseId: 'AP', concept: 'Aporte apartamento', month: '2027-01', ownerId: 'carlos', ownerName: 'Carlos' } }
+    const untied = { id: 'u1', tipo: 'Abono', debtor: 'carlos', creditor: 'ale', amount: 10, saldaId: null, date: d(8), concept: 'Abono: Funerario' }
+    const plain = { id: 'u2', tipo: 'Abono', debtor: 'carlos', creditor: 'ale', amount: 5, saldaId: null, date: d(9), concept: 'Abono' }
+    const book2 = householdMovements({ expenses, debts: [...debts, crossed, untied, plain], crossings, members, nameOf })
+    expect(book2.find((m) => m.id.startsWith('p:c1'))).toMatchObject({ kind: 'payment', title: 'Cruzado con Aporte apartamento · ene 2027', fixedCross: { concept: 'Aporte apartamento', month: 'ene 2027' } })
+    expect(book2.find((m) => m.id.startsWith('p:c1'))!.lines[0].concept).toBe('cruzado con Aporte apartamento (no se movió plata)')
+    expect(book2.find((m) => m.id.startsWith('p:u1'))!.title).toBe('Abono: Funerario')
+    expect(book2.find((m) => m.id.startsWith('p:u2'))!.title).toBe('Pago general')
+  })
 })
 
 import { openDebtGroups } from './movements'

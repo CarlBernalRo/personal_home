@@ -4,6 +4,7 @@ import { getPendingMovements } from '@/lib/firestore'
 import { useOnReturn } from '@/hooks/useOnReturn'
 import { usePendingReceipts } from '@/hooks/usePendingReceipts'
 import { usePendingContributions } from '@/hooks/usePendingContributions'
+import { usePendingCrosses } from '@/hooks/usePendingCrosses'
 import type { PendingMovement } from '@/shared'
 
 /** Fired when pending movements were confirmed or discarded, so every screen that shows them refreshes. */
@@ -18,6 +19,8 @@ export function usePendingMovements() {
   const { receipts } = usePendingReceipts()
   // shared-expense contributions someone else declared on my behalf, waiting for my yes or no
   const { contributions } = usePendingContributions()
+  // fixed expenses someone paid me by crossing them with what I owe: I look at them, and may undo them
+  const { crosses } = usePendingCrosses()
 
   const load = useCallback(async () => {
     if (!user) return
@@ -42,8 +45,9 @@ export function usePendingMovements() {
     shared: items.filter((p) => p.kind === 'shared').length,
     receipt: receipts.length,
     contribution: contributions.length,
-    total: items.length + receipts.length + contributions.length,
-  }), [items, receipts, contributions])
+    cross: crosses.length,
+    total: items.length + receipts.length + contributions.length + crosses.length,
+  }), [items, receipts, contributions, crosses])
 
-  return { items, receipts, contributions, counts, loading, refresh: load }
+  return { items, receipts, contributions, crosses, counts, loading, refresh: load }
 }

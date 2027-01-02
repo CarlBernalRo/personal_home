@@ -6,7 +6,7 @@ import { clsx } from 'clsx'
 import type { DashboardData } from '@/hooks/useDashboardData'
 import { FIXED_EXPENSE_CATEGORIES, formatCOP } from '@/shared'
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
-import { STATUS_META, type StatusKey } from '@/components/fixed/status'
+import { STATUS_META, entryStatusLabel, type StatusKey } from '@/components/fixed/status'
 import { DashCard, EmptyNote } from './shared'
 import { RankBars, type RankItem } from './RankBars'
 import { DetailModal, type Detail } from './DetailModal'
@@ -48,7 +48,10 @@ export function FixedZone({ fixedStats: s, entries }: Pick<DashboardData, 'fixed
         label: e.fe.concept,
         icon: FIXED_EXPENSE_CATEGORIES.find((c) => c.id === e.fe.category)?.icon,
         color: FIXED_EXPENSE_CATEGORIES.find((c) => c.id === e.fe.category)?.color,
-        badge: { label: STATUS_META[stateOf(e)].label, className: STATUS_META[stateOf(e)].chip },
+        // a crossed payment counts as paid, but says it was crossed and with whom
+        badge: stateOf(e) === 'paid' && (e.payment as any)?.crossed
+          ? { label: entryStatusLabel(e as any), className: STATUS_META.crossed.chip }
+          : { label: STATUS_META[stateOf(e)].label, className: STATUS_META[stateOf(e)].chip },
         sub: [e.payment?.auto ? 'automático' : '', e.due ? format(e.due, "d 'de' MMM", { locale: es }) : ''].filter(Boolean).join(' · '),
         amount: e.owed.length === 0 ? (e.payment?.paidAmount ?? 0) : e.total,
       })),

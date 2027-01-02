@@ -124,6 +124,7 @@ vi.mock('./sync', () => ({
 }))
 
 import * as api from './firestore'
+import * as rec from './fixedRecipient'
 
 // ── the ledger: what each account should hold according to the records ─────────────────────────────────────────
 const OPENING: Record<string, number> = { DAV: 500_000, NEQ: 40_000 }
@@ -132,7 +133,8 @@ function expected(): Record<string, number> {
   const out = { ...OPENING }
   const add = (id: unknown, n: number) => { if (typeof id === 'string' && id in out) out[id] += n }
   for (const e of rows('expenses')) add(e.accountId, -e.amount)
-  for (const p of rows('fixedExpensePayments')) add(p.accountId, -p.paidAmount)
+  // a payment crossed with a debt only took its cash part out of the account
+  for (const p of rows('fixedExpensePayments')) add(p.accountId, -(p.paidAmount - (p.crossed?.amount ?? 0)))
   for (const i of rows('incomes')) add(i.accountId, i.amount)
   for (const t of rows('accountTransfers')) { add(t.fromId, -t.amount); add(t.toId, t.amount) }
   for (const a of rows('householdDebts')) if (a.tipo === 'Abono' && a.registeredBy === 'U') add(a.accountId, -a.amount)
@@ -199,6 +201,25 @@ describe('every movement keeps the account balance equal to its records', () => 
     await api.deleteIncome(lastId('incomes'))
     await api.deleteIncome(lastId('incomes'))
     balanced('deletes')
+  })
+
+  it('incomes corrected: amount, account, to no account and back, salary keeps its month', async () => {
+    await api.addIncome({ userId: 'U', concept: 'Prima', amount: 1_000_000, month: '2026-12', date: day(18), kind: 'extra', accountId: 'DAV' } as any)
+    const id = lastId('incomes')
+    await api.updateIncome(id, { concept: 'Prima navidad', amount: 1_200_000, date: day(19), accountId: 'DAV' })
+    balanced('amount')
+    await api.updateIncome(id, { amount: 1_200_000, date: day(19), accountId: 'NEQ' })
+    balanced('account')
+    await api.updateIncome(id, { amount: 900_000, date: day(19), accountId: null })
+    balanced('to cash')
+    await api.updateIncome(id, { amount: 950_000, date: day(19), accountId: 'DAV' })
+    balanced('back to an account')
+    expect(fake.store.get(`incomes/${id}`)).toMatchObject({ concept: 'Prima navidad', amount: 950_000, accountId: 'DAV' })
+    await api.addIncome({ userId: 'U', concept: 'Sueldo', amount: 2_812_136, month: '2026-12', date: day(29), payDate: day(31), kind: 'salary', accountId: 'DAV' } as any)
+    const sal = lastId('incomes')
+    await api.updateIncome(sal, { concept: 'Otro', amount: 2_900_000, date: day(30), accountId: 'DAV' })
+    balanced('salary')
+    expect(fake.store.get(`incomes/${sal}`)).toMatchObject({ concept: 'Sueldo', month: '2026-12', amount: 2_900_000 })
   })
 
   it('transfers between accounts', async () => {
@@ -314,6 +335,88 @@ describe('every movement keeps the account balance equal to its records', () => 
     for (const id of [...fake.store.keys()].filter((p) => p.startsWith('accountAdjustments/')).map((p) => p.split('/')[1])) await api.deleteAccountAdjustment(id)
     balanced('undone')
     expect(stored()).toEqual({ DAV: 400_000, NEQ: 40_000 })
+  })
+
+  describe('a fixed expense meant for a family member, crossed with what they owe', () => {
+    const HHS = [{ id: HH, name: 'Apto', members: ['U', 'A'] }]
+    const FE = { id: 'AP', userId: 'U', concept: 'Aporte apartamento', active: true, recipient: { uid: 'A', name: 'Ale', familyId: 'FAM', from: '2026-12' } }
+    const owed = async () => (await rec.crossOptions('U', 'A', HHS))[0]?.owed ?? 0
+    const payment = () => rows('fixedExpensePayments').find((p) => p.fixedExpenseId === 'AP')
+    const paymentId = () => [...fake.store.entries()].find(([k, v]) => k.startsWith('fixedExpensePayments/') && v.fixedExpenseId === 'AP')![0].split('/')[1]
+    const pendingFor = (uid: string) => rows('pendingMovements').filter((p) => p.userId === uid)
+    beforeEach(() => {
+      fake.store.set('families/FAM', { name: 'Familia', members: ['U', 'A'], admins: ['U'], memberNames: { U: 'Carlos', A: 'Ale' } })
+      fake.store.set('fixedExpenses/AP', (({ id: _id, ...data }) => data)(FE))
+      // Ale's part of Agora Living: she owes it to Carlos
+      fake.store.set('householdDebts/AG', { householdId: HH, concept: 'Agora Living', tipo: 'Deuda', amount: 523_425, debtor: 'A', creditor: 'U', estado: '', saldaId: null, cruzado: false, crossedAmount: 0, registeredBy: 'U', date: day(2) })
+    })
+
+    it('crossing all of it moves no money, lowers the debt, and sends no income', async () => {
+      expect(await owed()).toBe(523_425)
+      await rec.payFixedByCrossing({ fe: FE, month: '2026-12', amount: 500_000, paymentDate: day(2), cross: { householdId: HH, householdName: 'Apto', amount: 500_000 }, me: 'U', myName: 'Carlos' })
+      balanced('crossed')
+      expect(stored()).toEqual(OPENING)
+      expect(await owed()).toBe(23_425)
+      await rec.syncFixedRecipients('U')
+      expect(pendingFor('A')).toHaveLength(0)
+      expect(rows('notifications').some((n) => n.userId === 'A')).toBe(true)
+    })
+
+    it('disagreeing undoes it: the debt is back and the month is owed again', async () => {
+      await rec.payFixedByCrossing({ fe: FE, month: '2026-12', amount: 500_000, paymentDate: day(2), cross: { householdId: HH, householdName: 'Apto', amount: 500_000 }, me: 'U', myName: 'Carlos' })
+      const abono = rows('householdDebts').find((d) => d.crossFixed)!
+      const abonoId = payment()!.crossed.abonoId
+      await rec.disputeCross({ id: abonoId, amount: abono.amount, householdId: HH, crossFixed: abono.crossFixed }, 'A', 'Ale', 'no es ese monto')
+      expect(await owed()).toBe(523_425)
+      await rec.syncFixedCrosses('U')
+      expect(payment()).toBeUndefined()
+      balanced('undone')
+      expect(rows('notifications').find((n) => n.userId === 'U')?.body).toContain('no es ese monto')
+    })
+
+    it('a partial crossing takes the rest from the account and sends only that to the recipient, once', async () => {
+      await rec.payFixedByCrossing({ fe: FE, month: '2026-12', amount: 500_000, paymentDate: day(2), cross: { householdId: HH, householdName: 'Apto', amount: 300_000 }, accountId: 'DAV', me: 'U', myName: 'Carlos' })
+      balanced('partial')
+      expect(stored().DAV).toBe(300_000)
+      expect(await owed()).toBe(223_425)
+      await rec.syncFixedRecipients('U')
+      await rec.syncFixedRecipients('U')
+      expect(pendingFor('A')).toEqual([expect.objectContaining({ amount: 200_000, kind: 'income', source: 'family', fromUid: 'U', status: 'pending' })])
+      expect(payment()!.toFamily).toMatchObject({ uid: 'A', amount: 200_000 })
+
+      // disagreeing keeps what really was paid in money, as a payment of that amount
+      const abonoId = payment()!.crossed.abonoId
+      const abono = fake.store.get(`householdDebts/${abonoId}`)!
+      await rec.disputeCross({ id: abonoId, amount: abono.amount, householdId: HH, crossFixed: abono.crossFixed }, 'A', 'Ale', '')
+      await rec.syncFixedCrosses('U')
+      expect(payment()).toMatchObject({ paidAmount: 200_000 })
+      expect(payment()!.crossed).toBeUndefined()
+      balanced('partial undone')
+      await rec.syncFixedRecipients('U')
+      expect(pendingFor('A')).toHaveLength(1)
+    })
+
+    it('deleting the payment gives back the cash part, undoes the crossing and withdraws the income', async () => {
+      await rec.payFixedByCrossing({ fe: FE, month: '2026-12', amount: 500_000, paymentDate: day(2), cross: { householdId: HH, householdName: 'Apto', amount: 300_000 }, accountId: 'DAV', me: 'U', myName: 'Carlos' })
+      await rec.syncFixedRecipients('U')
+      const p = { id: paymentId(), ...payment() }
+      await rec.deleteRecipientPayment(p, 'DAV', 'Carlos', 'Aporte apartamento')
+      balanced('deleted')
+      expect(stored()).toEqual(OPENING)
+      expect(await owed()).toBe(523_425)
+      expect(pendingFor('A')).toHaveLength(0)
+    })
+
+    it('a plain payment of it reaches the recipient, and a corrected amount replaces what was still waiting', async () => {
+      await api.addFixedExpensePayment({ fixedExpenseId: 'AP', userId: 'U', concept: 'Aporte apartamento', paidAmount: 500_000, month: '2026-12', paymentDate: day(2), notes: '', accountId: 'DAV' } as any)
+      await rec.syncFixedRecipients('U')
+      expect(pendingFor('A')).toEqual([expect.objectContaining({ amount: 500_000 })])
+      const id = paymentId()
+      await api.updateFixedExpensePayment(id, { paidAmount: 450_000, paymentDate: day(2), accountId: 'DAV' }, { paidAmount: 500_000, accountId: 'DAV' })
+      balanced('edited')
+      await rec.syncFixedRecipients('U')
+      expect(pendingFor('A')).toEqual([expect.objectContaining({ amount: 450_000 })])
+    })
   })
 
   it('a long mixed sequence ends exactly where its records say', async () => {

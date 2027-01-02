@@ -5,6 +5,7 @@ import { LedgerTable } from './LedgerTable'
 import { creditorOf, formatCOP, isLegacyClosed } from '@/shared'
 import type { HouseholdReport, PersonReport } from './report'
 import type { Rec } from './ledger'
+import { crossFixedTitle } from './movements'
 
 const UNTIED = 'sin deuda específica'
 
@@ -67,7 +68,7 @@ function itemsOf(report: HouseholdReport, debts: Rec[], members: string[]): Item
     if (!to || to === d.debtor) continue
     // a payment is drawn whole, from who paid to who received, whatever debt the app tied it to
     const debt = d.saldaId ? byId.get(d.saldaId as string) : undefined
-    const concept = debt ? ((debt.concept as string) ?? '') : UNTIED
+    const concept = debt ? ((debt.concept as string) ?? '') : (crossFixedTitle(d) ?? UNTIED)
     out.push({ from: d.debtor as string, to, kind: 'paid', concept, amount: d.amount as number })
     out.push({ from: to, to: '', kind: 'recv', concept, amount: d.amount as number, who: d.debtor as string })
   }

@@ -16,7 +16,7 @@ import { SegmentedBar } from '@/components/ui/SegmentedBar'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { MobileBlockTitle, MobileSectionBar, useMobileSections } from '@/components/ui/MobileSections'
 import { CurvedScrollContainer } from '@/components/ui/CurvedScrollContainer'
-import { MultiSelect } from '@/components/ui/MultiSelect'
+import { MultiSelect, type MultiOption } from '@/components/ui/MultiSelect'
 import { Disclosure } from '@/components/ui/Disclosure'
 import { PeriodCalendar } from '@/components/money/PeriodCalendar'
 import { useIsWide } from '@/hooks/useIsWide'
@@ -53,7 +53,7 @@ import { AdjustmentModal } from '@/components/money/AdjustmentModal'
 import { STATUS_META, PROGRESS_STATES, entryAccountId, entryStatusKey, statusGroup, type StatusKey } from '@/components/fixed/status'
 import { buildExpenseRows } from '@/components/expenses/rows'
 import { ExpenseFormModal, type EditableSpend } from '@/components/money/ExpenseFormModal'
-import { IncomeFormModal } from '@/components/money/IncomeFormModal'
+import { IncomeFormModal, type EditableIncome } from '@/components/money/IncomeFormModal'
 import { SpendDetailModal } from '@/components/money/SpendDetailModal'
 import { MovementDetailModal } from '@/components/money/MovementDetailModal'
 import { SharedFixedModal } from '@/components/money/SharedFixedModal'
@@ -218,6 +218,7 @@ export default function MoneyPage() {
   const [programming, setProgramming] = useState<{ editing: any | null } | null>(null)
   const [spendForm, setSpendForm] = useState<{ editing: EditableSpend | null } | null>(null)
   const [incomeOpen, setIncomeOpen] = useState(false)
+  const [incomeEdit, setIncomeEdit] = useState<EditableIncome | null>(null)
   const [spendDetail, setSpendDetail] = useState<string | null>(null)
   // Registrar → "Pagar un fijo" / "Ocasional": first pick which one
   const [chooser, setChooser] = useState<'pagar' | 'ocasional' | null>(null)
@@ -307,11 +308,13 @@ export default function MoneyPage() {
     const out: Item[] = []
     for (const s of salary.salaries) {
       if (!inBounds(s.date)) continue
-      out.push({ id: `in|${s.id}`, kind: 'income', date: s.date, concept: 'Sueldo', sub: 'Sueldo', amount: s.amount, accountId: s.accountId, attachmentId: s.attachmentId, onDelete: () => deleteIncome(s.id, 'Sueldo') })
+      const inc: EditableIncome = { id: s.id, kind: 'salary', concept: 'Sueldo', amount: s.amount, date: s.date, accountId: s.accountId, attachmentId: s.attachmentId }
+      out.push({ id: `in|${s.id}`, kind: 'income', date: s.date, concept: 'Sueldo', sub: 'Sueldo', amount: s.amount, accountId: s.accountId, attachmentId: s.attachmentId, onEdit: () => setIncomeEdit(inc), onDelete: () => deleteIncome(s.id, 'Sueldo') })
     }
     for (const x of salary.allExtras) {
       if (!inBounds(x.date)) continue
-      out.push({ id: `in|${x.id}`, kind: 'income', date: x.date, concept: x.concept, sub: 'Ingreso adicional', amount: x.amount, accountId: x.accountId, attachmentId: x.attachmentId, cash: !salary.movesMoney(x.date, x.accountId), onDelete: () => deleteIncome(x.id, x.concept) })
+      const inc: EditableIncome = { id: x.id, kind: 'extra', concept: x.concept, amount: x.amount, date: x.date, accountId: x.accountId, attachmentId: x.attachmentId }
+      out.push({ id: `in|${x.id}`, kind: 'income', date: x.date, concept: x.concept, sub: 'Ingreso adicional', amount: x.amount, accountId: x.accountId, attachmentId: x.attachmentId, cash: !salary.movesMoney(x.date, x.accountId), onEdit: () => setIncomeEdit(inc), onDelete: () => deleteIncome(x.id, x.concept) })
     }
     const budgetName = (id: string) => salary.budgets.find((b) => b.id === id)?.concept
     for (const e of salary.personal) {
@@ -741,47 +744,30 @@ export default function MoneyPage() {
               {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-10 w-28 rounded-full" />)}
             </div>
           ) : (
-              <div className="flex flex-wrap items-center justify-center gap-2.5" role="group" aria-label="Filtros">
-                {family && user && others.length > 0 && (
-                  <MultiSelect
-                    label="Personas"
-                    allLabel="Todos"
-                    value={people}
-                    onChange={setPeople}
-                    options={[
+              // on a phone, an even two-column grid (label left, value right); wider, the same pills in one centred row
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-2.5" role="group" aria-label="Filtros">
+                {(() => {
+                  const filters = [
+                    family && user && others.length > 0 && { key: 'people', label: 'Personas', allLabel: 'Todos', value: people, onChange: setPeople, options: [
                       { value: 'me', label: myDisplay || 'Yo', icon: <Avatar name={myDisplay || 'Yo'} photoURL={user.photoURL ?? null} size={16} /> },
                       ...others.map((u) => ({ value: u, label: family.memberNames[u] ?? 'Familiar', icon: <Avatar name={family.memberNames[u] ?? '?'} photoURL={family.memberPhotos[u] ?? null} size={16} />, count: sharedEntries.filter((e) => e.owner?.uid === u).length })),
-                    ]}
-                  />
-                )}
-                <MultiSelect
-                  label="Tipo"
-                  allLabel="Todos"
-                  value={kinds}
-                  onChange={(v) => setKinds(v as FlowKind[])}
-                  options={FLOW_KINDS.map(({ id, label, color, icon: Icon }) => ({ value: id, label, icon: <Icon size={13} style={{ color }} aria-hidden="true" />, count: countOf(id) }))}
-                />
-                {salary.accounts.length > 0 && (
-                  <MultiSelect
-                    label="Cuentas"
-                    allLabel="Todas"
-                    value={accountFilter}
-                    onChange={setAccountFilter}
-                    options={salary.accounts.map((a: any) => ({ value: a.id as string, label: a.name as string, color: (a.color as string) ?? '#52b69a' }))}
-                  />
-                )}
-                {categoryOptions.length > 0 && (
-                  <MultiSelect label="Categoría" allLabel="Todas" value={categories} onChange={setCategories} options={categoryOptions} />
-                )}
-                <MultiSelect
-                  label="Estado"
-                  allLabel="Todos"
-                  value={statusFilter}
-                  onChange={(v) => setStatusFilter(v as StatusKey[])}
-                  options={progressParts.map((p) => ({ value: p.key, label: p.label, color: p.color, count: p.count }))}
-                />
+                    ] },
+                    { key: 'kind', label: 'Tipo', allLabel: 'Todos', value: kinds as string[], onChange: (v: string[]) => setKinds(v as FlowKind[]),
+                      options: FLOW_KINDS.map(({ id, label, color, icon: Icon }) => ({ value: id, label, icon: <Icon size={13} style={{ color }} aria-hidden="true" />, count: countOf(id) })) },
+                    salary.accounts.length > 0 && { key: 'account', label: 'Cuentas', allLabel: 'Todas', value: accountFilter, onChange: setAccountFilter,
+                      options: salary.accounts.map((a: any) => ({ value: a.id as string, label: a.name as string, color: (a.color as string) ?? '#52b69a' })) },
+                    categoryOptions.length > 0 && { key: 'category', label: 'Categoría', allLabel: 'Todas', value: categories, onChange: setCategories, options: categoryOptions },
+                    { key: 'status', label: 'Estado', allLabel: 'Todos', value: statusFilter as string[], onChange: (v: string[]) => setStatusFilter(v as StatusKey[]),
+                      options: progressParts.map((p) => ({ value: p.key, label: p.label, color: p.color, count: p.count })) },
+                  ].filter(Boolean) as { key: string; label: string; allLabel: string; value: string[]; onChange: (v: string[]) => void; options: MultiOption[] }[]
+                  // an odd last one takes the whole row instead of leaving a hole
+                  return filters.map((f, i) => (
+                    <MultiSelect key={f.key} block align={i % 2 === 1 ? 'end' : 'start'} label={f.label} allLabel={f.allLabel} value={f.value} onChange={f.onChange} options={f.options}
+                      className={clsx(i === filters.length - 1 && filters.length % 2 === 1 && 'max-sm:col-span-2')} />
+                  ))
+                })()}
                 {filtering && (
-                  <button type="button" onClick={clearFilters} className="inline-flex items-center gap-1 rounded-full px-3 py-2 text-xs font-semibold text-acc-fg transition hover:bg-acc/10">
+                  <button type="button" onClick={clearFilters} className="col-span-2 inline-flex items-center justify-center gap-1 rounded-full px-3 py-2 text-xs font-semibold text-acc-fg transition hover:bg-acc/10">
                     <X size={13} aria-hidden="true" /> Quitar filtros
                   </button>
                 )}
@@ -959,6 +945,7 @@ export default function MoneyPage() {
       <SpendDetailModal spend={detailSpend} salary={salary} onClose={() => setSpendDetail(null)} onEdit={editSpend}
         onDelete={() => detailSpend && deleteSpend(detailSpend.id, !!detailSpend.variableBudgetId, detailSpend.familyTransfer)} />
       <IncomeFormModal open={incomeOpen} onClose={() => setIncomeOpen(false)} salary={salary} />
+      <IncomeFormModal open={!!incomeEdit} onClose={() => setIncomeEdit(null)} salary={salary} editing={incomeEdit} />
       {family && <FamilyTransferModal open={familyTransferOpen} onClose={() => setFamilyTransferOpen(false)} family={family} salary={salary} />}
       <AdjustmentModal open={adjustOpen} onClose={() => setAdjustOpen(false)} userId={user?.uid ?? ''} accounts={salary.accounts} onDone={() => { loadAdjustments(); salary.reloadAccounts() }} />
       <TransferModal open={transferOpen} onClose={() => setTransferOpen(false)} userId={user?.uid ?? ''} accounts={salary.accounts} onDone={() => { loadTransfers(); salary.reloadAccounts() }} />

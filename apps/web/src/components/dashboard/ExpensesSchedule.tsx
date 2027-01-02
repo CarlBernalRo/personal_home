@@ -111,7 +111,7 @@ export function useScheduleDays(
         if (!inRange(shownOn)) continue
         const status = getStatus(fe, occMonth, payment, today)
         if (status === 'na') continue
-        const key: StatusKey = payment ? ((payment as any).auto ? 'auto' : 'paid') : status
+        const key: StatusKey = payment ? ((payment as any).auto ? 'auto' : (payment as any).crossed ? 'crossed' : 'paid') : status
         at(shownOn).fixed.push({
           id: `${fe.id}|${occMonth}`,
           label: fe.concept as string,
@@ -645,7 +645,7 @@ export function ExpensesSchedule({ data }: { data: Pick<DashboardData, 'salary' 
           </div>
 
           <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5 text-[10px] text-t2">
-            {(['paid', 'auto', 'overdue', 'due-soon', 'pending', 'upcoming'] as StatusKey[]).map((k) => (
+            {(['paid', 'auto', 'crossed', 'overdue', 'due-soon', 'pending', 'upcoming'] as StatusKey[]).map((k) => (
               <span key={k} className="inline-flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: STATUS_META[k].dot }} aria-hidden="true" />
                 {STATUS_META[k].label}

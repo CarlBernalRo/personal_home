@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { CalendarClock, CheckCheck, CheckCircle2, Heart, Home, Inbox, Layers, Loader2, MessageSquare, Send, ShoppingBag, Trash2, Wallet } from 'lucide-react'
+import { CalendarClock, CheckCheck, CheckCircle2, GitMerge, Heart, Home, Inbox, Layers, Loader2, MessageSquare, Send, ShoppingBag, Trash2, Wallet } from 'lucide-react'
 import { clsx } from 'clsx'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
@@ -18,6 +18,8 @@ import { PENDING_CHANGED, usePendingMovements } from '@/hooks/usePendingMovement
 import { confirmPaymentReceipt, confirmPendingMovement, discardPendingMovement } from '@/lib/firestore'
 import { useAuth } from '@/hooks/useAuth'
 import type { PendingReceipt } from '@/hooks/usePendingReceipts'
+import type { PendingCross } from '@/hooks/usePendingCrosses'
+import { acceptCross, disputeCross } from '@/lib/fixedRecipient'
 import { PendingContributionsCard } from '@/components/household/PendingContributionsCard'
 import { HOUSEHOLD_DEBT_CATEGORIES, PERSONAL_CATEGORIES, formatCOP } from '@/shared'
 import type { PendingMovement, PendingKind } from '@/shared'
@@ -27,7 +29,7 @@ import { forwardToFamily } from '@/lib/family'
 import { Avatar } from '@/components/ui/Avatar'
 import { KindChip, PendingShell } from '@/components/pending/PendingShell'
 
-type Filter = 'all' | PendingKind | 'receipt' | 'contribution'
+type Filter = 'all' | PendingKind | 'receipt' | 'contribution' | 'cross'
 type Account = { id: string; name: string; balance: number }
 
 const KIND = {
@@ -35,6 +37,7 @@ const KIND = {
   fixed: { label: 'Gasto fijo', plural: 'Gastos fijos', icon: CalendarClock, border: 'border-l-sky-400', iconBox: 'border-sky-400/30 bg-sky-400/10 text-sky-300', chip: 'text-sky-300', sign: '-' },
   occasional: { label: 'Gasto adicional', plural: 'Gastos adicionales', icon: ShoppingBag, border: 'border-l-amber-400', iconBox: 'border-amber-400/30 bg-amber-400/10 text-amber-300', chip: 'text-amber-300', sign: '-' },
   contribution: { label: 'Aporte a gasto compartido', plural: 'Aportes por confirmar', icon: Home, border: 'border-l-sky-400', iconBox: 'border-sky-400/30 bg-sky-400/10 text-sky-300', chip: 'text-sky-300', sign: '-' },
+  cross: { label: 'Cruce con tu deuda', plural: 'Cruces con tus deudas', icon: GitMerge, border: 'border-l-amber-400', iconBox: 'border-amber-400/30 bg-amber-400/10 text-amber-300', chip: 'text-amber-300', sign: '-' },
   receipt: { label: 'Pago recibido', plural: 'Pagos recibidos', icon: Home, border: 'border-l-emerald-400', iconBox: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300', chip: 'text-emerald-300', sign: '+' },
   abono: { label: 'Abono al grupo', plural: 'Abonos al grupo', icon: Home, border: 'border-l-violet-400', iconBox: 'border-violet-400/30 bg-violet-400/10 text-violet-300', chip: 'text-violet-300', sign: '-' },
   received: { label: 'Pago en el grupo', plural: 'Pagos en el grupo', icon: Home, border: 'border-l-emerald-400', iconBox: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300', chip: 'text-emerald-300', sign: '+' },
@@ -42,7 +45,7 @@ const KIND = {
 } as const
 
 const COLOR: Record<keyof typeof KIND, string> = {
-  income: '#34d399', fixed: '#38bdf8', occasional: '#fbbf24', contribution: '#38bdf8', receipt: '#34d399', abono: '#a78bfa', received: '#34d399', shared: '#a78bfa',
+  income: '#34d399', fixed: '#38bdf8', occasional: '#fbbf24', contribution: '#38bdf8', cross: '#ffb020', receipt: '#34d399', abono: '#a78bfa', received: '#34d399', shared: '#a78bfa',
 }
 
 const FILTERS: { id: Filter; label: string; icon: typeof Layers }[] = [
@@ -55,6 +58,7 @@ const FILTERS: { id: Filter; label: string; icon: typeof Layers }[] = [
   { id: 'shared', label: KIND.shared.plural, icon: Home },
   { id: 'receipt', label: KIND.receipt.plural, icon: Home },
   { id: 'contribution', label: KIND.contribution.plural, icon: Home },
+  { id: 'cross', label: KIND.cross.plural, icon: GitMerge },
 ]
 
 const GROUPS: DateGroup[] = ['Hoy', 'Esta semana', 'Antes']
@@ -70,6 +74,7 @@ const EMPTY_TEXT: Record<Filter, string> = {
   shared: 'No hay gastos compartidos por confirmar.',
   receipt: 'Cuando alguien del grupo te pague, aparecerá aquí para que confirmes en qué cuenta lo recibiste.',
   contribution: 'Cuando alguien registre que pusiste dinero en un gasto compartido, aparecerá aquí para que lo confirmes o lo rechaces.',
+  cross: 'Cuando alguien de tu familia cruce un pago para ti con lo que le debes en un grupo, aparecerá aquí para que lo revises.',
 }
 
 /** One movement prepared in Telegram: its details, the account it will move, and Confirmar / Descartar. */
@@ -281,9 +286,100 @@ function ReceiptCard({ r, accounts, onDone }: { r: PendingReceipt; accounts: (Ac
   )
 }
 
+/**
+ * Someone paid a fixed expense meant for me by crossing it with what I owe them in a group: no money moved and my debt
+ * went down. I only look at it; disagreeing undoes it (I owe what I owed before, and their expense is owed again).
+ */
+function CrossCard({ x }: { x: PendingCross }) {
+  const { user } = useAuth()
+  const myName = useDisplayName() || 'Tu familiar'
+  const { showToast } = useToast()
+  const [busy, setBusy] = useState(false)
+  const [disputing, setDisputing] = useState(false)
+  const [reason, setReason] = useState('')
+  const c = x.crossFixed
+  const k = KIND.cross
+  const month = format(new Date(Number(c.month.slice(0, 4)), Number(c.month.slice(5, 7)) - 1, 1), 'MMMM yyyy', { locale: es })
+
+  async function ok() {
+    setBusy(true)
+    try {
+      await acceptCross(x.id)
+      window.dispatchEvent(new Event(PENDING_CHANGED))
+    } catch {
+      showToast('No se pudo guardar', 'error')
+    } finally { setBusy(false) }
+  }
+  async function undo() {
+    if (!user) return
+    setBusy(true)
+    try {
+      await disputeCross({ id: x.id, amount: x.amount, householdId: x.householdId, crossFixed: c }, user.uid, myName, reason)
+      showToast(`Cruce deshecho: le avisamos a ${c.ownerName}`, 'success')
+      window.dispatchEvent(new Event(PENDING_CHANGED))
+    } catch {
+      showToast('No se pudo deshacer el cruce', 'error')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <PendingShell
+      ariaLabel={`Cruce de ${c.concept} con tu deuda`}
+      color={COLOR.cross}
+      Icon={k.icon}
+      title={`${c.ownerName} cruzó ${c.concept} con lo que le debes`}
+      amount={<>{formatCOP(x.amount)}</>}
+      amountTone="text-amber-300"
+      meta={(
+        <>
+          <KindChip color={COLOR.cross}>{k.label}</KindChip>
+          <span>{x.householdName}</span>
+          <time dateTime={x.date.toISOString()}>· {format(x.date, "d 'de' MMM yyyy", { locale: es })}</time>
+        </>
+      )}
+      actions={disputing ? (
+        <>
+          <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => setDisputing(false)}>Volver</Button>
+          <Button type="button" size="sm" disabled={busy} onClick={undo}>
+            {busy ? <Loader2 size={14} className="animate-spin" /> : <GitMerge size={14} />} Deshacer el cruce
+          </Button>
+        </>
+      ) : (
+        <>
+          <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => setDisputing(true)}>No estoy de acuerdo</Button>
+          <Button type="button" size="sm" notched disabled={busy} onClick={ok}>
+            {busy ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />} Entendido
+          </Button>
+        </>
+      )}
+    >
+      <p className="text-xs text-t2">
+        {c.concept} de {month} era un pago de {c.ownerName} para ti. En vez de transferirte, lo cruzó con tu deuda en {x.householdName}: no se movió plata y ninguna de tus cuentas cambia.
+      </p>
+      <p className="text-xs text-t2">En el grupo le debes <strong className="font-mono text-t1">{formatCOP(x.amount)}</strong> menos.</p>
+      {disputing && (
+        <div className="space-y-1.5 rounded-lg border border-line bg-s1 p-3">
+          <p className="text-xs text-t1">Si lo deshaces, en {x.householdName} vuelves a deberle a {c.ownerName} los {formatCOP(x.amount)}, y a {c.ownerName} esa parte de {c.concept} le vuelve a quedar por pagar. Le avisamos.</p>
+          <label className="block text-xs font-semibold text-t2" htmlFor={`why-${x.id}`}>Motivo (opcional)</label>
+          <textarea
+            id={`why-${x.id}`}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            rows={2}
+            maxLength={300}
+            placeholder="ej. el monto no es ese, prefiero que me transfieras…"
+            className="w-full rounded-xl border border-line bg-s2 px-3 py-2 text-sm text-t1 placeholder-t2 outline-none focus:border-acc resize-y"
+          />
+        </div>
+      )}
+    </PendingShell>
+  )
+}
+
 /** The movements prepared in Telegram: each one is confirmed (it becomes a real record) or discarded here. */
 export default function PendingMovementsPage() {
-  const { items, receipts, contributions, counts, loading, refresh } = usePendingMovements()
+  const { items, receipts, contributions, crosses, counts, loading, refresh } = usePendingMovements()
   const { showToast } = useToast()
   const ask = useConfirm()
   const { profile } = useAuth()
@@ -306,6 +402,7 @@ export default function PendingMovementsPage() {
   const countOf = (f: Filter) => (f === 'all' ? counts.total : counts[f])
   const visibleReceipts = filter === 'all' || filter === 'receipt' ? receipts : []
   const visibleContributions = filter === 'all' || filter === 'contribution' ? contributions : []
+  const visibleCrosses = filter === 'all' || filter === 'cross' ? crosses : []
 
   // every visible one, with the account chosen in Telegram; the ones that fail stay in the list
   async function confirmAll() {
@@ -324,7 +421,7 @@ export default function PendingMovementsPage() {
     else showToast(`${done} registrados; ${failed.length} no se pudieron registrar (${failed[0]})`, 'error')
   }
 
-  const nothing = !loading && counts.total === 0 && receipts.length === 0 && contributions.length === 0
+  const nothing = !loading && counts.total === 0 && receipts.length === 0 && contributions.length === 0 && crosses.length === 0
   const chips = FILTERS.filter(({ id }) => id === 'all' || countOf(id) > 0 || filter === id)
 
   return (
@@ -391,7 +488,7 @@ export default function PendingMovementsPage() {
             <Link to="/perfil?tab=avisos" className="inline-flex items-center gap-1 text-xs font-bold text-acc-fg hover:underline"><MessageSquare size={13} aria-hidden="true" /> {tgLinked ? 'Ajustes de Telegram' : 'Vincular Telegram'}</Link>
           </div>
         </div>
-      ) : visible.length === 0 && visibleReceipts.length === 0 && visibleContributions.length === 0 ? (
+      ) : visible.length === 0 && visibleReceipts.length === 0 && visibleContributions.length === 0 && visibleCrosses.length === 0 ? (
         <div className="rounded-3xl border border-line bg-s1 px-6 py-12 text-center">
           <Inbox size={30} className="mx-auto mb-3 text-t2" aria-hidden="true" />
           <p className="text-sm font-bold text-t1">{filter === 'all' ? 'No tienes nada pendiente' : `Sin ${KIND[filter].plural.toLowerCase()} pendientes`}</p>
@@ -401,6 +498,12 @@ export default function PendingMovementsPage() {
         <>
           {visibleContributions.length > 0 && (
             <PendingContributionsCard items={visibleContributions} accounts={accounts} onDone={refresh} />
+          )}
+          {visibleCrosses.length > 0 && (
+            <section aria-label="Cruces con tus deudas" className="stagger space-y-3">
+              <h2 className="flex items-center gap-2 font-display text-sm text-t1">Cruces con tus deudas <span className="rounded-full bg-s2 px-2 py-0.5 font-mono text-[11px] text-t2">{visibleCrosses.length}</span><span className="h-px flex-1 bg-line" /></h2>
+              {visibleCrosses.map((x) => <CrossCard key={x.id} x={x} />)}
+            </section>
           )}
           {visibleReceipts.length > 0 && (
             <section aria-label="Pagos recibidos del grupo" className="stagger space-y-3">

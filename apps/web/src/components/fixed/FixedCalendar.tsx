@@ -7,14 +7,14 @@ import { es } from 'date-fns/locale'
 import { clsx } from 'clsx'
 import {
   AlertTriangle, Bell, CalendarClock, Check, ChevronDown, ChevronLeft, ChevronRight, CircleDashed, Clock, CornerUpRight,
-  GripVertical, Home, Layers, Paperclip, Receipt, ShoppingBag, Zap, type LucideIcon,
+  GitMerge, GripVertical, Home, Layers, Paperclip, Receipt, ShoppingBag, Zap, type LucideIcon,
 } from 'lucide-react'
 import { SERIES } from '@/components/dashboard/shared'
 import {
   amountFor, cadenceFor, dayKey, dueDateFor, effectiveDue, fromDayKey, householdDebtDays, isAutoDebit, isPaused, monthEntries, monthKey, monthRange, moveSeriesDay, occurrencesInMonth, paymentKey, REMINDER_REPEATS, shiftMonth, formatCOP,
   type DueOverride, type HouseholdDebtRow, type MonthEntry, type VariableBudget, type VariableData,
 } from '@/shared'
-import { STATUS_META, entryDisplayDate, entryStatusKey, type StatusKey } from './status'
+import { STATUS_META, entryDisplayDate, entryStatusKey, entryStatusLabel, type StatusKey } from './status'
 import { moveImpact, type Dated, type Impact } from './moveImpact'
 import { MoveImpactModal, type MoveKind, type Scope, type Series } from './MoveImpactModal'
 import { shortCOP } from '@/components/money/PeriodCalendar'
@@ -137,6 +137,7 @@ const STATUS_ICON: Record<StatusKey, IconType> = {
   pending: CircleDashed,
   arrears: Layers,
   auto: Zap,
+  crossed: GitMerge,
   upcoming: CircleDashed,
   na: CircleDashed,
 }
@@ -836,7 +837,7 @@ function FixedChip({ entry, viewMonth, dense, isDragging, canDrag, onOpen, onPoi
         onPointerDown={canDrag ? onPointerDown : undefined}
         onContextMenu={onSuppressMenu}
         style={canDrag ? { touchAction: 'none' } : undefined}
-        title={`${fe.concept} · ${hasArrears ? 'total a pagar ' : ''}${formatCOP(value)} · ${hasArrears ? `atrasado (+${arrears.length})` : STATUS_META[status].label}${fromOther ? ` · de ${monthLabel(occMonth)}` : ''}${autoPending ? ' · automático' : ''}${moved ? ' · movido' : ''}${(payment as any)?.attachmentId ? ' · con comprobante' : ''}${canDrag ? ' · arrastra para mover' : ''}`}
+        title={`${fe.concept} · ${hasArrears ? 'total a pagar ' : ''}${formatCOP(value)} · ${hasArrears ? `atrasado (+${arrears.length})` : key === 'crossed' ? entryStatusLabel(entry) : STATUS_META[status].label}${fromOther ? ` · de ${monthLabel(occMonth)}` : ''}${autoPending ? ' · automático' : ''}${moved ? ' · movido' : ''}${(payment as any)?.attachmentId ? ' · con comprobante' : ''}${canDrag ? ' · arrastra para mover' : ''}`}
         className={clsx('flex min-w-0 flex-1 items-center gap-1 py-[3px] pl-1.5 pr-1 text-left leading-tight transition hover:brightness-110', canDrag && 'cursor-grab active:cursor-grabbing', FOCUS, 'focus-visible:ring-inset')}
       >
         <Icon size={10} strokeWidth={2.5} className="shrink-0" />
@@ -937,7 +938,7 @@ function NoteChip({ icon: Icon, title, label, amount, dense }: {
 }
 
 function Legend() {
-  const states = ['paid', 'auto', 'due-soon', 'pending', 'overdue', 'arrears', 'upcoming'] as const
+  const states = ['paid', 'auto', 'crossed', 'due-soon', 'pending', 'overdue', 'arrears', 'upcoming'] as const
   const pill = 'inline-flex items-center gap-1.5 rounded-full border border-line bg-s1 px-2 py-0.5'
   return (
     <details className="group text-[11px] text-t2">
